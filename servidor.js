@@ -1,7 +1,7 @@
 // SERVIDOR do Coroa Partida: entrega o jogo e cuida das salas, grupos, lutas da torre e personagens salvos.
 // Uso: npm start   |   PORT = porta (3000)   |   DADOS = pasta onde os personagens ficam guardados (./dados)
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto'), { WebSocketServer } = require('ws'), T = require('./jogo/regras.js');
-const PORTA = process.env.PORT || 3000, DADOS = path.resolve(process.env.DADOS || path.join(__dirname, 'dados')), JOGO = path.join(__dirname, 'jogo'), TIPO = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png' };
+const PORTA = process.env.PORT || 3000, DADOS = path.resolve(process.env.DADOS || path.join(__dirname, 'dados')), JOGO = path.join(__dirname, 'jogo'), TIPO = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const LOTACAO = 24, MAX_CONEXOES = 300, GRUPO = 4, SALAS = ['Carvalho', 'Cristal', 'Brasa', 'Maré', 'Trovão', 'Névoa'].map((nome, i) => ({ id: i, nome, gente: new Map(), grupos: new Map() }));
 fs.mkdirSync(DADOS, { recursive: true }); const lista = [...'ABCDEFGHJKMNPQRSTUVWXYZ23456789'], codigo = n => Array.from(crypto.randomBytes(n), b => lista[b % lista.length]).join(''), hash = s => crypto.createHash('sha256').update(s).digest('hex');
 

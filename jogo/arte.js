@@ -192,6 +192,8 @@ Object.assign(ICONES, {
 recolorir('placas', 'cota', { '#': '#d09a3a', o: '#ffe08a' }); recolorir('manto2', 'manto', { '#': '#26345e', o: '#ffe27a', y: '#8fd3ff' }); recolorir('anelv', 'anel', { r: '#e8415a', o: '#ffc0c8' }); recolorir('anelf', 'anel', { r: '#3f8ff0', o: '#c4e2ff' });
 recolorir('lcristal', 'espada', { w: '#7fe8ff', k: '#5a4fc0', b: '#34508f' }); recolorir('caurora', 'cajado', { p: '#8fffd8', b: '#5a4fc0' }); recolorir('apolar', 'cota', { '#': '#7fa8d8', o: '#e8fbff' }); recolorir('mpolar', 'manto', { '#': '#a8cdf0', o: '#ffffff', y: '#5f8fc8' }); recolorir('cravos', 'bota', { b: '#6f8fc8', k: '#e8eef8', w: '#c4ecff' });
 Object.assign(ICONES, {
+  tela: [['www..www', 'w......w', 'w......w', '........', '........', 'w......w', 'w......w', 'www..www'], { w: '#fff' }],
+  mochila: [['..####..', '.#....#.', '.######.', '#oooooo#', '########', '#.#yy#.#', '#.####.#', '.######.'], { '#': '#a8703a', o: '#d09a5a', y: '#ffd83d' }],
   arco: [['..www...', '.b..ww..', '.b...w..', '.b....w.', '.b....w.', '.b...w..', '.b..ww..', '..www...'], { w: '#a86d3b', b: '#fff6e0' }],
   adaga: [['w.....w.', 'ww...ww.', '.ww.ww..', '..www...', '.kw.wk..', 'k.k.k.k.', '.b...b..', 'b.....b.'], { w: '#e8eef8', k: '#d8a03a', b: '#8a5a2b' }],
   machado: [['.ww.b.w.', 'wwwwbww.', 'wwwwbww.', 'wwwwbww.', '.ww.b.w.', '....b...', '....b...', '....b...'], { w: '#c5cfdf', b: '#8a5a2b' }],

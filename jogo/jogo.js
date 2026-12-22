@@ -12,10 +12,12 @@ const salvar = () => { if (rede) return; /* online quem guarda é o servidor */ 
 const cv = $('#jogo'), fx = $('#fx'), G2 = fx.getContext('2d');
 const rd = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' });
 rd.shadowMap.enabled = true; rd.shadowMap.type = THREE.BasicShadowMap;
-const cam = new THREE.PerspectiveCamera(28, 1, 1, 90), INC = .92; let vw = 1, vh = 1, camD = 30; const foco = { x: 24, z: 76 };
+const cam = new THREE.PerspectiveCamera(28, 1, 1, 90), INC = .92; let vw = 1, vh = 1, camD = 30, zLuta = 1.18; const foco = { x: 24, z: 76 };
 function tamanho() {
   vw = innerWidth; vh = innerHeight; const dpr = Math.min(3, devicePixelRatio || 1), s = Math.max(1, Math.round(lim(Math.min(vw, vh) / 250, 1.5, 6) * dpr) / dpr);
-  const w = Math.ceil(vw / s), h = Math.ceil(vh / s); rd.setPixelRatio(1); rd.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+  const w = Math.ceil(vw / s), h = Math.ceil(vh / s); rd.setPixelRatio(1); rd.setSize(w, h, false); cam.aspect = w / h; 
+  // no celular a barra cobre a parte de baixo: sobe a imagem e afasta um pouco a câmera nas lutas, para o herói não sumir
+  const cel = !document.body.classList.contains('toque') ? 0 : vh > vw && vw <= 700 ? .1 : vh <= 480 ? .07 : 0; zLuta = cel ? cel > .08 ? 1.3 : 1.42 : 1.18; if (cel) cam.setViewOffset(w, h, 0, Math.round(h * cel), w, h); else cam.clearViewOffset(); cam.updateProjectionMatrix();
   camD = lim(h / 17, 12, 18) * .5 / Math.tan(14 * PI / 180); fx.width = vw * dpr; fx.height = vh * dpr; G2.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 const hemi = new THREE.HemisphereLight(0xffffff, 0x8a86b8, .62), sol = new THREE.DirectionalLight(0xfff2d0, .62);
@@ -94,12 +96,13 @@ function atacar() {
   mirar(8, .55); P.atq = .34 / ritmo(); tiro(P.x + P.fx * .5, P.z + P.fz * .5, P.fx, P.fz, 11.5, { dono: 'p', dano: ataque(), cor: ELEM[S.el].cor, cor2: ELEM[S.el].claro, el: S.el, r: .45, vida: .75, fura: bonus('fura'), ja: new Set() }); som('magia');
 }
 function defender() {
+  if (P.cdDef <= 0 && P.bloq <= 0) piscaSlot('def');
   if (S.cls === 'cavaleiro') { if (P.bloq <= 0 && P.cdDef <= 0 && P.dash <= 0) { P.bloq = .001; anel(P.x, P.z, .9, '#ffffff', .2, { y: .5, seg: P }); } }
   else if (P.cdDef <= 0) DEFESA[S.cls]();
 }
 const semEnergia = () => { if (tempo - (P.av || -9) > .8) { P.av = tempo; flutua(P.x, 2.2, P.z, 'Sem energia', '#a9c4ff', 15); } };
 function usarPoder() {
-  if (P.cdPoder > 0 || P.dash > 0) return; if (P.en < 35) return semEnergia(); P.en -= 35; if (torre) torreAcao('pod'); P.cdPoder = .6; P.atq = .3; const d = ataque() * poder(), E = ELEM[S.el]; som(E.som || S.el); if (PODER_EL[S.el]) return poderElemento(d, E);
+  if (P.cdPoder > 0 || P.dash > 0) return; if (P.en < 35) return semEnergia(); P.en -= 35; piscaSlot('pod'); if (torre) torreAcao('pod'); P.cdPoder = .6; P.atq = .3; const d = ataque() * poder(), E = ELEM[S.el]; som(E.som || S.el); if (PODER_EL[S.el]) return poderElemento(d, E);
   if (S.cls === 'cavaleiro') {
     if (S.el === 'raio') { mirar(6, .4); P.dash = .24; P.dashHit = new Set(); P.inv = Math.max(P.inv, .5); P.dDano = d * 2.1; }
     if (S.el === 'agua') { curar(vidaMax() * .22 * poder() * molhado()); P.bolha = Math.round(30 * poder() + S.nivel * 4); P.tBolha = 8; anel(P.x, P.z, 2.6, E.cor, .5, { cresce: .3 }); part(P.x, .6, P.z, [E.cor, E.claro], 30, { vel: 5 }); area(P.x, P.z, 3, d * .9, { el: 'agua', kb: 9, poder: 1, molha: 6 }); }
@@ -112,7 +115,7 @@ function usarPoder() {
 }
 function usarEspecial() {
   if (S.nivel < 3) { if (tempo - (P.av || -9) > .8) { P.av = tempo; flutua(P.x, 2.2, P.z, 'Libera no nível 3', '#ffe27a', 15); } return; } if (P.esp < 100) { if (tempo - (P.av || -9) > .8) { P.av = tempo; flutua(P.x, 2.2, P.z, 'Acerte inimigos para carregar', '#ffe27a', 15); } return; }
-  P.esp = 0; if (torre) torreAcao('esp'); const E = ELEM[S.el]; P.inv = Math.max(P.inv, .9); tremor = .35; som('quebra');
+  P.esp = 0; piscaSlot('esp'); if (torre) torreAcao('esp'); const E = ELEM[S.el]; P.inv = Math.max(P.inv, .9); tremor = .35; som('quebra');
   if (S.cls === 'cavaleiro') { P.giro = .8; P.tGiro = 0; } else if (ESPECIAL[S.cls]) ESPECIAL[S.cls](E); else { for (const [r, t] of [[2, .12], [3.6, .28], [5.4, .46]]) anel(P.x, P.z, r, E.cor, t, { cresce: .2, seg: P, fim: () => { part(P.x, .6, P.z, [E.cor, E.claro, '#fff'], 26, { vel: 9, area: r * .5 }); area(P.x, P.z, r, ataque() * 1.5 * poder(), { el: S.el, kb: 9, atordoa: .7, poder: 1 }); } }); }
 }
 const molhado = () => pisoEm(P.x, P.z) === 'poca' ? 1.4 : 1;
@@ -417,7 +420,7 @@ addEventListener('mouseup', e => { if (!ponteiro) return; if (e.button === 0) se
 fx.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; rato = { clientX: e.clientX, clientY: e.clientY, t: tempo }; if (segura.atq || segura.def) mirarMouse(e); }); fx.addEventListener('contextmenu', e => e.preventDefault());
 function mirarMouse(e) { const [x, y] = naTela(P.x, .7, P.z), a = e.clientX - x, b = (e.clientY - y) * 1.25, n = Math.hypot(a, b) || 1; P.fx = a / n; P.fz = b / n; }
 $('#fala').addEventListener('click', () => { ligarSom(); avancarFala(); });
-function toque() { document.body.classList.add('toque'); }
+function toque() { if (document.body.classList.contains('toque')) return; document.body.classList.add('toque'); tamanho(); }
 if (matchMedia('(pointer:coarse)').matches) toque(); addEventListener('touchstart', toque, { once: true, passive: true });
 { const z = $('#stick'), bola = z.firstElementChild; let pid = null; const mv = e => { if (e.pointerId !== pid) return; const r = z.getBoundingClientRect(), R = r.width / 2; let x = (e.clientX - r.left - R) / R, y = (e.clientY - r.top - R) / R; const n = Math.hypot(x, y); if (n > 1) { x /= n; y /= n; } stick = n < .2 ? { x: 0, y: 0 } : { x, y }; bola.style.transform = `translate(${x * R * .55}px,${y * R * .55}px)`; }; const fim = e => { if (e.pointerId === pid) { pid = null; stick = { x: 0, y: 0 }; bola.style.transform = ''; } }; z.addEventListener('pointerdown', e => { ligarSom(); pid = e.pointerId; z.setPointerCapture(pid); mv(e); }); z.addEventListener('pointermove', mv); z.addEventListener('pointerup', fim); z.addEventListener('pointercancel', fim); }
 for (const b of document.querySelectorAll('#botoes button')) { const k = b.dataset.k; b.addEventListener('pointerdown', e => { e.preventDefault(); ligarSom(); b.setPointerCapture(e.pointerId); if (modo === 'fala') return avancarFala(); if (modo !== 'jogo') return; apert[k === 'atq' ? 'atq2' : k] = .15; segura[k] = 1; }); for (const n of ['pointerup', 'pointercancel']) b.addEventListener(n, () => { segura[k] = 0; }); b.addEventListener('contextmenu', e => e.preventDefault()); }
@@ -457,9 +460,9 @@ function desenharFx(dt) {
 }
 let hudA = ''; function hud() {
   const mx = vidaMax(), o = torre ? torre.obj : rede ? rede.objetivo() : !S.falou ? 'Fale com a Anciã Mirta, na praça' : S.selos.length < 3 ? `Quebre os selos da floresta: ${S.selos.length} de 3` : !S.chefe ? 'Enfrente a Árvore Ancestral, ao norte' : !S.fim ? 'Pegue o fragmento da coroa' : !feito('mirta') ? 'Volte e fale com a Anciã Mirta' : S.presos.length < 3 ? (naMina() ? `Resgate os mineiros: ${S.presos.length} de 3` : 'Entre nas Minas Congeladas, a nordeste da vila') : !S.golem ? 'Enfrente o Golem de Cristal, ao norte da mina' : !S.fim2 ? 'Pegue o segundo fragmento' : !feito('mirta2') ? 'Volte e fale com a Anciã Mirta' : 'Explore à vontade';
-  const k = [Math.ceil(P.hp), mx, P.en | 0, S.energia, S.xp, S.nivel, Math.floor(S.moedas), torre ? torre.frascos : S.pocoes, S.azuis, S.furias, S.penas, Math.ceil(P.furia || 0), S.pts, P.esp, P.cdDef > 0, P.bolha, Math.ceil(chefe.hp), chefe.fase, chefe.arm | 0, chefe.tonto > 0, o].join(); if (k === hudA) return; hudA = k;
-  $('#hp i').style.width = P.hp / mx * 100 + '%'; $('#hp span').textContent = Math.ceil(P.hp) + ' / ' + mx + (P.bolha > 0 ? ' +' + Math.round(P.bolha) : ''); $('#en i').style.width = P.en / S.energia * 100 + '%'; $('#xp i').style.width = (S.nivel >= NIVEL_MAX ? 100 : Math.min(100, S.xp / xpProx() * 100)) + '%'; $('#nv span').textContent = S.nivel; $('#nv i').textContent = '+' + S.pts; $('#nv').classList.toggle('tem', S.pts > 0); $('#mo').textContent = Math.floor(S.moedas); $('#po').textContent = torre ? torre.frascos : S.pocoes; $('#az').textContent = S.azuis; $('#hazul').hidden = !S.azuis; $('#fu').textContent = P.furia > 0 ? Math.ceil(P.furia) + 's' : S.furias; $('#hfuria').hidden = !S.furias && !(P.furia > 0); $('#hpena').hidden = !S.penas; $('#pn').textContent = S.penas; $('#obj').textContent = o;
-  $('[data-k=pod]').classList.toggle('off', P.en < 35); $('[data-k=esp]').classList.toggle('off', S.nivel < 3 || P.esp < 100); $('[data-k=esp]').style.setProperty('--c', (S.nivel < 3 ? 0 : P.esp) + '%'); $('#esp i').style.width = (S.nivel < 3 ? 0 : P.esp) + '%'; $('#esp').hidden = S.nivel < 3; $('[data-k=def]').classList.toggle('off', P.cdDef > 0);
+  const k = [Math.ceil(P.hp), mx, P.en | 0, S.energia, S.xp, S.nivel, Math.floor(S.moedas), torre ? torre.frascos : S.pocoes, S.azuis, S.furias, S.penas, Math.ceil(P.furia || 0), S.pts, P.esp, P.cdDef > 0, P.bolha, Math.ceil(chefe.hp), chefe.fase, chefe.arm | 0, chefe.tonto > 0, o, P.flash > 0, S.cls, bonus('def'), P.hp < mx * .27 && !reduz ? tempo * 10 | 0 : 0].join(); if (k === hudA) return; hudA = k;
+  vitais(mx); $('#vnum').textContent = Math.ceil(P.hp) + '/' + mx; $('#nv span').textContent = S.nivel; $('#nv i').textContent = '+' + S.pts; $('#nv').classList.toggle('tem', S.pts > 0); $('#mo').textContent = Math.floor(S.moedas); $('#po').textContent = torre ? torre.frascos : S.pocoes; $('#az').textContent = S.azuis; $('#hazul').classList.toggle('vazio', !S.azuis); $('#fu').textContent = P.furia > 0 ? Math.ceil(P.furia) + 's' : S.furias; $('#hfuria').classList.toggle('vazio', !S.furias && !(P.furia > 0)); $('#hpena').classList.toggle('vazio', !S.penas); $('#hpoc').classList.toggle('vazio', !(torre ? torre.frascos : S.pocoes)); $('#pn').textContent = S.penas; $('#obj').textContent = o;
+  $('[data-k=pod]').classList.toggle('off', P.en < 35); $('[data-k=esp]').classList.toggle('off', S.nivel < 3 || P.esp < 100); $('[data-k=esp]').style.setProperty('--c', (S.nivel < 3 ? 0 : P.esp) + '%'); { const e = $('#slots [data-s=esp]'), p = S.nivel < 3 ? 0 : P.esp; e.style.setProperty('--c', p + '%'); e.classList.toggle('off', S.nivel < 3); e.classList.toggle('cheia', p >= 100); $('#slots [data-s=pod]').classList.toggle('off', P.en < 35); $('#slots [data-s=def]').classList.toggle('off', P.cdDef > 0); } $('[data-k=def]').classList.toggle('off', P.cdDef > 0);
   if (chefe.ativo) { $('#vidac i').style.width = Math.max(0, chefe.hp / chefe.max * 100) + '%'; $('#chefe b').textContent = chefe.nome; $('#fraq').innerHTML = chefe.tonto > 0 ? 'Sem armadura!' : `${chefe === golem ? 'Teme' : 'Fraca contra'} ${img(chefe.fases[chefe.fase].fraco)}`; $('#arm').hidden = chefe !== golem; $('#arm i').style.width = (chefe.arm || 0) / (chefe.armMax || 1) * 100 + '%'; }
 }
 const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -480,7 +483,7 @@ function quadro(t) {
   const dt = Math.min(.05, (t - ant) / 1000); ant = t; passo(dt);
   tAgua += dt; if (tAgua > .16) { tAgua = 0; matAgua.map.offset.x += 1 / 32; matAgua.map.offset.y += .5 / 32; }
   const tit = modo === 'titulo' || modo === 'criar', k = 1 - Math.exp(-dt * 7); if (tit) { foco.x = 24 + (reduz ? 0 : Math.sin(tempo * .12) * 4); foco.z = 73; } else { foco.x += (P.x + P.fx * .6 + (torre && !torre.fim ? (torre.chefe.x - P.x) * .3 : 0) - foco.x) * k; foco.z += (P.z + P.fz * .5 + (chefe.ativo ? (chefe.z - P.z) * .45 : torre && !torre.fim ? (torre.chefe.z - P.z) * .4 : 0) - foco.z) * k; }
-  tremor = Math.max(0, tremor - dt); const s = reduz ? 0 : tremor * .35, X = foco.x + rnd(s, -s), Z = foco.z + rnd(s, -s), D = zoom = zoom + ((tit ? camD * 1.05 : chefe.ativo || torre ? camD * 1.18 : camD) - zoom) * k; cam.position.set(X, Math.sin(INC) * D, Z + Math.cos(INC) * D); cam.lookAt(X, .4, Z); cam.updateMatrixWorld();
+  tremor = Math.max(0, tremor - dt); const s = reduz ? 0 : tremor * .35, X = foco.x + rnd(s, -s), Z = foco.z + rnd(s, -s), D = zoom = zoom + ((tit ? camD * 1.05 : chefe.ativo || torre ? camD * zLuta : camD) - zoom) * k; cam.position.set(X, Math.sin(INC) * D, Z + Math.cos(INC) * D); cam.lookAt(X, .4, Z); cam.updateMatrixWorld();
   const sx = Math.round(foco.x), sz = Math.round(foco.z); sol.position.set(sx - 9, 20, sz + 7); sol.target.position.set(sx, 0, sz); sol.target.updateMatrixWorld(); cena.fog.near = D + 6; cena.fog.far = D + 24; clima(dt);
   rd.render(cena, cam); desenharFx(dt); if (!tit) { hud(); minimapa(dt); } tocar();
 }
@@ -524,6 +527,6 @@ $('#novo').onclick = () => { ligarSom(); telaCriar(); }; $('#cont').onclick = ()
 let chao0; function iniciar(novo) {
   limparTorre(); limparPontas(); registrarItens();
   chao.set(chao0); limparCenario(); itens.splice(0).forEach(i => sumir(i.m)); tiros.splice(0).forEach(i => sumir(i.m)); focos.length = 0; P.esp = 0; for (const k in tecla) tecla[k] = 0; for (const k in apert) apert[k] = 0;
-  agenda.length = 0; chefe.ativo = golem.ativo = false; chefe.hp = 0; golem.x = 24; golem.z = MY + 9; golem.mira = golem.corre = golem.tonto = 0; for (let i = LUZES.length - 1; i >= 0; i--) if (LUZES[i].tmp) LUZES.splice(i, 1); povoar(); montarObjetos(); nascerGuardas(); criarHeroi(); renascer(); mc.copa.color.set(S.chefe ? 0x5cc95a : 0x7a4fb0); document.body.classList.add('jogando'); $('#menu').hidden = $('#criar').hidden = $('#painel').hidden = $('#fala').hidden = true; $('#b-pod').src = icone(S.el); $('#b-atq').src = icone(CLASSES[S.cls].ico); $('#b-def').src = icone(eu().icoDef); $('#b-esp').src = icone('estrela'); hudA = ''; modo = 'jogo'; engole = .2; salvar();
+  agenda.length = 0; chefe.ativo = golem.ativo = false; chefe.hp = 0; golem.x = 24; golem.z = MY + 9; golem.mira = golem.corre = golem.tonto = 0; for (let i = LUZES.length - 1; i >= 0; i--) if (LUZES[i].tmp) LUZES.splice(i, 1); povoar(); montarObjetos(); nascerGuardas(); criarHeroi(); renascer(); mc.copa.color.set(S.chefe ? 0x5cc95a : 0x7a4fb0); document.body.classList.add('jogando'); $('#menu').hidden = $('#criar').hidden = $('#painel').hidden = $('#fala').hidden = true; $('#b-pod').src = icone(S.el); $('#b-atq').src = icone(CLASSES[S.cls].ico); $('#b-def').src = icone(eu().icoDef); $('#b-esp').src = icone('estrela'); for (const n of ['atq', 'def', 'pod', 'esp']) $('#s-' + n).src = $('#b-' + n).src; hudA = ''; modo = 'jogo'; engole = .2; salvar();
   if (novo) falar(null, [eu().intro, document.body.classList.contains('toque') ? 'Use o direcional para andar e os botões para lutar. O botão maior também serve para falar.' : 'Ande com WASD. Clique esquerdo ataca, clique direito ' + eu().verbo + ', Q usa seu elemento e E conversa.', 'A Anciã Mirta espera na praça, ao norte.']);
 }
