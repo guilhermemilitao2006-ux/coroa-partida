@@ -103,7 +103,7 @@ function boneco(o, dir, q) {
 }
 const PELE = { pele: '#f7c9a0', pele2: '#d99a72', rosa: '#ef9a86' }, PELE_E = { pele: '#a86a43', pele2: '#7f4a2d', rosa: '#c2694a' };
 function fantasia(tipo, el) {
-  const E = ELEM[el] || ELEM.raio;
+  const E = ELEM[el] || (el === '?' ? { cor: '#c8ccd8', cor2: '#6f7690', claro: '#fff' } : ELEM.raio);
   return {
     cavaleiro: { ...PELE, roupa: '#aab6cb', roupa2: '#7683a0', peito: E.cor2, detalhe: E.cor, det2: E.cor2, bota: '#5b6480', calca: '#4a4f6b', elmo: '#c5cfdf', elmo2: '#8592ad', capa: E.cor, capa2: E.cor2, ombro: '#dfe7f2', escudo: 1, espada: 1 },
     mago: { ...PELE_E, cabelo: '#efe6da', cabelo2: '#c4b5a6', roupa: E.cor2, roupa2: '#2b2350', detalhe: E.cor, bota: '#3a2a3c', manto: 1, chapeu: E.cor2, chapeu2: '#2b2350', cajado: 1 },

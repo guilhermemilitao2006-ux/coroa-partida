@@ -58,7 +58,7 @@ function poderNovo(d, E) {
 }
 const ESPECIAL = {
   arqueira(E) { const m = mirar(10, -.2), x = m ? m.x : P.x + P.fx * 4, z = m ? m.z : P.z + P.fz * 4; anel(x, z, 3.2, E.cor, 1.4, { op: .5 }); for (let i = 0; i < 8; i++) depois(.1 + i * .15, () => { som('flecha'); for (let k = 0; k < 7; k++) part(x + rnd(2.8, -2.8), 4.5, z + rnd(2.8, -2.8), ['#fff6e0', E.cor], 1, { vy: -12, g: 6, vel: .1, vida: .45, tam: .14 }); area(x, z, 3.2, ataque() * .6 * poder(), { el: S.el, kb: 1.5, atordoa: .3, poder: 1 }); }); },
-  ladino(E) { for (let i = 0; i < 10; i++) depois(i * .08, () => { const m = alvos().filter(e => e.hp > 0 && dist(e, P) < 5 + (e.r || 0)).sort((a, b) => dist(a, P) - dist(b, P))[0]; som('golpe'); const c = m || P; anel(c.x, c.z, 1.2, i % 2 ? '#fff' : E.cor, .14, { arco: 2, ang: rnd(6), y: .8 }); if (m) ferir(m, ataque() * .52 * poder(), { el: S.el, kb: 1, atordoa: .4, poder: 1, queima: S.el === 'fogo' && i === 9 }); }); },
+  ladino(E) { for (let i = 0; i < 10; i++) depois(i * .08, () => { const m = alvos().filter(e => e.hp > 0 && dist(e, P) < 5 + (e.r || 0)).sort((a, b) => dist(a, P) - dist(b, P))[0]; som('golpe'); const c = m || P; anel(c.x, c.z, 1.2, i % 2 ? '#fff' : E.cor, .14, { arco: 2, ang: rnd(6), y: .8 }); if (m) ferir(m, ataque() * .52 * poder(), { el: S.el, kb: 1, atordoa: .4, poder: 1, queima: fam(S.el) === 'fogo' && i === 9 }); }); },
   barbaro(E) { for (const [r, t] of [[2.6, .1], [4.4, .3], [6.2, .5]]) { const { x, z } = P; anel(x, z, r, E.cor, t, { cresce: .1, fim: () => { som('quebra'); tremor = .3; part(x, .3, z, ['#8a7a68', E.cor, '#fff'], 28, { vel: 9, area: r * .5 }); area(x, z, r, ataque() * 1.3 * poder(), { el: S.el, kb: 6, atordoa: 1, corte: 1, poder: 1 }); } }); } },
 };
 

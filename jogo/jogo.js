@@ -99,7 +99,7 @@ function defender() {
 }
 const semEnergia = () => { if (tempo - (P.av || -9) > .8) { P.av = tempo; flutua(P.x, 2.2, P.z, 'Sem energia', '#a9c4ff', 15); } };
 function usarPoder() {
-  if (P.cdPoder > 0 || P.dash > 0) return; if (P.en < 35) return semEnergia(); P.en -= 35; if (torre) torreAcao('pod'); P.cdPoder = .6; P.atq = .3; const d = ataque() * poder(), E = ELEM[S.el]; som(S.el);
+  if (P.cdPoder > 0 || P.dash > 0) return; if (P.en < 35) return semEnergia(); P.en -= 35; if (torre) torreAcao('pod'); P.cdPoder = .6; P.atq = .3; const d = ataque() * poder(), E = ELEM[S.el]; som(E.som || S.el); if (PODER_EL[S.el]) return poderElemento(d, E);
   if (S.cls === 'cavaleiro') {
     if (S.el === 'raio') { mirar(6, .4); P.dash = .24; P.dashHit = new Set(); P.inv = Math.max(P.inv, .5); P.dDano = d * 2.1; }
     if (S.el === 'agua') { curar(vidaMax() * .22 * poder() * molhado()); P.bolha = Math.round(30 * poder() + S.nivel * 4); P.tBolha = 8; anel(P.x, P.z, 2.6, E.cor, .5, { cresce: .3 }); part(P.x, .6, P.z, [E.cor, E.claro], 30, { vel: 5 }); area(P.x, P.z, 3, d * .9, { el: 'agua', kb: 9, poder: 1, molha: 6 }); }
@@ -157,23 +157,23 @@ function povoar() {
 }
 function nascerGuardas() { for (const s of selos) if (!s.off) s.guardas = s.def.map(([t, x, z]) => nascer(t, x, z)); }
 function ferir(e, d, o = {}) {
-  if (e.hp <= 0) return; if (e.torre) return torreGolpe(e, d, o); if (e.selo) return ferirSelo(e, d); if (e === chefe && !chefe.ativo) return;
+  if (e.hp <= 0) return; if (o.veneno) o = { ...o, queima: 1 }; if (e.torre) return torreGolpe(e, d, o); if (e.selo) return ferirSelo(e, d); if (e === chefe && !chefe.ativo) return;
   let cor = '#fff', tx = ''; const fraco = e === chefe ? chefe.fases[chefe.fase].fraco : e.T.fraco;
-  if (o.el && o.el === fraco) { d *= 1.5; cor = ELEM[o.el].cor; tx = 'Fraqueza! '; } else if (o.el && e.T && o.el === e.T.el) d *= .85;
-  if (o.el === 'raio' && (e.molha > 0 || (e !== chefe && pisoEm(e.x, e.z) === 'poca'))) { d *= 1.4; tx = 'Condutor! '; cor = '#fff27a'; raioEntre({ x: e.x, y: 2.6, z: e.z }, e); }
+  const fm = fam(o.el); if (o.el && fm === fraco) { d *= 1.5; cor = ELEM[o.el].cor; tx = 'Fraqueza! '; } else if (o.el && e.T && fm === e.T.el) d *= .85;
+  if (fm === 'raio' && (e.molha > 0 || (e !== chefe && pisoEm(e.x, e.z) === 'poca'))) { d *= 1.4; tx = 'Condutor! '; cor = '#fff27a'; raioEntre({ x: e.x, y: 2.6, z: e.z }, e); }
   if (Math.random() < critico()) { d *= 1.8; tx = 'Crítico! '; }
   if (e === golem) d = blindagem(d); if (e === golem && !golem.ativo) return; d = Math.max(1, Math.round(d * rnd(1.1, .9))); e.hp -= d; e.flash = .12; e.mostra = 3; const alt = e === chefe ? 3.2 : 1.7; flutua(e.x + rnd(.4, -.4), alt, e.z + (e === chefe ? 1.5 : 0), tx + d, cor, tx ? 20 : 17); if (!o.dot) { part(e.x, .8, e.z + (e === chefe ? 1.6 : 0), ['#fff', o.el ? ELEM[o.el].cor : '#fff'], 6); som('acerto'); P.esp = Math.min(100, P.esp + 4); congelar = Math.max(congelar, .035); }
-  if (o.queima) e.queima = 3.2; if (o.molha) { e.molha = o.molha; e.queima = 0; } if (e === chefe) { if (e.hp <= 0) chefeMorre(); return; }
+  if (o.queima) { e.queima = 3.2; e.qel = o.el; } if (o.molha) { e.molha = o.molha; e.queima = 0; } if (e === chefe) { if (e.hp <= 0) chefeMorre(); return; }
   if (o.atordoa) e.atordoa = Math.max(e.atordoa, o.atordoa); if (o.kb) { const k = dist(P, e) || 1; e.vx = (e.x - P.x) / k * o.kb; e.vz = (e.z - P.z) / k * o.kb; if (e.est !== 'bote') { e.est = 'persegue'; e.t = .25; } } if (e.est === 'calmo') e.est = 'persegue';
   if (e.hp <= 0) { part(e.x, .6, e.z, e.T.cores ? e.T.cores : e.tipo === 'gosma' ? ['#4fb3f6', '#c9f1ff'] : e.tipo === 'goblin' ? ['#f0793a', '#6a3b2a'] : ['#efe9d6', '#5fa83e'], 22, { vel: 5 }); soltar(e.x, e.z, e.T.moedas * (1 + bonus('moeda'))); ganharXp(e.T.xp); if (e.ninho) { e.ninho.e = null; e.ninho.cd = 40; } sumir(e.g); inimigos.splice(inimigos.indexOf(e), 1); if (Math.random() < .12) soltar(e.x, e.z, 0, 'vida'); }
 }
 function area(x, z, r, d, o = {}) {
   for (const e of alvos()) { const k = Math.hypot(e.x - x, e.z - z); if (k > r + (e.r || .4)) continue; if (o.arco !== undefined && k > .9 && ((e.x - x) * P.fx + (e.z - z) * P.fz) / k < o.arco && e !== chefe) continue; ferir(e, d, o); }
-  for (const q of objs) if (!q.off && q.reage && Math.hypot(q.x - x, q.z - z) < r + 1) q.reage(o);
+  for (const q of objs) if (!q.off && q.reage && Math.hypot(q.x - x, q.z - z) < r + 1) q.reage(o.el ? { ...o, el: fam(o.el) } : o);
   if (o.corte || o.queima) for (let j = Math.floor(z - r); j <= z + r; j++) for (let i = Math.floor(x - r); i <= x + r; i++) { if (Math.hypot(i - x, j - z) > r + .2 || (o.arco !== undefined && Math.hypot(i - x, j - z) > .9 && ((i - x) * P.fx + (j - z) * P.fz) < 0)) continue; if (matos.has(id(i, j))) { if (o.queima) fogoNoMato(i, j); else { tirarMato(i, j); part(i, .5, j, ['#8edc5c', '#2f7d40'], 7); if (Math.random() < .14) soltar(i, j, 1); } } }
 }
 const focos = []; function fogoNoMato(i, j) { if (tirarMato(i, j)) focos.push({ x: i, z: j, v: 1.6, esp: .22 }); }
-function atualizarFocos(dt) { for (let k = focos.length - 1; k >= 0; k--) { const f = focos[k]; f.v -= dt; if (Math.random() < .5) part(f.x, .3, f.z, ['#ff6a2b', '#ffd08a', '#fff3a0'], 1, { vy: 3, g: 0, vel: .6, tam: .2, area: .4 }); if (f.esp > 0 && (f.esp -= dt) <= 0) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (matos.has(id(f.x + a, f.z + b))) fogoNoMato(f.x + a, f.z + b); for (const e of inimigos) if (dist(e, f) < .9 && !(e.queima > 0)) { e.queima = 2.5; e.est === 'calmo' && (e.est = 'persegue'); } if (f.v <= 0) focos.splice(k, 1); } }
+function atualizarFocos(dt) { for (let k = focos.length - 1; k >= 0; k--) { const f = focos[k]; f.v -= dt; if (Math.random() < .5) part(f.x, .3, f.z, ['#ff6a2b', '#ffd08a', '#fff3a0'], 1, { vy: 3, g: 0, vel: .6, tam: .2, area: .4 }); if (f.esp > 0 && (f.esp -= dt) <= 0) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (matos.has(id(f.x + a, f.z + b))) fogoNoMato(f.x + a, f.z + b); for (const e of inimigos) if (dist(e, f) < .9 && !(e.queima > 0)) { e.queima = 2.5; e.qel = 'fogo'; e.est === 'calmo' && (e.est = 'persegue'); } if (f.v <= 0) focos.splice(k, 1); } }
 const itens = [];
 function soltar(x, z, n, tipo = 'moeda') { const q = tipo === 'moeda' ? Math.min(6, Math.ceil(n / 2)) : 1; for (let i = 0; i < q; i++) { const m = new THREE.Mesh(tipo === 'moeda' ? new THREE.CylinderGeometry(.16, .16, .06, 8) : new THREE.BoxGeometry(.28, .28, .28), new THREE.MeshBasicMaterial({ color: tipo === 'moeda' ? 0xffc83a : 0xff4a68 })); m.rotation.x = PI / 2; cena.add(m); itens.push({ x, z, y: .6, vx: rnd(2.4, -2.4), vz: rnd(2.4, -2.4), vy: 4, m, tipo, n: tipo === 'moeda' ? n / q : 1, t: 0 }); } }
 function atualizarItens(dt) { for (let i = itens.length - 1; i >= 0; i--) { const t = itens[i]; t.t += dt; t.vy -= 12 * dt; t.y = Math.max(.25, t.y + t.vy * dt); if (t.y <= .25) { t.vx *= .8; t.vz *= .8; } if (em(t.x + t.vx * dt, t.z + t.vz * dt) === 0) { t.x += t.vx * dt; t.z += t.vz * dt; } const d = dist(t, P); if (t.t > .4 && d < 2.6) { t.x += (P.x - t.x) * dt * 7; t.z += (P.z - t.z) * dt * 7; } t.m.position.set(t.x, t.y + .1, t.z); t.m.rotation.z += dt * 5; if (t.t > .35 && d < .6) { if (t.tipo === 'moeda') { t.v = t.n; S.moedas = Math.round((S.moedas + t.n) * 100) / 100; som('moeda'); } else { curar(vidaMax() * .15); som('cura'); } sumir(t.m); itens.splice(i, 1); } else if (t.t > 40) { sumir(t.m); itens.splice(i, 1); } } }
@@ -181,7 +181,7 @@ function atualizarInimigos(dt) {
   for (const n of ninhos) if (!n.e) { n.cd -= dt; const d = Math.hypot(n.x - P.x, n.z - P.z); if (n.cd <= 0 && (n.cd > -90 && n.novo === undefined || d > 13)) { n.novo = 1; n.e = nascer(n.t, n.x, n.z, n); } }
   for (const e of [...inimigos]) {
     const d = dist(e, P); if (d > 22) { e.g.visible = false; continue; } e.g.visible = true;
-    e.t -= dt; e.flash -= dt; e.mostra -= dt; e.atordoa -= dt; e.molha -= dt; if (e.queima > 0) { e.queima -= dt; e.tq = (e.tq || 0) - dt; if (Math.random() < .3) part(e.x, 1, e.z, ['#ff6a2b', '#ffd08a'], 1, { vy: 2.5, g: 0, vel: .5 }); if (e.tq <= 0) { e.tq = .55; ferir(e, ataque() * .28, { el: 'fogo', dot: 1 }); if (e.hp <= 0) continue; } }
+    e.t -= dt; e.flash -= dt; e.mostra -= dt; e.atordoa -= dt; e.molha -= dt; if (e.queima > 0) { e.queima -= dt; e.tq = (e.tq || 0) - dt; if (Math.random() < .3) part(e.x, 1, e.z, [ELEM[e.qel || 'fogo'].cor, ELEM[e.qel || 'fogo'].claro], 1, { vy: 2.5, g: 0, vel: .5 }); if (e.tq <= 0) { e.tq = .55; ferir(e, ataque() * .28, { el: e.qel || 'fogo', dot: 1 }); if (e.hp <= 0) continue; } }
     if (Math.abs(e.vx) + Math.abs(e.vz) > .1) { mover(e, e.vx * dt, e.vz * dt); const k = Math.exp(-dt * 8); e.vx *= k; e.vz *= k; }
     const nx = (P.x - e.x) / (d || 1), nz = (P.z - e.z) / (d || 1), casa = Math.hypot(e.cx - e.x, e.cz - e.z); let v = e.T.vel * (e.lento > 0 ? .5 : 1), mx = 0, mz = 0, q = 0, y = 0; e.lento -= dt; const vivo = modo === 'jogo';
     if (e.atordoa > 0) { if (Math.random() < .12) part(e.x, 1.9, e.z, '#ffe27a', 1, { vy: .5, g: 0 }); if (e.est !== 'persegue') { e.est = 'persegue'; e.t = .4; } }
@@ -207,7 +207,7 @@ function atualizarChefe(dt) { if (!chefe.ativo) chefe = naMina() ? golem : arvor
 function atualizarArvore(dt) {
   const b = Math.sin(tempo * 1.6); mc.g.scale.set(1 + b * .012, 1 - b * .016, 1 + b * .012); mc.bracos[0].rotation.z = 1.1 + b * .12; mc.bracos[1].rotation.z = -1.1 - b * .12;
   const c = chefe; mc.olho.color.set(S.chefe ? 0x9affa0 : c.ativo ? (c.flash > 0 ? 0xffffff : 0xff4a3a) : 0x55405a); if (!c.ativo) { if (!S.chefe && S.selos.length === 3 && P.z < 15.2 && modo === 'jogo') chefeComeca(); return; }
-  c.flash -= dt; c.molha -= dt; c.t -= dt; if (c.queima > 0) { c.queima -= dt; c.tq = (c.tq || 0) - dt; if (c.tq <= 0) { c.tq = .55; ferir(c, ataque() * .28, { el: 'fogo', dot: 1 }); if (c.hp <= 0) return; } } mc.g.position.x = c.x + (c.flash > 0 ? Math.sin(tempo * 80) * .07 : 0);
+  c.flash -= dt; c.molha -= dt; c.t -= dt; if (c.queima > 0) { c.queima -= dt; c.tq = (c.tq || 0) - dt; if (c.tq <= 0) { c.tq = .55; ferir(c, ataque() * .28, { el: c.qel || 'fogo', dot: 1 }); if (c.hp <= 0) return; } } mc.g.position.x = c.x + (c.flash > 0 ? Math.sin(tempo * 80) * .07 : 0);
   const f = c.hp > c.max * .66 ? 0 : c.hp > c.max * .33 ? 1 : 2; if (f > c.fase) { c.fase = f; c.t = 2.2; mc.copa.color.set(FASES[f].cor); tremor = .6; som('quebra'); part(c.x, 4, c.z, ['#' + new THREE.Color(FASES[f].cor).getHexString(), '#fff'], 60, { vel: 8, area: 2 }); aviso(FASES[f].nome + ': agora é fraca contra ' + ELEM[FASES[f].fraco].nome.toLowerCase()); soltar(c.x + rnd(3, -3), c.z + 4, 0, 'vida'); }
   if (c.t > 0 || modo !== 'jogo') return; const D = 13 + S.nivel, F = c.fase, k = c.n++ % 4;
   if (dist(P, c) < 3.6 && Math.random() < .5) { anel(c.x, c.z, 4.3, '#ff3b3b', 1.05, { cheio: 1, op: .4, pisca: 1, fim: () => { if (!c.ativo) return; tremor = .4; som('quebra'); anel(c.x, c.z, 4.3, '#ffd08a', .3, { cresce: .1 }); part(c.x, .4, c.z, ['#8a5a38', '#fff'], 50, { vel: 9, area: 2 }); if (dist(P, c) < 4.4) ferirP(D * 1.2, c); } }); c.t = 2.5 - F * .25; }
@@ -263,7 +263,7 @@ function montarObjetos() {
   pessoa('ferreiro', 18, 73, 'Bento, o ferreiro', () => falar('Bento, o ferreiro', [eu().forja], () => loja('arma')));
   pessoa('pocoes', 31, 76, 'Dália', () => falar('Dália', [S.cls === 'mago' ? 'Boas-vindas à lojinha! Tem poção, cajado, manto... e nada de testar magia no balcão.' : 'Boas-vindas à lojinha! Tem poção, arma, roupa... é só escolher.'], () => abrirLoja()), { alc: 2.7, rot: 'Comprar', marca: () => '$' });
   pessoa('menino', 29, 79, 'Tico', falaTico, { marca: () => S.gato === 0 ? '?' : S.gato === 2 ? '!' : '' });
-  pessoa('viajante', 19, 79, 'Ravi, o viajante', () => falar('Ravi, o viajante', S.chefe ? ['Nas minas, acenda as tochas pelo caminho. Dizem que quem acende todas fica mais forte.'] : [eu().dica, { raio: 'Raio acorda coisas antigas. Procure um pilar apagado perto do Selo do Leste.', agua: 'Há uma chama que nunca se apaga a oeste do altar da floresta. Aposto que você consegue.', fogo: 'Um matagal de cipós fecha uma gruta ao norte do Selo do Oeste. Fogo resolve.' }[S.el]]));
+  pessoa('viajante', 19, 79, 'Ravi, o viajante', () => falar('Ravi, o viajante', S.chefe ? ['Nas minas, acenda as tochas pelo caminho. Dizem que quem acende todas fica mais forte.'] : [eu().dica, { raio: 'O seu elemento acorda coisas antigas. Procure um pilar apagado perto do Selo do Leste.', agua: 'Há uma chama que nunca se apaga a oeste do altar da floresta. Aposto que você consegue.', fogo: 'Um matagal de cipós fecha uma gruta ao norte do Selo do Oeste. O seu elemento resolve.' }[fam(S.el)]]));
   // gato
   { const casaG = S.gato >= 3, g = sprite(gato()); cenario.add(g); const p = casaG ? [30, 80] : [34, 30]; if (S.gato === 2) g.visible = false; pose(g, ...p, 'd', 0); objeto({ tipo: 'gato', x: p[0], z: p[1], off: S.gato === 2, g, rot: 'Fazer carinho', usa: o => { if (S.gato >= 3) return falar('Mingau', ['Purrrr...']); S.gato = 2; o.off = 1; g.visible = false; part(p[0], .6, p[1], ['#ff8fb0', '#fff'], 14, { vy: 3, g: 1 }); som('cura'); falar('Mingau', ['Miau!', 'O gato pulou na sua mochila. Leve-o de volta para o Tico, na vila.'], salvar); }, anima: () => { g.corpo.position.y = Math.abs(Math.sin(tempo * 1.5)) * .05; } }); }
   if (S.chefe && !S.fim) criarFragmento();
@@ -283,7 +283,7 @@ function falaAncia() {
   if (S.fim2 && !feito('mirta2')) return falar(n, ['O segundo fragmento! E os mineiros em casa. A vila inteira canta o seu nome.', 'Esta marca... um rosto sem nada. É o sinal do Rei Sem Rosto. Achei que fosse só história para assustar criança.', `Foi ele quem fez a ${ordem()} e ${rival()} se odiarem. E ainda há dois fragmentos por aí.`, 'O próximo rastro leva ao Pântano das Bruxas. Prepare-se bem antes de seguir.'], () => { fazer('mirta2'); S.moedas += 100; S.pts += 3; som('nivel'); aviso('Mirta entregou 100 moedas e 3 pontos de atributo'); salvar(); });
   if (S.fim2) return falar(n, ['O caminho do Pântano das Bruxas ainda está alagado. Quando baixar, avisarei.']);
   if (S.chefe) return falar(n, [S.presos.length < 3 ? `As Minas Congeladas ficam a nordeste da vila. ${S.presos.length ? `Você já salvou ${S.presos.length} de 3 mineiros.` : 'Três mineiros esperam por ajuda.'}` : 'Os três mineiros estão salvos! Falta o Golem. Quebre a armadura dele primeiro.']);
-  if (!S.falou) return falar(n, [`Então a ${ordem()} mandou só você? Bem... é melhor que ninguém.`, 'Há cem anos a Espada e a Torre estão em guerra. Agora a coroa que protegia o reino se partiu em quatro.', 'Um fragmento caiu na Floresta Sussurrante e corrompeu a Árvore Ancestral.', 'Três selos trancam o caminho até ela. Vença os guardas de cada um e quebre os cristais.', 'Leve estas duas poções. E desconfie de quem disser que a culpa é só do outro lado.'], () => { S.falou = 1; S.pocoes += 2; som('cura'); aviso('Você recebeu 2 poções'); salvar(); });
+  if (!S.falou) return falar(n, [`Então a ${ordem()} mandou só você${S.nome ? ', ' + S.nome : ''}? Bem... é melhor que ninguém.`, 'Há cem anos a Espada e a Torre estão em guerra. Agora a coroa que protegia o reino se partiu em quatro.', 'Um fragmento caiu na Floresta Sussurrante e corrompeu a Árvore Ancestral.', 'Três selos trancam o caminho até ela. Vença os guardas de cada um e quebre os cristais.', 'Leve estas duas poções. E desconfie de quem disser que a culpa é só do outro lado.'], () => { S.falou = 1; S.pocoes += 2; som('cura'); aviso('Você recebeu 2 poções'); salvar(); });
   falar(n, [S.selos.length === 3 ? 'Os três selos caíram! A Árvore espera ao norte. A fraqueza dela muda conforme a luta: observe a cor das folhas.' : `Você quebrou ${S.selos.length} de 3 selos. A ponte ao norte leva à floresta. A fonte da praça cura suas feridas.`]);
 }
 function falaTico() {
@@ -326,7 +326,7 @@ const ITENS = {
 };
 Object.assign(ITENS, ITENS_NOVOS);
 const base = () => eu().ico, usando = t => S.eq[t] || (t === 'arma' ? base() : ''), possui = k => !ITENS[k].custo || S.itens.includes(k);
-const bonus = c => { let n = 0; for (const t of ['arma', 'corpo', 'anel']) n += ITENS[usando(t)]?.b?.[c] || 0; return n; };
+const bonus = c => { let n = 0; for (const t of ['arma', 'corpo', 'anel']) n += ITENS[usando(t)]?.b?.[c] || 0; return n + (TORRE.ELEMS[S.el]?.b[c] || 0); };
 const poder = () => S.poder + bonus('poder');
 const visual = () => ({ ...ITENS[usando('corpo')]?.v, ...ITENS[usando('arma')]?.v });
 const ABAS = { uso: ['Poções', 'pocao'], arma: ['Armas', 'espada'], corpo: ['Roupas', 'cota'], anel: ['Anéis', 'anel'], mochila: ['Mochila', 'moeda'] };
@@ -384,8 +384,8 @@ function loja(t) {
 function painel(tipo, html) { modo = 'painel'; P.bloq = 0; const p = $('#painel'); p.hidden = false; p.dataset.t = tipo; p.innerHTML = `<div class="cx">${html}</div>`; painelT = performance.now(); setTimeout(() => p.querySelector('button:not([disabled])')?.focus({ preventScroll: true }), 260); } let painelT = 0;
 function fechar() { $('#painel').hidden = true; modo = 'jogo'; engole = .2; salvar(); }
 function pausar() {
-  if (modo !== 'jogo') return; const c = CLASSES[S.cls], pw = PODER[S.cls][S.el];
-  painel('pausa', `<h2>Pausa</h2><div class="ficha"><canvas width="26" height="34" id="retrato"></canvas><div><b>${c.nome} de ${ELEM[S.el].nome.toLowerCase()}</b><br>Nível ${S.nivel}, ataque ${Math.round(ataque())}, crítico ${Math.round(critico() * 100)}%<br>${ITENS[usando('arma')].nome}</div></div><table>${[['Andar', 'WASD ou setas'], ['Atacar', 'Clique esquerdo ou espaço'], [c.defesa, 'Clique direito ou Shift'], [pw[0], 'Q'], [c.especial, 'R'], ['Falar, abrir', 'E'], ['Poções', '1, 2 e 3'], ['Atributos', 'C'], ['Mochila', 'I'], ['Mapa', 'M'], ...(rede ? [['Frases', 'F']] : [])].map(l => `<tr><td>${l[0]}</td><td>${l[1]}</td></tr>`).join('')}</table><button class="b1" data-a="fechar">Continuar</button>${torre ? '<button class="b2" data-r="sair">Desistir e sair da torre</button>' : ''}<button class="b2" data-a="stats">Atributos${S.pts ? ` (${S.pts} para usar)` : ''}</button><button class="b2" data-a="mochila">Mochila</button><button class="b2" data-a="sair">${rede ? 'Sair do servidor' : 'Salvar e ir ao menu'}</button>`); $('#retrato').getContext('2d').drawImage(heroi.f.tela, 0, 0);
+  if (modo !== 'jogo') return; const c = CLASSES[S.cls], pw = poderDe(S.cls, S.el);
+  painel('pausa', `<h2>Pausa</h2><div class="ficha"><canvas width="26" height="34" id="retrato"></canvas><div><b>${S.nome ? limpo(S.nome) + ', ' : ''}${c.nome.toLowerCase()} de ${deEl(S.el)}</b><br>Elemento ${raridade(S.el).nome.toLowerCase()}. ${bonusEl(S.el)}<br>Nível ${S.nivel}, ataque ${Math.round(ataque())}, crítico ${Math.round(critico() * 100)}%<br>${ITENS[usando('arma')].nome}</div></div><table>${[['Andar', 'WASD ou setas'], ['Atacar', 'Clique esquerdo ou espaço'], [c.defesa, 'Clique direito ou Shift'], [pw[0], 'Q'], [c.especial, 'R'], ['Falar, abrir', 'E'], ['Poções', '1, 2 e 3'], ['Atributos', 'C'], ['Mochila', 'I'], ['Mapa', 'M'], ...(rede ? [['Frases', 'F']] : [])].map(l => `<tr><td>${l[0]}</td><td>${l[1]}</td></tr>`).join('')}</table><button class="b1" data-a="fechar">Continuar</button>${torre ? '<button class="b2" data-r="sair">Desistir e sair da torre</button>' : ''}<button class="b2" data-a="stats">Atributos${S.pts ? ` (${S.pts} para usar)` : ''}</button><button class="b2" data-a="mochila">Mochila</button><button class="b2" data-a="sair">${rede ? 'Sair do servidor' : 'Salvar e ir ao menu'}</button>`); $('#retrato').getContext('2d').drawImage(heroi.f.tela, 0, 0);
 }
 function final() { S.fim = 1; salvar(); som('nivel'); const m = Math.floor(S.tempo / 60); painel('final', `${img('coroa', 'gg')}<h2>Primeiro fragmento recuperado</h2><p>A Floresta Sussurrante voltou a ter cor. Mas o fragmento carrega dois brasões, o da Espada e o da Torre. Alguém mentiu sobre esta guerra.</p><p class="num">Nível ${S.nivel}, ${m < 1 ? 'menos de 1 minuto' : m === 1 ? '1 minuto' : m + ' minutos'} de jogo, ${S.feitos.filter(f => /^b\d/.test(f)).length} de 6 baús, ${S.mortes} ${S.mortes === 1 ? 'queda' : 'quedas'}</p><p>Fale com a Anciã Mirta na vila: o caminho para as Minas Congeladas se abriu.</p><button class="b1" data-a="fechar">Continuar explorando</button>`); }
 $('#painel').addEventListener('click', e => {
@@ -441,7 +441,7 @@ function atualizarJogador(dt) {
     if (n > .05) { if (!liso) mover(P, x * v * dt, z * v * dt); if (P.atq <= 0 && P.bloq <= 0) { const m = Math.hypot(x, z); P.fx = x / m; P.fz = z / m; } P.anda += dt * 9; } else P.anda = 0;
     if (quer('atq') || quer('atq2') || tecla.KeyJ || tecla.KeyZ || segura.atq) { if (P.atq <= 0 && P.bloq <= 0 && !P.giro && engole <= 0) { apert.atq = apert.atq2 = 0; atacar(); } } if (quer('pod')) { apert.pod = 0; if (rato && tempo - rato.t < 3) mirarMouse(rato); usarPoder(); } if (quer('esp')) { apert.esp = 0; usarEspecial(); } if (quer('poc')) { apert.poc = 0; beber(); } if (quer('azul')) { apert.azul = 0; beberAzul(); } if (quer('furia')) { apert.furia = 0; beberFuria(); }
   }
-  if (P.giro > 0) { P.giro -= dt; P.tGiro -= dt; const a = tempo * 22; P.fx = Math.sin(a); P.fz = Math.cos(a); if (P.tGiro <= 0) { P.tGiro = .16; som('golpe'); anel(P.x, P.z, 2.7, ELEM[S.el].cor, .2, { seg: P, y: .6 }); area(P.x, P.z, 2.7, ataque() * .85, { el: S.el, kb: 5, corte: 1, poder: 1, queima: S.el === 'fogo' }); } if (P.giro <= 0) P.giro = 0; }
+  if (P.giro > 0) { P.giro -= dt; P.tGiro -= dt; const a = tempo * 22; P.fx = Math.sin(a); P.fz = Math.cos(a); if (P.tGiro <= 0) { P.tGiro = .16; som('golpe'); anel(P.x, P.z, 2.7, ELEM[S.el].cor, .2, { seg: P, y: .6 }); area(P.x, P.z, 2.7, ataque() * .85, { el: S.el, kb: 5, corte: 1, poder: 1, queima: fam(S.el) === 'fogo' }); } if (P.giro <= 0) P.giro = 0; }
   if (P.chuva > 0) { P.chuva -= dt; const c = { x: P.cx, z: P.cz }; for (let i = 0; i < 3; i++) part(c.x + rnd(3.6, -3.6), 4.5, c.z + rnd(3.6, -3.6), ['#8fd3ff', '#c4ecff'], 1, { vy: -9, g: 6, vel: .1, vida: .5, tam: .09 }); P.tChuva = (P.tChuva || 0) - dt; if (P.tChuva <= 0) { P.tChuva = .7; if (dist(P, c) < 4.2) curar(vidaMax() * .045 * poder() * molhado()); area(c.x, c.z, 4, ataque() * .5 * poder(), { el: 'agua', molha: 2, poder: 1 }); for (const e of inimigos) if (dist(e, c) < 4.4) e.lento = 1; } }
   if (P.chamas > 0 && Math.random() < .5) part(P.x + P.fx * .6, .9, P.z + P.fz * .6, ['#ff6a2b', '#ffd08a'], 1, { vy: 2, g: 0, vel: .4 });
 }
@@ -467,7 +467,7 @@ let zoom = 32, ant = performance.now(), tAgua = 0;
 function passo(dt) { // um passo da simulação (também usado nos testes)
   tempo += dt; if (congelar > 0) { congelar -= dt; if (!rede) return; } if (rede) rede.passo(dt);
   if (modo === 'jogo' || modo === 'cena') { const prontas = agenda.filter(a => (a.s -= dt) <= 0); for (const a of prontas) { const i = agenda.indexOf(a); if (i >= 0) { agenda.splice(i, 1); a.f(); } } }
-  if (modo === 'jogo') { atualizarJogador(dt); if (modo === 'jogo') { atualizarInimigos(dt); atualizarTiros(dt); atualizarFocos(dt); } atualizarItens(dt); }
+  if (modo === 'jogo') { atualizarJogador(dt); if (modo === 'jogo') { atualizarInimigos(dt); atualizarTiros(dt); atualizarPontas(dt); atualizarFocos(dt); } atualizarItens(dt); }
   if (modo === 'fala' && fala) { const l = fala.linhas[fala.i], a = Math.floor(fala.c); fala.c = Math.min(l.length, fala.c + dt * 48); if (Math.floor(fala.c) !== a) { $('#fala p').textContent = l.slice(0, fala.c | 0); if ((fala.c | 0) % 3 === 0) som('fala'); } }
   if (modo !== 'painel' || rede) atualizarTorre(dt);
   if (modo !== 'painel' || rede) { atualizarChefe(dt); atualizarEfeitos(dt); atualizarPart(dt); } for (const o of objs) if (o.anima && !o.off) o.anima(tempo);
@@ -486,8 +486,8 @@ function quadro(t) {
 }
 
 // ---------- menus ----------
-let esc = { cls: 'barbaro', el: 'raio' };
-function menu() { limparTorre(); if (rede) rede.sai(); modo = 'titulo'; chefe.ativo = false; $('#chefe').hidden = true; $('#painel').hidden = $('#fala').hidden = true; document.body.classList.remove('jogando'); if (heroi) heroi.visible = false; $('#menu').hidden = false; $('#criar').hidden = true; const s = lerSave(); $('#cont').hidden = !s; if (s) $('#cont span').textContent = `${CLASSES[s.cls].nome} de ${ELEM[s.el].nome.toLowerCase()}, nível ${s.nivel}`; $('#novo').className = s ? 'b2' : 'b1'; }
+let esc = { cls: 'barbaro', el: '?', nome: '' };
+function menu() { limparTorre(); if (rede) rede.sai(); modo = 'titulo'; chefe.ativo = false; $('#chefe').hidden = true; $('#painel').hidden = $('#fala').hidden = true; document.body.classList.remove('jogando'); if (heroi) heroi.visible = false; $('#menu').hidden = false; $('#criar').hidden = true; const s = lerSave(); $('#cont').hidden = !s; if (s) $('#cont span').textContent = `${s.nome ? s.nome + ', ' : ''}${s.nome ? CLASSES[s.cls].nome.toLowerCase() : CLASSES[s.cls].nome} de ${deEl(s.el)}, nível ${s.nivel}`; $('#novo').className = s ? 'b2' : 'b1'; }
 // roleta de classes: um personagem por vez, e depois do último volta o primeiro. Serve para a tela solo e a online.
 const ROLETA = ['barbaro', 'mago', 'arqueira', 'ladino', 'cavaleiro'], spritesPre = {}; let rol = null, preQ = 0;
 const spritePre = (c, el) => spritesPre[c + el] || (spritesPre[c + el] = ['d', 'r', 'u'].map(d => [0, 1, 2, 3].map(q => boneco(fantasia(c, el), d, q))));
@@ -508,16 +508,21 @@ function desenharPre() {
 }
 setInterval(() => { if (!reduz && rolVisivel()) { preQ++; desenharPre(); } }, 170);
 addEventListener('keydown', e => { if (!/^Arrow(Left|Right)$/.test(e.code) || !rolVisivel() || e.target.tagName === 'INPUT') return; e.preventDefault(); ligarSom(); som('clique'); rol.ir(e.code === 'ArrowLeft' ? -1 : 1); });
-function telaCriar() { modo = 'criar'; $('#menu').hidden = true; $('#criar').hidden = false; preQ = 0; roleta($('#cls'), esc, infoCriar); infoCriar(); }
-function infoCriar() {
-  const c = CLASSES[esc.cls], p = PODER[esc.cls][esc.el];
-  $('#els').innerHTML = Object.keys(ELEM).map(k => `<button id="e-${k}" data-e="${k}" aria-pressed="${k === esc.el}" style="--e:${ELEM[k].cor}">${img(k, 'g')}<b>${ELEM[k].nome}</b></button>`).join('');
-  $('#info').innerHTML = `<p><b>${p[0]}.</b> ${p[1]}</p><p><b>${c.defesa}.</b> ${c.dicaDef}</p>${lerSave() ? '<p class="al">Começar apaga o jogo salvo.</p>' : ''}`;
+function telaCriar() { modo = 'criar'; $('#menu').hidden = true; $('#criar').hidden = false; $('#passo1').hidden = false; $('#passo2').hidden = true; preQ = 0; $('#nomes').value = esc.nome; roleta($('#cls'), esc, infoCriar); infoCriar(); }
+function infoCriar() { const c = CLASSES[esc.cls]; $('#info').innerHTML = `<p><b>${c.defesa}.</b> ${c.dicaDef}</p><p><b>${c.especial}.</b> Golpe especial, a partir do nível 3.</p>`; }
+function telaGiro() {
+  $('#passo1').hidden = true; $('#passo2').hidden = false; $('#criar').scrollTop = 0; $('#avisosave').hidden = !lerSave(); $('#comeca').hidden = true; $('#giro').className = 'giro'; delete $('#giro').dataset.el;
+  montarGiro($('#giro'), { cls: esc.cls, ch: chancesSolo(), ja: lerSorte().vez, sorteia: sortearSolo, fim: el => { esc.sorte = el; $('#comeca').hidden = false; } });
 }
-$('#criar').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ligarSom(); som('clique'); if (b.dataset.e) { esc.el = b.dataset.e; infoCriar(); desenharPre(); $('#e-' + esc.el).focus(); } else if (b.id === 'volta') menu(); else if (b.id === 'comeca') { S = NOVO(); S.cls = esc.cls; S.el = esc.el; iniciar(true); } });
+$('#criar').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; ligarSom(); som('clique');
+  if (b.id === 'volta') menu(); if (b.id === 'volta2') telaCriar();
+  if (b.id === 'segue') { esc.nome = $('#nomes').value.replace(/[^\p{L}\p{N} _-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 14); if (esc.nome.length < 2) { $('#nomes').focus(); $('#semnome').hidden = false; return; } $('#semnome').hidden = true; telaGiro(); }
+  if (b.id === 'comeca') { S = NOVO(); S.cls = esc.cls; S.el = esc.sorte; S.nome = esc.nome; const s = lerSorte(); delete s.vez; guardarSorte(s); iniciar(true); }
+});
 $('#novo').onclick = () => { ligarSom(); telaCriar(); }; $('#cont').onclick = () => { ligarSom(); S = converter(lerSave()); iniciar(false); };
 let chao0; function iniciar(novo) {
-  limparTorre(); registrarItens();
+  limparTorre(); limparPontas(); registrarItens();
   chao.set(chao0); limparCenario(); itens.splice(0).forEach(i => sumir(i.m)); tiros.splice(0).forEach(i => sumir(i.m)); focos.length = 0; P.esp = 0; for (const k in tecla) tecla[k] = 0; for (const k in apert) apert[k] = 0;
   agenda.length = 0; chefe.ativo = golem.ativo = false; chefe.hp = 0; golem.x = 24; golem.z = MY + 9; golem.mira = golem.corre = golem.tonto = 0; for (let i = LUZES.length - 1; i >= 0; i--) if (LUZES[i].tmp) LUZES.splice(i, 1); povoar(); montarObjetos(); nascerGuardas(); criarHeroi(); renascer(); mc.copa.color.set(S.chefe ? 0x5cc95a : 0x7a4fb0); document.body.classList.add('jogando'); $('#menu').hidden = $('#criar').hidden = $('#painel').hidden = $('#fala').hidden = true; $('#b-pod').src = icone(S.el); $('#b-atq').src = icone(CLASSES[S.cls].ico); $('#b-def').src = icone(eu().icoDef); $('#b-esp').src = icone('estrela'); hudA = ''; modo = 'jogo'; engole = .2; salvar();
   if (novo) falar(null, [eu().intro, document.body.classList.contains('toque') ? 'Use o direcional para andar e os botões para lutar. O botão maior também serve para falar.' : 'Ande com WASD. Clique esquerdo ataca, clique direito ' + eu().verbo + ', Q usa seu elemento e E conversa.', 'A Anciã Mirta espera na praça, ao norte.']);
