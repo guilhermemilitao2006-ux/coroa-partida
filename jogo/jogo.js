@@ -486,17 +486,35 @@ function quadro(t) {
 }
 
 // ---------- menus ----------
-let esc = { cls: 'cavaleiro', el: 'raio' };
+let esc = { cls: 'barbaro', el: 'raio' };
 function menu() { limparTorre(); if (rede) rede.sai(); modo = 'titulo'; chefe.ativo = false; $('#chefe').hidden = true; $('#painel').hidden = $('#fala').hidden = true; document.body.classList.remove('jogando'); if (heroi) heroi.visible = false; $('#menu').hidden = false; $('#criar').hidden = true; const s = lerSave(); $('#cont').hidden = !s; if (s) $('#cont span').textContent = `${CLASSES[s.cls].nome} de ${ELEM[s.el].nome.toLowerCase()}, nível ${s.nivel}`; $('#novo').className = s ? 'b2' : 'b1'; }
-function telaCriar() {
-  modo = 'criar'; $('#menu').hidden = true; $('#criar').hidden = false; const c = CLASSES[esc.cls], p = PODER[esc.cls][esc.el];
-  $('#cls').innerHTML = Object.keys(CLASSES).map(k => `<button id="c-${k}" data-c="${k}" aria-pressed="${k === esc.cls}">${img(CLASSES[k].ico, 'g')}<b>${CLASSES[k].nome}</b><span>${CLASSES[k].texto}</span></button>`).join('');
-  $('#els').innerHTML = Object.keys(ELEM).map(k => `<button id="e-${k}" data-e="${k}" aria-pressed="${k === esc.el}" style="--e:${ELEM[k].cor}">${img(k, 'g')}<b>${ELEM[k].nome}</b></button>`).join('');
-  $('#info').innerHTML = `<h3>${c.nome} de ${ELEM[esc.el].nome.toLowerCase()}</h3><p class="so-cel">${c.texto}</p><p><b>${p[0]}.</b> ${p[1]}</p><p><b>${c.defesa}.</b> ${c.dicaDef}</p><p><b>Segredos.</b> ${ELEM[esc.el].dica} ${c.segredo}</p>${lerSave() ? '<p class="al">Começar apaga o jogo salvo.</p>' : ''}`; const k = $('#pre'); k.style.setProperty('--e', ELEM[esc.el].cor); preQ = 0; desenharPre();
+// roleta de classes: um personagem por vez, e depois do último volta o primeiro. Serve para a tela solo e a online.
+const ROLETA = ['barbaro', 'mago', 'arqueira', 'ladino', 'cavaleiro'], spritesPre = {}; let rol = null, preQ = 0;
+const spritePre = (c, el) => spritesPre[c + el] || (spritesPre[c + el] = ['d', 'r', 'u'].map(d => [0, 1, 2, 3].map(q => boneco(fantasia(c, el), d, q))));
+function roleta(cx, e, mudou) {
+  const seta = l => `<svg viewBox="0 0 7 9" aria-hidden="true"><path fill="#1d1626" d="${l ? 'M5 0h2v9h-2v-1h-1v-1h-1v-1h-1v-1h-1v-1h1v-1h1v-1h1v-1h1z' : 'M2 0h-2v9h2v-1h1v-1h1v-1h1v-1h1v-1h-1v-1h-1v-1h-1v-1h-1z'}"/></svg>`;
+  cx.innerHTML = `<canvas width="72" height="36" aria-hidden="true"></canvas><div class="vez"><button class="ant" aria-label="Classe anterior">${seta(1)}</button><div aria-live="polite"><div class="nome"></div><div class="pontos" aria-hidden="true">${ROLETA.map(() => '<i></i>').join('')}</div></div><button class="prox" aria-label="Próxima classe">${seta(0)}</button></div><p></p>`;
+  const cv = cx.querySelector('canvas'), pinta = () => { const c = CLASSES[e.cls]; cx.dataset.v = e.cls; cx.querySelector('.nome').innerHTML = img(c.ico, 'g') + c.nome; cx.querySelector('p').textContent = c.texto; cx.querySelectorAll('.pontos i').forEach((p, i) => p.className = ROLETA[i] === e.cls ? 'on' : ''); desenharPre(); };
+  const r = rol = { cv, e, des: 0, ir(n) { e.cls = ROLETA[(ROLETA.indexOf(e.cls) + n + ROLETA.length) % ROLETA.length]; preQ = 0; pinta(); mudou(); if (reduz) return; const t0 = performance.now(); r.t0 = t0; const anda = t => { if (r.t0 !== t0) return; const k = Math.min(1, Math.max(0, (t - t0) / 170)); r.des = Math.round(26 * n * (1 - k)); desenharPre(); if (k < 1) requestAnimationFrame(anda); }; requestAnimationFrame(anda); } };
+  cx.querySelector('.ant').onclick = () => r.ir(-1); cx.querySelector('.prox').onclick = () => r.ir(1);
+  let x0 = null; cv.onpointerdown = q => x0 = q.clientX; cv.onpointercancel = () => x0 = null; cv.onpointerup = q => { if (x0 === null) return; const d = q.clientX - x0, b = cv.getBoundingClientRect(), z = (q.clientX - b.left) / b.width; x0 = null; const n = Math.abs(d) > 24 ? -Math.sign(d) : z < .36 ? -1 : z > .64 ? 1 : 0; if (n) { ligarSom(); som('clique'); r.ir(n); } };
+  pinta();
 }
-let preQ = 0; const spritesPre = {}; function desenharPre() { const k = esc.cls + esc.el, s = spritesPre[k] || (spritesPre[k] = ['d', 'r', 'u'].map(d => [0, 1, 2, 3].map(q => boneco(fantasia(esc.cls, esc.el), d, q)))), g = $('#pre').getContext('2d'); g.clearRect(0, 0, 26, 34); const d = Math.floor(preQ / 8) % 4; if (d === 3) { g.save(); g.translate(26, 0); g.scale(-1, 1); g.drawImage(s[1][preQ % 4], 0, 0); g.restore(); } else g.drawImage(s[d][preQ % 4], 0, 0); }
-setInterval(() => { if (modo === 'criar' && !reduz) { preQ++; desenharPre(); } }, 170);
-$('#criar').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ligarSom(); som('clique'); if (b.dataset.c) { esc.cls = b.dataset.c; telaCriar(); $('#c-' + esc.cls).focus(); } else if (b.dataset.e) { esc.el = b.dataset.e; telaCriar(); $('#e-' + esc.el).focus(); } else if (b.id === 'volta') menu(); else if (b.id === 'comeca') { S = NOVO(); S.cls = esc.cls; S.el = esc.el; iniciar(true); } });
+const rolVisivel = () => rol && rol.cv.isConnected && rol.cv.offsetParent;
+function desenharPre() {
+  if (!rol) return; const g = rol.cv.getContext('2d'), n = ROLETA.length, i = ROLETA.indexOf(rol.e.cls); g.clearRect(0, 0, 72, 36);
+  for (const k of [-2, -1, 1, 2, 0]) { const s = spritePre(ROLETA[(i + k + n) % n], rol.e.el), x = 23 + k * 26 + rol.des, d = k ? 0 : Math.floor(preQ / 8) % 4, q = k ? 0 : preQ % 4; if (x < -26 || x > 72) continue; g.globalAlpha = Math.max(.3, 1 - Math.abs(x - 23) / 26); if (!k) { g.fillStyle = '#00000038'; g.fillRect(x + 5, 32, 16, 3); } if (d === 3) { g.save(); g.translate(x + 26, 0); g.scale(-1, 1); g.drawImage(s[1][q], 0, 1); g.restore(); } else g.drawImage(s[d][q], x, 1); }
+  g.globalAlpha = 1;
+}
+setInterval(() => { if (!reduz && rolVisivel()) { preQ++; desenharPre(); } }, 170);
+addEventListener('keydown', e => { if (!/^Arrow(Left|Right)$/.test(e.code) || !rolVisivel() || e.target.tagName === 'INPUT') return; e.preventDefault(); ligarSom(); som('clique'); rol.ir(e.code === 'ArrowLeft' ? -1 : 1); });
+function telaCriar() { modo = 'criar'; $('#menu').hidden = true; $('#criar').hidden = false; preQ = 0; roleta($('#cls'), esc, infoCriar); infoCriar(); }
+function infoCriar() {
+  const c = CLASSES[esc.cls], p = PODER[esc.cls][esc.el];
+  $('#els').innerHTML = Object.keys(ELEM).map(k => `<button id="e-${k}" data-e="${k}" aria-pressed="${k === esc.el}" style="--e:${ELEM[k].cor}">${img(k, 'g')}<b>${ELEM[k].nome}</b></button>`).join('');
+  $('#info').innerHTML = `<p><b>${p[0]}.</b> ${p[1]}</p><p><b>${c.defesa}.</b> ${c.dicaDef}</p>${lerSave() ? '<p class="al">Começar apaga o jogo salvo.</p>' : ''}`;
+}
+$('#criar').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ligarSom(); som('clique'); if (b.dataset.e) { esc.el = b.dataset.e; infoCriar(); desenharPre(); $('#e-' + esc.el).focus(); } else if (b.id === 'volta') menu(); else if (b.id === 'comeca') { S = NOVO(); S.cls = esc.cls; S.el = esc.el; iniciar(true); } });
 $('#novo').onclick = () => { ligarSom(); telaCriar(); }; $('#cont').onclick = () => { ligarSom(); S = converter(lerSave()); iniciar(false); };
 let chao0; function iniciar(novo) {
   limparTorre(); registrarItens();

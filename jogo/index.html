@@ -25,15 +25,17 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #menu h1{margin:0;text-align:center;font-size:clamp(50px,13vw,112px);line-height:.88;font-weight:700;color:var(--ouro);-webkit-text-stroke:clamp(10px,2vw,16px) var(--tinta);paint-order:stroke fill;filter:drop-shadow(0 7px 0 #8a2f3a)}
 #menu h1+p{margin:14px 0 0;color:#fff;font-size:19px;text-align:center;-webkit-text-stroke:5px var(--tinta);paint-order:stroke fill}
 #menu .bs{display:grid;gap:12px;width:min(320px,100%)}#cont span{display:block;font-size:15px;font-weight:500}
-#criar{background:#22306bd9}#criar>div{margin:auto;width:min(860px,100%);padding:20px;display:grid;grid-template-columns:210px minmax(0,1fr);gap:16px}
-#criar h2,.cx h2{margin:0;font-size:30px;line-height:1.05}#criar h2{grid-column:1/-1}
-#pre{--e:#fff;width:100%;height:270px;object-fit:contain;padding:12px;border:4px solid var(--tinta);border-radius:8px;background:radial-gradient(ellipse at 50% 88%,#0004 0 26%,#0000 27%),linear-gradient(#a9dcf5 62%,#7ccb55 62%)}
-#cls,#els{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}#els{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:10px}
-#cls button,#els button,.card{display:grid;justify-items:center;align-content:start;gap:3px;padding:10px 8px;text-align:center;border:4px solid var(--tinta);border-radius:8px;background:#fff;line-height:1.2}
-#cls span,.card span{font-size:15px}#cls b,#els b,.card b{font-size:19px;font-weight:600}
-#cls [aria-pressed=true]{background:#cfdcff;box-shadow:inset 0 0 0 4px #4f6fe0}#els [aria-pressed=true]{background:color-mix(in srgb,var(--e) 35%,#fff);box-shadow:inset 0 0 0 4px var(--e)}
-#info{grid-column:1/-1;display:grid;gap:4px}#info h3{margin:0;font-size:21px}#info p{margin:0;font-size:16px}#info p b{font-weight:400;color:#a8432a}#info .al{color:#b02a35;font-weight:600}
-#criar .fim{grid-column:1/-1;display:flex;gap:12px;padding-top:4px;background:#fff8e6}#criar .fim .b1{flex:1}#info .so-cel{display:none}
+#criar{background:#22306bd9}#criar .cx{width:min(520px,100%);text-align:left;justify-items:stretch;gap:12px}
+#criar h2,.cx h2{margin:0;font-size:30px;line-height:1.05}#criar h2{text-align:center}
+.roleta{display:grid;gap:8px}.roleta canvas{display:block;width:100%;height:180px;object-fit:contain;border:4px solid var(--tinta);border-radius:8px;background:linear-gradient(#a9dcf5 74%,#7ccb55 74%);touch-action:pan-y;cursor:pointer}
+.roleta .vez{display:grid;grid-template-columns:60px minmax(0,1fr) 60px;align-items:center;text-align:center}.roleta .vez button{height:52px;padding:0;display:grid;place-items:center;background:#fff;border:4px solid var(--tinta);border-radius:8px}.roleta .vez button:active{background:#cfdcff}.roleta svg{width:22px;height:22px;shape-rendering:crispEdges}
+.roleta .nome{display:flex;align-items:center;justify-content:center;gap:8px;font-size:30px;line-height:1}.roleta .nome .ico{width:30px;height:30px}.roleta .pontos{display:flex;justify-content:center;gap:7px;margin-top:7px}.roleta .pontos i{width:9px;height:9px;background:#c9bda0}.roleta .pontos .on{background:#4f6fe0}.roleta p{margin:0;min-height:2.4em;font-size:17px;line-height:1.2;text-align:center;text-wrap:balance}
+#els{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#els button,.card{display:grid;justify-items:center;align-content:start;gap:3px;padding:10px 8px;text-align:center;border:4px solid var(--tinta);border-radius:8px;background:#fff;line-height:1.2}
+.card span{font-size:15px}#els b,.card b{font-size:19px;font-weight:600}
+#els [aria-pressed=true]{background:color-mix(in srgb,var(--e) 35%,#fff);box-shadow:inset 0 0 0 4px var(--e)}
+#info{display:grid;gap:4px}#info p{margin:0;font-size:16px}#info p b{font-weight:400;color:#a8432a}#info .al{color:#b02a35;font-weight:600}
+#criar .fim{display:flex;gap:12px}#criar .fim .b1{flex:1}
 #hud{position:fixed;inset:10px 10px auto;display:none;align-items:flex-start;justify-content:space-between;gap:10px;pointer-events:none}.jogando #hud{display:flex}
 #st{width:min(250px,56vw);display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 7px;align-items:center}
 #nv{grid-row:span 2;width:44px;height:44px;display:grid;place-items:center;font-size:24px;font-weight:700;background:var(--ouro);border:4px solid var(--tinta);border-radius:8px}
@@ -72,7 +74,7 @@ kbd{padding:0 6px;font:inherit;background:#ece4f2;border:2px solid #b9aec6;borde
 #botoes{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:20px;width:188px;height:188px}#botoes button{position:absolute;width:62px;height:62px;border-radius:50%;border:4px solid var(--tinta);background:#ffffffdd;display:grid;place-items:center;touch-action:none}#botoes img{width:32px;height:32px;image-rendering:pixelated}
 #botoes [data-k=atq]{right:0;bottom:0;width:88px;height:88px;background:#ffc83aee}#botoes [data-k=atq] img{width:46px;height:46px}#botoes [data-k=def]{right:98px;bottom:0}#botoes [data-k=pod]{right:84px;bottom:76px}#botoes [data-k=esp]{right:8px;bottom:98px;background:conic-gradient(#ffc83a var(--c,0%),#fff9 0)}#botoes .off{opacity:.5}
 .toque #fala{bottom:auto;top:auto;bottom:16px}
-@media(max-width:600px){#criar>div{grid-template-columns:96px minmax(0,1fr);padding:16px;gap:12px}#pre{height:auto;aspect-ratio:26/40;align-self:start;padding:6px}#cls,#els{grid-column:1/-1}.dirc{display:contents}#cls{grid-column:2;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#cls button{padding:6px 2px}#cls .ico{width:28px;height:28px}#cls span{display:none}#cls b{font-size:18px}#info .so-cel{display:block}#els{margin:0}.cards{grid-template-columns:1fr}.cards .card{grid-template-columns:44px 1fr;justify-items:start;text-align:left}.cards .ico{grid-row:span 2}#obj{max-width:140px;font-size:14px}#dir #mini{width:100px;height:100px}.mapao{flex-direction:column;align-items:center;gap:8px}.mapao ul{display:flex;flex-wrap:wrap;justify-content:center;gap:3px 12px;font-size:14px}[data-t=mapa] .cx{padding-inline:8px}}
+@media(max-width:600px){.roleta canvas{height:152px}#els button{padding:6px 4px}.cards{grid-template-columns:1fr}.cards .card{grid-template-columns:44px 1fr;justify-items:start;text-align:left}.cards .ico{grid-row:span 2}#obj{max-width:140px;font-size:14px}#dir #mini{width:100px;height:100px}.mapao{flex-direction:column;align-items:center;gap:8px}.mapao ul{display:flex;flex-wrap:wrap;justify-content:center;gap:3px 12px;font-size:14px}[data-t=mapa] .cx{padding-inline:8px}}
 @media(max-width:600px){#painel{padding:8px}.cx{padding:18px 14px;gap:10px}.stats{gap:5px}.stats div{grid-template-columns:28px minmax(0,1fr) 44px 26px 44px;gap:5px;padding:3px 6px}.stats .ico{width:28px;height:28px}.stats small{font-size:14px}.itens div{grid-template-columns:32px minmax(0,1fr) 88px;gap:7px;padding:5px 6px}.itens .ico.g{width:32px;height:32px}.abas button{flex-direction:column}}
 @media(max-height:480px){#dir{grid-auto-flow:column}#dir>div{order:3}#dir #mini{width:92px;height:92px}#menu h1{font-size:54px}#menu h1 br{display:none}#menu .bs{grid-auto-flow:column;grid-auto-columns:1fr;width:min(560px,100%)}.toque #chefe{top:8px;width:min(300px,38vw)}.toque #chefe small{display:block;margin:0}}
 </style>
@@ -89,7 +91,7 @@ kbd{padding:0 6px;font:inherit;background:#ece4f2;border:2px solid #b9aec6;borde
 <div id="toques"><div id="stick"><i></i></div><div id="botoes"><button data-k="esp" aria-label="Especial"><img id="b-esp" alt=""></button><button data-k="pod" aria-label="Poder elemental"><img id="b-pod" alt=""></button><button data-k="def" aria-label="Defender"><img id="b-def" alt=""></button><button data-k="atq" aria-label="Atacar ou interagir"><img id="b-atq" alt=""></button></div></div>
 <div id="fala" hidden><b></b><p></p></div>
 <div id="menu" class="tela" hidden><header><h1>Coroa<br> Partida</h1><p>Um herói, um elemento, um reino em guerra</p></header><div class="bs"><button class="b1" id="cont" hidden>Continuar<span></span></button><button class="b1" id="novo">Novo jogo</button><button class="b2" id="online-b" hidden>Jogar online</button></div></div>
-<div id="criar" class="tela" hidden><div class="cx" style="text-align:left;justify-items:stretch"><h2>Quem é você?</h2><canvas id="pre" width="26" height="34"></canvas><div class="dirc"><div id="cls"></div><div id="els"></div></div><div id="info"></div><div class="fim"><button class="b2" id="volta">Voltar</button><button class="b1" id="comeca">Começar aventura</button></div></div></div>
+<div id="criar" class="tela" hidden><div class="cx"><h2>Quem é você?</h2><div id="cls" class="roleta"></div><div id="els"></div><div id="info"></div><div class="fim"><button class="b2" id="volta">Voltar</button><button class="b1" id="comeca">Começar aventura</button></div></div></div>
 <div id="online" class="tela" hidden></div>
 <div id="painel" hidden></div>
 <div id="fade"></div>
