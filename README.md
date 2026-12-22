@@ -1,1 +1,44 @@
-# coroa-partida
+# Coroa Partida
+
+RPG de ação 3D em pixel art. Joga solo ou online, com uma torre de chefes para grupos de até 4.
+
+## Rodar no seu computador
+
+Precisa do Node.js 20 ou mais novo.
+
+    npm install
+    npm start
+
+Abra http://localhost:3000 e clique em **Jogar online**. Quem estiver na mesma rede entra pelo endereço do seu computador.
+
+## Colocar na internet
+
+A hospedagem precisa ter três coisas:
+
+1. Rodar Node.js (ou Docker) o tempo todo. Hospedagem só de páginas não serve.
+2. Aceitar WebSocket.
+3. Ter um **disco permanente**. Sem ele, os personagens somem a cada atualização.
+
+| Ajuste | Valor |
+| --- | --- |
+| Instalar | `npm install` |
+| Iniciar | `npm start` |
+| `DADOS` | pasta do disco permanente, por exemplo `/dados` |
+| `PORT` | quase toda hospedagem define sozinha |
+
+Use uma única máquina: as salas ficam na memória dela. Faça cópia da pasta `DADOS` de vez em quando.
+
+### Railway
+
+1. **+ New**, **GitHub Repo**, e escolha este repositório. O `Dockerfile` já cuida da instalação.
+2. **Settings**, **Volumes**, **Add Volume**, com **Mount Path** `/dados`.
+3. **Deploy**.
+4. **Settings**, **Networking**, **Generate Domain**: esse é o link do jogo.
+
+## Arquivos
+
+- `servidor.js`: salas, grupos, lutas e personagens salvos
+- `jogo/regras.js`: chefes, itens e luta (o servidor e o modo solo usam o mesmo arquivo)
+- `jogo/torre.js`: desenho da torre
+- `jogo/online.js`: telas e conexão do modo online
+- `teste*.js`, `sim-torre.js`: testes

@@ -1,0 +1,11 @@
+{
+  "name": "coroa-partida",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Coroa Partida: RPG de ação 3D em pixel art, solo e online",
+  "main": "servidor.js",
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node servidor.js" },
+  "dependencies": { "ws": "^8.18.0" },
+  "devDependencies": { "three": "^0.128.0" }
+}
