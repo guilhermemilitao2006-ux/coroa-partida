@@ -86,7 +86,14 @@ function boneco(o, dir, q) {
     R(3, Y + 4, 20, 2, o.chapeu); R(4, Y + 5, 18, 1, o.chapeu2); R(7, Y, 12, 4, o.chapeu); R(9, Y - 3, 8, 3, o.chapeu); R(lado ? 7 : 12, Y - 5, 5, 2, o.chapeu); R(15, Y - 2, 3, 5, o.chapeu2); R(7, Y + 2, 12, 2, detalhe);
   }
   if (o.musgo) { R(8, Y + 1, 5, 2, o.musgo); R(7, Y + 3, 2, 3, o.musgo); R(15, Y + 14, 3, 2, o.musgo); }
+  if (o.capuz) { R(7, Y + 1, 12, 4, o.capuz); R(9, Y, 8, 1, o.capuz); R(6, Y + 3, 2, 10, o.capuz); R(18, Y + 3, 2, 10, o.capuz2); if (costas) { R(7, Y + 4, 12, 9, o.capuz); R(15, Y + 4, 3, 9, o.capuz2); } else if (lado) { R(6, Y + 4, 6, 9, o.capuz); R(6, Y + 10, 5, 3, o.capuz2); } if (!costas) R(lado ? 12 : 8, Y + 11, lado ? 7 : 10, 3, o.mascara); }
+  if (o.chifres) { R(6, Y + 3, 14, 2, detalhe); for (const x of lado ? [8] : [3, 21]) { R(x, Y + 1, 3, 3, '#e8dcc0'); R(x + (x < 9 ? 0 : 1), Y - 2, 2, 3, '#fff6e0'); } }
+  if (o.tranca) { if (costas) { R(11, Y + 11, 4, 9, cabelo); R(13, Y + 11, 2, 9, cabelo2); R(11, Y + 18, 4, 1, detalhe); } else if (lado) { R(4, Y + 8, 3, 9, cabelo); R(4, Y + 15, 3, 1, detalhe); } else { R(6, Y + 9, 3, 8, cabelo); R(6, Y + 15, 3, 1, detalhe); } R(lado ? 8 : 7, Y + 3, lado ? 10 : 12, 1, detalhe); }
+  if (o.aljava) { const x = costas ? 15 : lado ? 5 : 18; if (costas || lado) { R(x, Y + 13, 4, 8, '#8a5a2b'); R(x, Y + 14, 4, 1, '#c98a4a'); } for (const i of [0, 2]) R(x + i, Y + (costas || lado ? 10 : 11) + (i ? 1 : 0), 1, 3, i ? detalhe : '#fff'); }
   // equipamento
+  if (o.arco) { const k = o.lamina || '#a86d3b', x = lado ? (q === 4 ? 21 : 19) : costas ? 3 : 21, s = costas ? -1 : 1, l = o.longa ? 1 : 0; for (const [dx, y, h] of [[0, 8 - l, 3], [1, 10, 3], [2, 12, 7], [1, 18, 3], [0, 20, 3 + l]]) R(x + dx * s, Y + y, 1 + (l && dx === 2 ? 1 : 0), h, k); R(x - s, Y + 9, 1, 13, '#fff6e0'); if (q === 4 && lado) { R(14, Y + 15, 9, 1, '#fff6e0'); R(23, Y + 15, 1, 1, detalhe); } }
+  if (o.adagas) { const k = o.lamina || '#dfe7f2', g2 = o.guarda || '#8a5a2b', n = 5 + (o.longa ? 1 : 0); if (lado) { if (q === 4) { R(20, Y + 14, 1, 4, g2); R(21, Y + 15, 4, 2, k); } else { R(16, Y + 20, 1, 3, g2); R(17, Y + 21, n, 1, k); R(9 - n, Y + 19, n, 1, k); R(9, Y + 18, 1, 3, g2); } } else for (const x of [5, 19]) { R(x, Y + 21 + (q === 4 ? 1 : 0), 3, 1, g2); R(x + 1, Y + 22 + (q === 4 ? 1 : 0), 1 + (n > 5), Math.min(n, 5), k); } }
+  if (o.machado) { const k = o.lamina || '#c5cfdf', g2 = o.guarda || '#8a5a2b', x = lado ? (q === 4 ? 21 : 18) : costas ? 4 : 21, l = o.longa ? 1 : 0; R(x, Y + 7, 1, 19, g2); if (lado) { const f = q === 4 ? 1 : 3; R(x + 1, Y + 7 - l, f + 1, 7 + l * 2, k); R(x + f + 1, Y + 7 - l, 1, 7 + l * 2, '#fff'); } else { R(x - 3, Y + 7 - l, 3, 6 + l * 2, k); R(x + 1, Y + 8 - l, 2, 4 + l * 2, k); R(x - 3, Y + 7 - l, 1, 6 + l * 2, '#fff'); } }
   if (o.escudo && !costas) { const x = lado ? 12 : 2, y = Y + 14; R(x, y, 7, 7, o.elmo); R(x + 1, y + 7, 5, 2, o.elmo2); R(x + 1, y + 1, 5, 5, detalhe); R(x + 3, y + 1, 1, 6, '#fff'); }
   if (o.espada && q !== 4) { const k = o.lamina || '#dfe7f2', g2 = o.guarda || '#8a5a2b', n = o.longa || 0; if (lado) { R(4 - n, Y + 18, 7 + n, 2 + (n > 1), k); R(10, Y + 17, 1, 4, g2); } else { R(costas ? 5 : 20, Y + 20 - (n > 1 ? 1 : 0), n > 1 ? 3 : 2, Math.min(7 + n, 8), k); R(costas ? 4 : 19, Y + 19, 4, 1, g2); } }
   if (o.cajado) { const x = lado ? (q === 4 ? 21 : 18) : costas ? 4 : 21; R(x, Y + 8, 1, 18, o.haste || '#8a5a2b'); if (o.coroa) { R(x - 2, Y + 3, 1, 5, o.haste); R(x + 2, Y + 3, 1, 5, o.haste); R(x - 1, Y + 8, 3, 1, o.haste); } R(x - 1, Y + 4, 3, 4, o.orbe || detalhe); R(x - 1, Y + 4, 1, 2, '#fff'); }
@@ -100,6 +107,9 @@ function fantasia(tipo, el) {
   return {
     cavaleiro: { ...PELE, roupa: '#aab6cb', roupa2: '#7683a0', peito: E.cor2, detalhe: E.cor, det2: E.cor2, bota: '#5b6480', calca: '#4a4f6b', elmo: '#c5cfdf', elmo2: '#8592ad', capa: E.cor, capa2: E.cor2, ombro: '#dfe7f2', escudo: 1, espada: 1 },
     mago: { ...PELE_E, cabelo: '#efe6da', cabelo2: '#c4b5a6', roupa: E.cor2, roupa2: '#2b2350', detalhe: E.cor, bota: '#3a2a3c', manto: 1, chapeu: E.cor2, chapeu2: '#2b2350', cajado: 1 },
+    arqueira: { ...PELE, cabelo: '#c8502a', cabelo2: '#8f3218', roupa: '#4f9a5c', roupa2: '#2f6a40', detalhe: E.cor, bota: '#6b4a34', calca: '#7a5c40', capa: E.cor2, capa2: '#2a3a4a', tranca: 1, aljava: 1, arco: 1 },
+    ladino: { ...PELE_E, roupa: '#4a4468', roupa2: '#2e2a48', detalhe: E.cor, bota: '#2a2438', calca: '#3a3450', capuz: '#5a5280', capuz2: '#3a3458', mascara: E.cor, capa: E.cor2, capa2: '#241e38', adagas: 1 },
+    barbaro: { ...PELE, cabelo: '#e0a040', cabelo2: '#a86a20', roupa: '#d99a72', roupa2: '#b87850', detalhe: E.cor, peito: E.cor2, bota: '#5a3b2a', calca: '#6b4a34', ombro: '#8a5a3a', barba: 1, chifres: 1, machado: 1 },
     ancia: { ...PELE_E, cabelo: '#e9e4ee', cabelo2: '#b9b0c4', roupa: '#7d4a9c', roupa2: '#55306f', detalhe: '#f2c14e', bota: '#3a2a3c', manto: 1, coque: 1 },
     ferreiro: { ...PELE, cabelo: '#8a3b1d', cabelo2: '#5f2613', roupa: '#b9553a', roupa2: '#8a3b28', detalhe: '#4a2c1c', bota: '#3b2a24', calca: '#4c4458', avental: '#6b4a34', barba: 1, martelo: 1 },
     pocoes: { ...PELE, cabelo: '#2d7a63', cabelo2: '#1c5445', roupa: '#f0e3cf', roupa2: '#cdb596', detalhe: '#e0567a', bota: '#6b3a4a', manto: 1, coque: 1 },
@@ -115,7 +125,7 @@ const cacheSprite = {};
 // devolve { d:[tex..], u:[..], r:[..], l:[..], tela: canvas de frente }
 function folha(tipo, el, visual, chave = '') {
   const k = tipo + (el || '') + chave; if (cacheSprite[k]) return cacheSprite[k];
-  const o = { ...fantasia(tipo, el), ...visual }, s = {};
+  const b = fantasia(tipo, el), o = { ...b, ...visual }, s = {}; for (const k of ['elmo', 'elmo2', 'chapeu', 'chapeu2', 'capuz', 'capuz2']) if (!(k in b)) delete o[k]; // roupa nova não põe chapéu em quem usa elmo
   for (const d of 'dur') s[d] = [0, 1, 2, 3, 4].map(q => boneco(o, d, q));
   s.l = s.r.map(espelhar);
   const r = { tela: s.d[0], w: 26, h: 34 };
@@ -181,6 +191,15 @@ Object.assign(ICONES, {
 });
 recolorir('placas', 'cota', { '#': '#d09a3a', o: '#ffe08a' }); recolorir('manto2', 'manto', { '#': '#26345e', o: '#ffe27a', y: '#8fd3ff' }); recolorir('anelv', 'anel', { r: '#e8415a', o: '#ffc0c8' }); recolorir('anelf', 'anel', { r: '#3f8ff0', o: '#c4e2ff' });
 recolorir('lcristal', 'espada', { w: '#7fe8ff', k: '#5a4fc0', b: '#34508f' }); recolorir('caurora', 'cajado', { p: '#8fffd8', b: '#5a4fc0' }); recolorir('apolar', 'cota', { '#': '#7fa8d8', o: '#e8fbff' }); recolorir('mpolar', 'manto', { '#': '#a8cdf0', o: '#ffffff', y: '#5f8fc8' }); recolorir('cravos', 'bota', { b: '#6f8fc8', k: '#e8eef8', w: '#c4ecff' });
+Object.assign(ICONES, {
+  arco: [['..www...', '.b..ww..', '.b...w..', '.b....w.', '.b....w.', '.b...w..', '.b..ww..', '..www...'], { w: '#a86d3b', b: '#fff6e0' }],
+  adaga: [['w.....w.', 'ww...ww.', '.ww.ww..', '..www...', '.kw.wk..', 'k.k.k.k.', '.b...b..', 'b.....b.'], { w: '#e8eef8', k: '#d8a03a', b: '#8a5a2b' }],
+  machado: [['.ww.b.w.', 'wwwwbww.', 'wwwwbww.', 'wwwwbww.', '.ww.b.w.', '....b...', '....b...', '....b...'], { w: '#c5cfdf', b: '#8a5a2b' }],
+  gibao: [['##...##.', '#######.', '###o###.', '.##o##..', '.##o##..', '.yyyyy..', '.#####..', '.##.##..'], { '#': '#8a5a3a', o: '#e0b880', y: '#3a2a20' }],
+  pele: [['.o...o..', 'ooooooo.', 'oo###oo.', '.o###o..', '.#####..', '.yyyyy..', '.#####..', '..#.#...'], { '#': '#8a5a3a', o: '#b8bcc8', y: '#3a2a20' }],
+  grito: [['..ww....', '.ww...r.', 'www..r..', 'www....r', 'www....r', 'www..r..', '.ww...r.', '..ww....'], { w: '#fff', r: '#ffc83a' }],
+});
+for (const [n, k, p] of [['arcoc', 'arco', { w: '#5fd0b0' }], ['arcop', 'arco', { w: '#dfe7f2' }], ['arcog', 'arco', { w: '#f0b04a' }], ['arcox', 'arco', { w: '#7fe8ff' }], ['adagal', 'adaga', { w: '#9fe8d8' }], ['adagap', 'adaga', { w: '#fff', k: '#6f8fd8' }], ['adagav', 'adaga', { w: '#8fe04a', k: '#3a6a2a' }], ['adagax', 'adaga', { w: '#7fe8ff', k: '#5a4fc0' }], ['machadoc', 'machado', { w: '#9fe8d8' }], ['machadop', 'machado', { w: '#fff', b: '#4a5f94' }], ['machadog', 'machado', { w: '#f0b04a', b: '#a83a2a' }], ['machadox', 'machado', { w: '#7fe8ff', b: '#5a4fc0' }], ['gibaos', 'gibao', { '#': '#3a3560', o: '#a894e8' }], ['gibaop', 'gibao', { '#': '#7fb4e0', o: '#fff' }], ['peleu', 'pele', { '#': '#6a3f24', o: '#54301a' }], ['pelep', 'pele', { '#': '#7fa4c8', o: '#fff' }]]) recolorir(n, k, p);
 const cacheIco = {};
 function icone(n) { return cacheIco[n] || (cacheIco[n] = deTexto(ICONES[n][0], ICONES[n][1], true).toDataURL()); }
 function img(n, c = '') { return `<img class="ico ${c}" src="${icone(n)}" alt="">`; }
