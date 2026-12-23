@@ -247,6 +247,35 @@ const TORRE = (() => {
     foto() { const r = v => Math.round(v * 100) / 100, b = this.b; return { b: [r(b.x), r(b.z), r(b.fx), r(b.fz), b.hp, b.max, b.fase, b.q, r(b.y), b.tonto > 0 ? 1 : 0, b.anda || 0, b.molha > 0 ? 1 : 0], a: this.A.map(e => [e.id, e.tipo, r(e.x), r(e.z), e.hp, e.max]), j: [...this.J.values()].map(j => [j.id, r(j.x), r(j.z), r(j.fx), r(j.fz), Math.ceil(j.hp), j.max, j.q, j.caido, r(j.rev), Math.round(j.bolha), j.frascos]) }; }
   }
   // ---------- chefe do mundo: um por servidor, a cada meia hora. Todos lutam juntos e podem entrar no meio
+  // ---------- desafio da semana: um chefe e duas regras novas toda segunda-feira. Todos entram com a mesma força, e vale o tempo
+  const REGRAS = {
+    seco: ['Sem frascos', 'Nenhuma poção nesta luta. Desvie de tudo.'], pressa: ['Chefe apressado', 'Ele quase não descansa entre um golpe e outro.'],
+    vidro: ['Corpo de vidro', 'Seus golpes doem muito mais. Os dele também.'], enxame: ['Enxame', 'Ajudantes chegam o tempo todo.'],
+    mistura: ['Golpes roubados', 'Ele aprendeu os golpes de outro chefe.'], brasa: ['Chão em brasa', 'O chão queima onde você fica parado.'], terra: ['Terra inquieta', 'Ondas saem do chefe sem aviso. Pule ou defenda.'],
+  }, PARES = [['mistura', 'pressa'], ['vidro', 'brasa'], ['enxame', 'seco'], ['terra', 'mistura'], ['pressa', 'vidro'], ['brasa', 'enxame'], ['seco', 'mistura'], ['terra', 'vidro'], ['enxame', 'pressa'], ['seco', 'brasa'], ['mistura', 'enxame'], ['pressa', 'terra'], ['vidro', 'seco']];
+  const semanaDe = d => Math.floor((d + 3) / 7), fimDaSemana = n => fimDoDia(n * 7 + 3), desafioDe = n => ({ n, tipo: n * 3 % 10, r: PARES[n % PARES.length], outro: (n * 3 + 4) % 10 });
+  // vida: quanto cada classe costuma bater; assim o tempo no ranking depende de quem joga, não da classe
+  const PESO_SEM = { cavaleiro: 1, mago: .72, arqueira: .68, ladino: .92, barbaro: 1 }, VIDA_SEM = 4000, DANO_SEM = 46;
+  class LutaSemana extends Luta {
+    constructor(n, j, o = {}) {
+      const D = desafioDe(n); super(D.tipo + 1, [j], o); this.des = D; this.g = Object.fromEntries(D.r.map(r => [r, 1])); const c = this.c = { ...this.c }, u = chefeDe(D.outro + 1);
+      if (this.g.mistura) { c.g = c.g.flatMap((g, i) => [g, u.g[i % u.g.length]]); c.lac = c.lac || u.lac; } c.lac = c.lac || 'sombra';
+      this.b.hp = this.b.max = Math.round(VIDA_SEM * (o.vida || 1) * PESO_SEM[j.n.cls] * (this.g.vidro ? 1.35 : 1) * (this.g.enxame ? .85 : 1)); this.dano = DANO_SEM; this.J.get(j.id).frascos = this.g.seco ? 0 : 1; this.tr = 6;
+    }
+    tira(e, d, id, k, el) { super.tira(e, this.g.vidro ? Math.round(d * 1.6) : d, id, k, el); }
+    ferirJ(j, d, de, o) { super.ferirJ(j, this.g.vidro ? d * 1.6 : d, de, o); }
+    golpear() { return super.golpear() * (this.g.pressa ? .8 : 1); }
+    passo(dt) {
+      super.passo(dt); if (this.fim) return; if (this.t > 600) return this.acaba('perdeu'); if (this.g.pressa && this.b.tonto <= 0 && this.b.t > 0) this.b.t -= dt * .12;
+      if ((this.tr -= dt) > 0) return; const G = this.g, p = this.alvo(), b = this.b, D = this.dano; this.tr = G.enxame ? 9 : G.terra ? 7.5 : 6;
+      if (G.enxame && this.A.length < 4) for (const s of [-1, 1]) { const w = this.sorte() * 6.283; this.lacaio(Math.sin(w) * 7.5 * s, Math.cos(w) * 7.5); }
+      if (G.terra) { this.zona(b.x, b.z, 1.6, .8, D * .5); this.em(.8, () => this.ondas.push(this.novaOnda(b.x, b.z, D * .8))); }
+      if (G.brasa) { const { x, z } = p; this.zona(x, z, 1.5, .9, D * .6); this.em(.9, () => { this.pocas.push({ x, z, r: 1.4, t: 7 }); this.manda('poca', { x: c2(x), z: c2(z), r: 1.4, t: 7 }); }); }
+    }
+  }
+  // o prêmio sai uma vez por semana, na primeira vitória
+  const premioSemana = (nivel, max, cls, sorte = Math.random) => ({ xp: Math.round(60 + xpProx(nivel) * .5), moedas: 300 + 20 * nivel, item: sortearItem(Math.max(1, max), cls, sorte, 2) });
+
   const MUNDO = { nome: 'Titã do Eclipse', cor: '#ffb43a', cor2: '#fff0b0', f: ['raio', 'agua', 'fogo'], g: ['chuva', 'onda', 'cometa', 'cruz', 'lacaios', 'abrigo', 'espiral', 'cometa', 'pulo'], lac: 'sombra', vel: 1.3, r: 1.7, tipo: 'mundo', volta: 0, fala: 'O sol é meu. Venham todos.' };
   const CICLO = 18e5, JUNTA = 60, DURA = 480; // a cada 30 minutos; 1 minuto para juntar gente; o portal fecha depois de 8
   const cicloMundo = t => { const n = Math.floor(t / CICLO), s = (t - n * CICLO) / 1000; return { n, aberto: s < DURA, acorda: Math.max(0, JUNTA - s), resta: Math.max(0, DURA - s), prox: CICLO / 1000 - s }; };
@@ -286,6 +315,6 @@ const TORRE = (() => {
   }
   // o que cada jogador ganha ao vencer. inedito: primeira vez neste andar
   function recompensa(andar, cls, inedito, sorte = Math.random) { const p = premio(andar); return { xp: Math.round(p.xp * (inedito ? 1.5 : 1)), moedas: Math.round(p.moedas * (inedito ? 1.5 : 1)), item: sortearItem(andar, cls, sorte, andar % 10 === 0 ? 2 : inedito ? 1 : 0) }; }
-  return { RAIO, CLS, CURA, ELS, ELEMS, RAROS, CURA_EL, chancesEl, sortearEl, diaDe, fimDoDia, missoesDia, cacasDia, premioMissao, premioCaca, ANEL_CACA, PEIXES, PX, PTS_FEITO, sortearPeixe, POR, MAXST, MEIO, valePts, custoRefaz, NIVEL_MAX, xpProx, CHEFES, chefeDe, RAR, sortearItem, bonusItem, custoMelhoria, valorVenda, MAX_U, MAX_ITENS, numeros, LOJA, FORJA, FEITO, novaAv, extrasAv, juntarAv, serveLoja, MUNDO, CICLO, cicloMundo, pesoMundo, LutaMundo, premioMundo, Luta, recompensa, forcaChefe };
+  return { RAIO, CLS, CURA, ELS, ELEMS, RAROS, CURA_EL, chancesEl, sortearEl, diaDe, fimDoDia, missoesDia, cacasDia, premioMissao, premioCaca, ANEL_CACA, PEIXES, PX, PTS_FEITO, sortearPeixe, POR, MAXST, MEIO, valePts, custoRefaz, NIVEL_MAX, xpProx, CHEFES, chefeDe, RAR, sortearItem, bonusItem, custoMelhoria, valorVenda, MAX_U, MAX_ITENS, numeros, LOJA, FORJA, FEITO, novaAv, extrasAv, juntarAv, serveLoja, MUNDO, CICLO, cicloMundo, pesoMundo, LutaMundo, premioMundo, REGRAS, semanaDe, fimDaSemana, desafioDe, LutaSemana, premioSemana, Luta, recompensa, forcaChefe };
 })();
 if (typeof module !== 'undefined') module.exports = TORRE;

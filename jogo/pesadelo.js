@@ -11,12 +11,12 @@ for (const [n, l, p] of [
 ]) ICONES[n] = [l, p];
 // vida: quanto o chefe aguenta por ponto de força do herói; g: golpes que só existem aqui, sempre misturados aos dele
 const PESADELOS = {
-  pa: { nome: 'Árvore Ancestral', ico: 'xarvore', c: () => arvore, x: 24, z: 11, r: 7.6, ini: [24, 16.2], vida: 2500, comeca: () => chefeComeca(), livre: () => S.fim, g: ['muro', 'abrigo', 'faixas', 'orbes'] },
-  pg: { nome: 'Golem de Cristal', ico: 'xgolem', c: () => golem, x: 24, z: MY + 13, r: 8.6, ini: [24, MY + 19], vida: 2500, comeca: () => golemComeca(), livre: () => S.fim2, g: ['raios', 'escuro', 'muro', 'abrigo', 'faixas'] },
-  pc: { nome: 'Cuca, a Rainha do Brejo', ico: 'xcuca', c: () => cuca, x: 24, z: PY + 65, r: 8.6, ini: [24, PY + 59.5], vida: 3300, comeca: () => cucaComeca(), livre: () => S.fim3, g: ['troca', 'orbes', 'cerco', 'raios', 'abrigo'] },
-  pr: { nome: 'Rei Sem Rosto', ico: 'xrei', c: () => rei, x: 24, z: CY + 13, r: 8.6, ini: [24, CY + 19], vida: 3300, comeca: () => reiComeca(), livre: () => S.fim4, g: ['raios', 'troca', 'muro', 'cerco', 'escuro', 'orbes', 'abrigo', 'faixas'] },
+  pa: { nome: 'Árvore Ancestral', ico: 'xarvore', c: () => arvore, x: 24, z: 11, r: 7.6, ini: [24, 16.2], vida: 4200, comeca: () => chefeComeca(), livre: () => S.fim, g: ['muro', 'abrigo', 'faixas', 'orbes'] },
+  pg: { nome: 'Golem de Cristal', ico: 'xgolem', c: () => golem, x: 24, z: MY + 13, r: 8.6, ini: [24, MY + 19], vida: 1700, comeca: () => golemComeca(), livre: () => S.fim2, g: ['raios', 'escuro', 'muro', 'abrigo', 'faixas'] },
+  pc: { nome: 'Cuca, a Rainha do Brejo', ico: 'xcuca', c: () => cuca, x: 24, z: PY + 65, r: 8.6, ini: [24, PY + 59.5], vida: 3500, comeca: () => cucaComeca(), livre: () => S.fim3, g: ['troca', 'orbes', 'cerco', 'raios', 'abrigo'] },
+  pr: { nome: 'Rei Sem Rosto', ico: 'xrei', c: () => rei, x: 24, z: CY + 13, r: 8.6, ini: [24, CY + 19], vida: 4800, comeca: () => reiComeca(), livre: () => S.fim4, g: ['raios', 'troca', 'muro', 'cerco', 'escuro', 'orbes', 'abrigo', 'faixas'] },
 };
-const ganhou = k => S.provas.includes(k), vidaPesa = () => Math.round(PESADELOS[pesa.k].vida * forcaHeroi() * CORPO[S.cls][0] * pesa.duro), danoPesa = () => resistencia() * .2 * CORPO[S.cls][1];
+const ganhou = k => S.provas.includes(k), vidaPesa = () => Math.round(PESADELOS[pesa.k].vida * forcaHeroi() * CORPO[S.cls][0] ** .8 * pesa.duro), danoPesa = () => resistencia() * .2 * CORPO[S.cls][1];
 // ---------- a tela do espelho
 function abrirPesadelo() {
   const L = Object.entries(PESADELOS), n = L.filter(([k]) => ganhou(k)).length;
