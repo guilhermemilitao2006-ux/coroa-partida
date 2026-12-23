@@ -25,8 +25,9 @@ const distMira = (max, d, min = 1.2) => min + (max - min) * d;
 for (const b of document.querySelectorAll('#botoes button')) {
   const k = b.dataset.k, MORTO = 15, CHEIO = 78, im = b.firstElementChild; let pid = null, x0 = 0, y0 = 0, espera = 0, eu_ = null;
   const direto = () => k === 'def' && !formaMira('def'), limpa = () => { clearTimeout(espera); pid = null; segura[k] = 0; if (mirando === eu_) mirando = null; eu_ = null; b.classList.remove('mirando', 'cancela'); im.style.transform = ''; };
+  presos.push({ els: [b], pid: () => pid, solta: limpa });
   b.addEventListener('pointerdown', e => {
-    e.preventDefault(); ligarSom(); if (pid !== null) return; if (modo === 'fala') return avancarFala(); if (modo !== 'jogo') return; b.setPointerCapture(e.pointerId); pid = e.pointerId; x0 = e.clientX; y0 = e.clientY; eu_ = { k, on: 0, fx: P.fx, fz: P.fz, d: 0, saiu: 0 };
+    e.preventDefault(); ligarSom(); if (pid !== null) limpa(); if (modo === 'fala') return avancarFala(); if (modo !== 'jogo') return; b.setPointerCapture(e.pointerId); pid = e.pointerId; x0 = e.clientX; y0 = e.clientY; eu_ = { k, on: 0, fx: P.fx, fz: P.fz, d: 0, saiu: 0 };
     if (direto()) { apert.def = .15; segura.def = 1; } else if (k === 'atq') espera = setTimeout(() => { if (pid !== null && !eu_.saiu) { segura.atq = 1; eu_.segurou = 1; } }, 170);
   });
   b.addEventListener('pointermove', e => {
@@ -37,7 +38,7 @@ for (const b of document.querySelectorAll('#botoes button')) {
     if (e.pointerId !== pid) return; const m = eu_, d = direto(); limpa(); if (d || modo !== 'jogo' || (m.saiu && !m.on) || m.segurou && !m.on) return;
     if (m.on) { miras[k] = { fx: m.fx, fz: m.fz, d: m.d }; apert[k] = .5; } else { delete miras[k]; apert[k === 'atq' ? 'atq2' : k] = .15; }
   });
-  for (const n of ['pointercancel', 'lostpointercapture']) b.addEventListener(n, e => { if (e.pointerId === pid) limpa(); }); addEventListener('blur', limpa); b.addEventListener('contextmenu', e => e.preventDefault());
+  for (const n of ['pointercancel', 'lostpointercapture']) b.addEventListener(n, e => { if (e.pointerId === pid) limpa(); }); b.addEventListener('contextmenu', e => e.preventDefault());
 }
 // avisa uma vez quem já jogava antes da mira existir
 function ensinaMira() { try { if (!document.body.classList.contains('toque') || localStorage.getItem('coroa-mira-v1')) return; setTimeout(() => { if (modo !== 'jogo' || torre) return; localStorage.setItem('coroa-mira-v1', '1'); aviso('Novo: arraste os botões de golpe para mirar e solte para disparar'); }, 4200); } catch { } }

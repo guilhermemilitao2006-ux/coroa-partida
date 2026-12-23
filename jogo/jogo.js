@@ -440,12 +440,26 @@ function mirarMouse(e) { const [x, y] = naTela(P.x, .7, P.z), a = e.clientX - x,
 $('#fala').addEventListener('click', () => { ligarSom(); avancarFala(); });
 function toque() { if (document.body.classList.contains('toque')) return; document.body.classList.add('toque'); tamanho(); }
 if (matchMedia('(pointer:coarse)').matches) toque(); addEventListener('touchstart', toque, { once: true, passive: true });
+// o iPhone às vezes não avisa que o dedo saiu (prévia de imagem, menu do sistema, ligação). Quem segura um controle se
+// inscreve aqui e é solto quando o dedo já não está mais na tela, para nenhum botão ficar preso
+const presos = [], soltaTudo = () => presos.forEach(p => p.solta());
+addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && e.isPrimary) soltaTudo(); }, true); // primeiro dedo na tela: ninguém mais pode estar segurando
+for (const n of ['touchend', 'touchcancel']) addEventListener(n, e => { const t = [...e.touches].map(q => q.target); for (const p of presos) { const id = p.pid(); if (id !== null && !t.some(q => p.els.some(x => x.contains(q)))) setTimeout(() => { if (p.pid() === id) p.solta(); }, 80); } }, { capture: true, passive: true });
+document.addEventListener('visibilitychange', () => { if (document.hidden) soltaTudo(); }); addEventListener('pagehide', soltaTudo); addEventListener('blur', soltaTudo);
+// sem isto o Safari trata o toque longo como prévia, lupa ou seleção, e o movimento de dois dedos como zoom
+for (const a of [fx, $('#toques')]) a.addEventListener('touchstart', e => { if (e.cancelable && /^(jogo|fala|pesca)$/.test(modo)) e.preventDefault(); }, { passive: false });
+document.addEventListener('gesturestart', e => e.preventDefault());
+// com um dedo no joystick, o navegador não manda o clique do outro: os botões do alto (poções, mochila) respondem aqui
+{ let d2 = null, ult = null, quando = 0;
+  addEventListener('pointerdown', e => { if (e.pointerType !== 'touch' || e.isPrimary || modo !== 'jogo') return; const b = e.target.closest?.('#hud button'); if (b) d2 = { id: e.pointerId, b }; }, true);
+  addEventListener('pointerup', e => { if (d2?.id !== e.pointerId) return; const b = d2.b; d2 = null; if (!b.contains(document.elementFromPoint(e.clientX, e.clientY))) return; ult = b; quando = performance.now(); b.click(); }, true); addEventListener('pointercancel', () => { d2 = null; }, true);
+  addEventListener('click', e => { if (e.isTrusted && ult?.contains(e.target) && performance.now() - quando < 500) { e.stopPropagation(); e.preventDefault(); } }, true); }
 { // joystick: funciona no lugar dele ou aparece onde o dedo encostar na metade esquerda da tela
   const z = $('#stick'), bola = z.firstElementChild; let pid = null, cx = 0, cy = 0, R = 66;
   const mv = e => { if (e.pointerId !== pid) return; let x = (e.clientX - cx) / R, y = (e.clientY - cy) / R; const n = Math.hypot(x, y); if (n > 1) { x /= n; y /= n; } stick = n < .2 ? { x: 0, y: 0 } : { x, y }; bola.style.transform = `translate(${x * R * .55}px,${y * R * .55}px)`; };
-  const fim = e => { if (e.pointerId !== pid) return; pid = null; stick = { x: 0, y: 0 }; bola.style.transform = z.style.transform = ''; z.classList.remove('usa'); };
+  const fim = e => { if (pid === null || e.pointerId !== pid) return; pid = null; stick = { x: 0, y: 0 }; bola.style.transform = z.style.transform = ''; z.classList.remove('usa'); };
   const pega = (e, alvo, solto) => { if (pid !== null) return; ligarSom(); pid = e.pointerId; alvo.setPointerCapture(pid); const r = z.getBoundingClientRect(); R = r.width / 2; cx = r.left + R; cy = r.top + R; if (solto) { const nx = Math.max(R + 6, e.clientX), ny = lim(e.clientY, R + 6, vh - R - 6); z.style.transform = `translate(${nx - cx}px,${ny - cy}px)`; cx = nx; cy = ny; } z.classList.add('usa'); mv(e); };
-  z.addEventListener('pointerdown', e => pega(e, z)); fx.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' && modo === 'jogo' && e.clientX < vw * .45 && e.clientY > vh * .3) pega(e, fx, 1); });
+  presos.push({ els: [z, fx], pid: () => pid, solta: () => fim({ pointerId: pid }) }); z.addEventListener('pointerdown', e => pega(e, z)); fx.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' && modo === 'jogo' && e.clientX < vw * .45 && e.clientY > vh * .3) pega(e, fx, 1); });
   for (const a of [z, fx]) { a.addEventListener('pointermove', mv); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) a.addEventListener(n, fim); }
 }
 $('#mini').onclick = e => { e.currentTarget.blur(); if (modo === 'jogo') abrirMapa(); }; $('#nv').onclick = e => { e.currentTarget.blur(); if (modo === 'jogo') abrirStats(); }; $('#bpausa').onclick = e => { e.currentTarget.blur(); pausar(); }; $('#bsom').onclick = e => { e.currentTarget.blur(); ligarSom(); mudo = !mudo; if (mestre) mestre.gain.value = mudo ? 0 : .5; $('#bsom img').src = icone(mudo ? 'mudo' : 'som'); e.currentTarget.setAttribute('aria-label', mudo ? 'Ligar som' : 'Desligar som'); }; for (const [i, f] of [['#hazul', beberAzul], ['#hfuria', beberFuria]]) $(i).onclick = e => { e.currentTarget.blur(); if (modo === 'jogo') f(); }; $('#hpoc').onclick = e => { e.currentTarget.blur(); if (modo === 'jogo') beber(); };
