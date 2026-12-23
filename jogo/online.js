@@ -27,7 +27,7 @@ const lerChave = () => { try { return localStorage.getItem(CHAVE_ON) || ''; } ca
 
   // ----- meu personagem, vindo do servidor
   // a história roda aqui; o servidor guarda. pend: ganhos já enviados e ainda sem resposta; mBase: moedas que o servidor vai ter depois deles
-  const CAMPOS = ['selos', 'feitos', 'presos', 'falou', 'gato', 'chefe', 'fim', 'golem', 'fim2', 'pocoes', 'azuis', 'furias', 'penas', 'cp', 'tempo', 'mortes', 'peixes', 'dia']; let pend = [], seq = 0, gx = 0, mBase = 0, avAnt = '', tGuarda = 0;
+  const CAMPOS = ['selos', 'feitos', 'presos', 'falou', 'gato', 'chefe', 'fim', 'golem', 'fim2', 'caldeiroes', 'cuca', 'fim3', 'pocoes', 'azuis', 'furias', 'penas', 'cp', 'tempo', 'mortes', 'peixes', 'dia']; let pend = [], seq = 0, gx = 0, mBase = 0, avAnt = '', tGuarda = 0;
   const retratoAv = () => Object.fromEntries(CAMPOS.map(k => [k, k === 'tempo' ? Math.floor(S.tempo) : S[k]])), semTempo = a => JSON.stringify({ ...a, tempo: 0 }), sobra = () => Math.round((S.moedas - mBase) * 100) / 100;
   function guarda() { if (!rede || !perfil || !S.online) return; const av = retratoAv(), t = semTempo(av), m = sobra(); if (!gx && !m && t === avAnt) return; const n = ++seq; pend.push({ n, x: gx, m }); mBase = S.moedas; avAnt = t; envia({ t: 'av', n, x: gx, m, av }); gx = 0; }
   function aplicar(p, n = 0) {
