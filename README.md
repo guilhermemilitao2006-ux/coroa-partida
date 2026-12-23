@@ -1,6 +1,6 @@
 # Coroa Partida
 
-RPG de ação 3D em pixel art. A aventura inteira roda solo ou online, com uma torre de chefes para grupos de até 4 e um chefe do mundo a cada meia hora, que a sala inteira enfrenta junta.
+RPG de ação 3D em pixel art. A aventura inteira roda solo ou online, com uma torre de chefes para grupos de até 4 e um chefe do mundo a cada meia hora, que a sala inteira enfrenta junta, e uma arena de duelos um contra um.
 
 ## Rodar no seu computador
 
@@ -39,6 +39,8 @@ Use uma única máquina: as salas ficam na memória dela. Faça cópia da pasta 
 
 - `servidor.js`: salas, grupos, lutas e personagens salvos
 - `jogo/regras.js`: chefes, itens e luta (o servidor e o modo solo usam o mesmo arquivo)
+- `jogo/desafio.js`: dificuldade de cada região da história
+- `jogo/duelo.js`: regras da arena (servidor e treino solo usam o mesmo arquivo); `jogo/arena.js`: portão, telas e convite
 - `jogo/torre.js`: desenho da torre
 - `jogo/online.js`: telas e conexão do modo online
 - `teste*.js`, `sim-torre.js`: testes

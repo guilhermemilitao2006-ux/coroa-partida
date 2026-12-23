@@ -39,7 +39,7 @@ const TORRE = (() => {
   ];
   const chefeDe = n => { const c = CHEFES[(n - 1) % 10], v = Math.floor((n - 1) / 10); return { ...c, nome: c.nome + (v ? ' ' + ['II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][v - 1 > 8 ? 8 : v - 1] : ''), tipo: (n - 1) % 10, volta: v }; };
   const LAC = { gosma: { hp: .05, vel: 2.4 }, morcego: { hp: .035, vel: 3.6 }, aranha: { hp: .05, vel: 2.8 }, esqueleto: { hp: .06, vel: 2.3 }, sombra: { hp: .06, vel: 3 } };
-  const forcaChefe = n => { const m = n - 1; return { hp: 1700 * (1 + 1.0 * m + .12 * m * m), dano: 17 * (1 + .3 * m + .006 * m * m) }; }, premio = n => ({ xp: Math.round(34 + 20 * n), moedas: Math.round(14 + 7 * n) });
+  const forcaChefe = n => { const m = n - 1; return { hp: 2100 * (1 + 1.05 * m + .15 * m * m), dano: 18.5 * (1 + .35 * m + .009 * m * m) }; }, premio = n => ({ xp: Math.round(34 + 20 * n), moedas: Math.round(14 + 7 * n) });
 
   // ---------- itens: { i: identidade, t: tipo, c: classe, a: andar, r: raridade 0..3, b: bônus, n: nome, u: melhorias }
   const RAR = [{ nome: 'Comum', q: 1, cor: '#8a8f9c' }, { nome: 'Raro', q: 1.18, cor: '#2f7fe0' }, { nome: 'Épico', q: 1.4, cor: '#a03fd0' }, { nome: 'Lendário', q: 1.7, cor: '#e08a10' }];

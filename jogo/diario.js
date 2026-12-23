@@ -50,8 +50,8 @@ const CACAS = {
   mineiro: { nome: 'Capataz Gelado', tipo: 'mineiro', x: 24, z: MY + 50, onde: 'No salão dos trilhos', anel: 'capataz', golpe: 'pancada', vida: 3800, esc: 1.55 },
 };
 function nascerCaca(i, k) {
-  const C = CACAS[k], e = nascer(C.tipo, C.x, C.z), n = 1 + Math.max(0, S.nivel - 5) * .07 - Math.max(0, 5 - S.nivel) * .15, r = new THREE.Mesh(new THREE.RingGeometry(.5, .62, 20), new THREE.MeshBasicMaterial({ color: 0xff4fa0, transparent: true, opacity: .9, side: THREE.DoubleSide, depthWrite: false })); r.rotation.x = -PI / 2; r.position.y = .06; e.g.add(r); e.g.scale.setScalar(C.esc);
-  Object.assign(e, { caca: C, vez: i, hp: C.vida * n, max: C.vida * n, dano: e.T.dano * 1.35 * (1 + Math.max(0, S.nivel - 2) * .035), r: .75, tg: 2.5, T: { ...e.T, nome: C.nome, xp: 0, moedas: 0 } }); return e;
+  const C = CACAS[k], e = nascer(C.tipo, C.x, C.z), n = (i ? 1.5 : 1.15 - Math.max(0, 5 - S.nivel) * .15) * desafio(C.z).vida, r = new THREE.Mesh(new THREE.RingGeometry(.5, .62, 20), new THREE.MeshBasicMaterial({ color: 0xff4fa0, transparent: true, opacity: .9, side: THREE.DoubleSide, depthWrite: false })); r.rotation.x = -PI / 2; r.position.y = .06; e.g.add(r); e.g.scale.setScalar(C.esc);
+  Object.assign(e, { caca: C, vez: i, hp: C.vida * n, max: C.vida * n, dano: e.dano * 1.2, r: .75, tg: 2.5, T: { ...e.T, nome: C.nome, xp: 0, moedas: 0 } }); return e;
 }
 function golpeCaca(e) {
   const D = e.dano, a = Math.atan2(P.x - e.x, P.z - e.z), c = e.T.tiro || { cor: e.tipo === 'goblin' ? '#ff7a3a' : '#a8dcff', cor2: '#fff' }, joga = q => tiro(e.x + Math.sin(q) * .8, e.z + Math.cos(q) * .8, Math.sin(q), Math.cos(q), 4.8, { dono: 'e', dano: D * .7, cor: c.cor, cor2: '#fff', r: .2, vida: 2, tam: .3 });
