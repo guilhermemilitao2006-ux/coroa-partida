@@ -1,5 +1,5 @@
 // MUNDO: mapa em grade, terreno, árvores, casas e objetos. 1 quadrado = 1 unidade = 16 px.
-const MY = 104, W = 48, TY = MY + 84, PY = TY + 42, H = PY + 80, /* TY: sala da torre; PY: pântano */ LIVRE = 0, SOLIDO = 1, AGUA = 2;
+const MY = 104, W = 48, TY = MY + 84, PY = TY + 42, CY = PY + 92, H = CY + 82, /* TY: sala da torre; PY: pântano; CY: castelo */ LIVRE = 0, SOLIDO = 1, AGUA = 2;
 const chao = new Uint8Array(W * H).fill(1);       // 0 livre, 1 bloqueia tudo, 2 água (o teleporte atravessa)
 const piso = Array.from({ length: W * H }, (_, i) => i < 97 * W ? 'arvore' : 'rocha');         // aparência do quadrado
 const id = (x, y) => y * W + x;
@@ -73,7 +73,7 @@ function pintarChao() {
   const P = {
     grama: ['#7ccb55', '#72c04e', '#8ad862'], mata: ['#4fa552', '#479a4c', '#5cb35a'], terra: ['#e6c283', '#dcb676', '#efd096'], terraM: ['#b89a68', '#ac8d5e', '#c6a976'],
     pedra: ['#c4c0cf', '#b6b2c4', '#d6d3df'], arena: ['#6f6a7d', '#655f74', '#7c778b'], arvore: ['#2f7048', '#296541', '#357a4e'], horta: ['#8a5a38', '#7a4d30', '#9a6a44'],
-    caverna: ['#5d6b98', '#54618c', '#6b7aa8'], neve: ['#dbe9fb', '#c8dbf3', '#f2f8ff'], gelo: ['#8fd6f5', '#7cc8ec', '#b8ebff'], rocha: ['#2a3358', '#242c4e', '#323c66'], torre: ['#6a5f8c', '#625784', '#746996'], abismo: ['#0b0f24', '#0b0f24', '#131936'], lodo: ['#66764f', '#5c6b47', '#76875c'], musgo: ['#6f9450', '#648749', '#82a85e'], atoleiro: ['#4c3f38', '#413530', '#5e4f45'], brejo: ['#2f5f52', '#2a564a', '#3d7362'], passarela: ['#66764f', '#5c6b47', '#76875c'], mangue: ['#26382f', '#213129', '#2d4238'], laje: ['#5d5878', '#544f6d', '#6b6688'], rochaV: ['#8b98bc', '#8b98bc', '#8b98bc'],
+    caverna: ['#5d6b98', '#54618c', '#6b7aa8'], neve: ['#dbe9fb', '#c8dbf3', '#f2f8ff'], gelo: ['#8fd6f5', '#7cc8ec', '#b8ebff'], rocha: ['#2a3358', '#242c4e', '#323c66'], torre: ['#6a5f8c', '#625784', '#746996'], abismo: ['#0b0f24', '#0b0f24', '#131936'], lodo: ['#66764f', '#5c6b47', '#76875c'], musgo: ['#6f9450', '#648749', '#82a85e'], atoleiro: ['#4c3f38', '#413530', '#5e4f45'], brejo: ['#2f5f52', '#2a564a', '#3d7362'], passarela: ['#66764f', '#5c6b47', '#76875c'], marmore: ['#4f4a6e', '#48436a', '#5b567e'], tapete: ['#8c2f46', '#7d2840', '#a03a52'], parede: ['#171026', '#130d20', '#1e1530'], mangue: ['#26382f', '#213129', '#2d4238'], laje: ['#5d5878', '#544f6d', '#6b6688'], rochaV: ['#8b98bc', '#8b98bc', '#8b98bc'],
   };
   P.mato = P.cogu = P.poca = P.mata; P.flor = P.grama; P.ponte = P.terra;
   const base = (x, y) => { let p = piso[id(x, y)]; if (p === 'arvore' && y > 58) return 'grama'; if (p === 'poca' && y < 20) return 'arena'; return { mato: 'mata', cogu: 'mata', poca: 'mata', flor: 'grama', trilhoV: 'caverna', trilhoH: 'caverna' }[p] || p; };
@@ -86,6 +86,8 @@ function pintarChao() {
     if (p === 'gelo') { const a = r() * 8 | 0; for (let i = 0; i < 5; i++) R(X + a + i, Y + 9 - i, 2, 1, '#e8fbff'); if (r() < .5) for (let i = 0; i < 3; i++) R(X + a + 4 + i, Y + 13 - i, 1, 1, '#fff'); if (r() < .25) { R(X + 3, Y + 4, 6, 1, '#5fb0d8'); R(X + 8, Y + 5, 4, 1, '#5fb0d8'); } }
     if (p === 'torre') { R(X, Y, 16, 1, '#3f3560'); R(X + (y % 2 ? 0 : 8), Y, 1, 16, '#3f3560'); R(X, Y + 1, 16, 1, '#8b80ad'); const q = Math.hypot(x - 24, y - TY - 12); if (Math.abs(q - 4) < .55 || q < .8) { R(X + 3, Y + 4, 10, 8, '#c9a24a'); R(X + 4, Y + 5, 8, 2, '#f0d080'); } }
     if (p === 'laje') { R(X, Y + 15, 16, 1, '#454060'); R(X + (y % 2 ? 7 : 15), Y, 1, 16, '#454060'); if (r() < .3) { R(X + 3, Y + 4, 5, 2, '#5f8a4a'); R(X + 5, Y + 6, 4, 2, '#527a41'); } const q = Math.hypot(x - 24, y - PY - 65); if (Math.abs(q - 5) < .5) { R(X + 3, Y + 4, 10, 8, '#4a7a3a'); R(X + 4, Y + 5, 8, 2, '#8fd84a'); } }
+    if (p === 'marmore') { if ((x + y) % 2) R(X, Y, 16, 16, '#3f3a5e'); R(X, Y, 16, 1, '#6a648e'); R(X, Y, 1, 16, '#5f5984'); R(X, Y + 15, 16, 1, '#322d4c'); if (r() < .15) { R(X + 4, Y + 6, 5, 1, '#2f2a48'); R(X + 8, Y + 7, 3, 1, '#2f2a48'); } const q = Math.hypot(x - 24, y - CY - 13); if (Math.abs(q - 6) < .5) { R(X + 3, Y + 3, 10, 10, '#5a2a7a'); R(X + 5, Y + 5, 6, 6, '#d04ae0'); } }
+    if (p === 'tapete') for (const [a, e] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) if (piso[id(x + a, y + e)] !== 'tapete') R(a > 0 ? X + 13 : X, e > 0 ? Y + 13 : Y, a ? 3 : 16, e ? 3 : 16, '#e0a838');
     if (p === 'passarela') { for (let i = 0; i < 16; i += 4) { R(X, Y + i, 16, 3, '#9a7048'); R(X, Y + i, 16, 1, '#b88a5c'); R(X, Y + i + 3, 16, 1, '#4a3424'); if (r() < .3) R(X + (r() * 12 | 0), Y + i + 1, 3, 1, '#7a5638'); } }
     if (p === 'brejo') { for (let i = 0; i < 2; i++) { const a = r() * 10 | 0, d = r() * 14 | 0; R(X + a, Y + d, 4, 1, '#5c9a80'); } if (piso[id(x, y - 1)] !== 'brejo') { R(X, Y, 16, 3, '#3a3028'); R(X, Y + 3, 16, 1, '#1d3d35'); } }
     if (p === 'atoleiro') for (let i = 0; i < 3; i++) { const a = r() * 10 | 0, d = r() * 12 | 0; R(X + a, Y + d, 5, 2, '#392f2a'); R(X + a + 1, Y + d, 2, 1, '#7a685a'); }
@@ -114,8 +116,8 @@ function montarMundo() {
   const r = semente(31);
   MAT = { casca: lam(tex(TX.casca(), 1, 2)), pedra: lam(tex(TX.pedra(), 1, 1)), tabua: lam(tex(TX.tabua(), 1, 1)), folhas: lam(tex(TX.folhas(3), 2, 1)), barranco: lam(tex(TX.barranco(), 1, 1)), ferro: lam(null, 0x565b75), ouro: lam(null, 0xf4c542), madeira: lam(null, 0x9a6438) };
   telaChao = pintarChao();
-  // dois pedaços de chão, porque celulares antigos não aceitam uma imagem tão comprida
-  for (const [a, b] of [[0, PY - 12], [PY - 12, H]]) { const c = tela(W * 16, (b - a) * 16); c.getContext('2d').drawImage(telaChao, 0, -a * 16); const solo = new THREE.Mesh(new THREE.PlaneGeometry(W, b - a), new THREE.MeshLambertMaterial({ map: tex(c), alphaTest: .5 })); solo.rotation.x = -Math.PI / 2; solo.position.set(W / 2 - .5, 0, (a + b) / 2 - .5); solo.receiveShadow = true; cena.add(solo); }
+  // três pedaços de chão, porque celulares antigos não aceitam uma imagem tão comprida
+  for (const [a, b] of [[0, PY - 12], [PY - 12, CY - 8], [CY - 8, H]]) { const c = tela(W * 16, (b - a) * 16); c.getContext('2d').drawImage(telaChao, 0, -a * 16); const solo = new THREE.Mesh(new THREE.PlaneGeometry(W, b - a, 4, Math.round((b - a) / 12)), new THREE.MeshLambertMaterial({ map: tex(c), alphaTest: .5 })); solo.rotation.x = -Math.PI / 2; solo.position.set(W / 2 - .5, 0, (a + b) / 2 - .5); solo.receiveShadow = true; cena.add(solo); }
   const longe = new THREE.Mesh(new THREE.PlaneGeometry(W * 3, H * 2), new THREE.MeshLambertMaterial({ color: 0x2f7048 })); longe.rotation.x = -Math.PI / 2; longe.position.set(W / 2, -.6, H / 2); cena.add(longe);
   const ta = tex(TX.agua(), W / 2, H / 2); matAgua = new THREE.MeshBasicMaterial({ map: ta });
   const ag = new THREE.Mesh(new THREE.PlaneGeometry(W, H), matAgua); ag.rotation.x = -Math.PI / 2; ag.position.set(W / 2 - .5, -.35, H / 2 - .5); cena.add(ag);

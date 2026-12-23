@@ -5,17 +5,18 @@ const DESAFIO = {
   mata: { f: 1.6, v: 150, hp: 1.15, dano: 1.1, chefe: 2200, golpe: 16, ritmo: 1.05, elite: .05, premio: 1 },
   mina: { f: 3, v: 230, hp: 2.5, dano: 1.55, chefe: 5200, golpe: 19, ritmo: 1.12, elite: .12, premio: 1.25 },
   pantano: { f: 5, v: 310, hp: 4, dano: 2.05, chefe: 14500, golpe: 22, ritmo: 1.2, elite: .18, premio: 1.5 },
+  castelo: { f: 7, v: 390, hp: 5.4, dano: 2.5, chefe: 25000, golpe: 24, ritmo: 1.2, elite: .2, premio: 1.8 },
 };
 // quem luta colado bate muito mais por segundo: o chefe aguenta mais, para a luta durar parecido em todas as classes
 const CORPO = { cavaleiro: [1.75, .8], ladino: [1.75, .74], barbaro: [2.6, .85], mago: [1, .9], arqueira: [.82, 1] };
-const zonaDe = z => z > PY - 4 ? 'pantano' : z > 97 ? 'mina' : 'mata';
+const zonaDe = z => z > CY - 8 ? 'castelo' : z > PY - 4 ? 'pantano' : z > 97 ? 'mina' : 'mata';
 const forcaHeroi = () => ataque() / (P.furia > 0 ? 1.35 : 1) / CLASSES[S.cls].atk * ritmo() * (1 + .8 * critico()) * (.6 + .4 * poder());
 const resistencia = () => vidaMax() / (1 - Math.min(.75, bonus('def')));
 // devolve quantas vezes a vida e o dano crescem para este herói nesta região
 function desafio(z) { const D = DESAFIO[zonaDe(z)]; return { D, vida: Math.max(1, forcaHeroi() / D.f) ** .92, golpe: Math.max(1, resistencia() / D.v) ** .8 }; }
 // cada queda contra um chefe o deixa 8% mais cansado, até 32%: continua difícil, mas ninguém fica travado
-const quedasChefe = { mata: 0, mina: 0, pantano: 0 }, cansaco = z => 1 - .08 * Math.min(4, quedasChefe[zonaDe(z)]);
-const vidaChefe = z => { const q = desafio(z); return Math.round(q.D.chefe * q.vida * CORPO[S.cls][0] * cansaco(z)); }, golpeChefe = z => { const q = desafio(z); return q.D.golpe * q.golpe * CORPO[S.cls][1] * cansaco(z); };
+const quedasChefe = { mata: 0, mina: 0, pantano: 0, castelo: 0 }, cansaco = z => 1 - .08 * Math.min(4, quedasChefe[zonaDe(z)]);
+const vidaChefe = z => { if (pesa) return vidaPesa(); const q = desafio(z); return Math.round(q.D.chefe * q.vida * CORPO[S.cls][0] * cansaco(z)); }, golpeChefe = z => { if (pesa) return danoPesa(); const q = desafio(z); return q.D.golpe * q.golpe * CORPO[S.cls][1] * cansaco(z); };
 const vidaSelo = (n, z) => { const v = Math.round(n * desafio(z).vida); return { hp: v, max: v }; };
 // monstro de elite: maior, dourado, aguenta mais e solta mais
 function virarElite(e) { Object.assign(e, { elite: 1, hp: e.hp * 2.4, max: e.max * 2.4, dano: e.dano * 1.3, r: e.r * 1.25, T: { ...e.T, nome: e.T.nome + ' de elite', xp: Math.round(e.T.xp * 2.5), moedas: e.T.moedas * 3 } }); e.g.corpo.scale.multiplyScalar(1.28); return e; }

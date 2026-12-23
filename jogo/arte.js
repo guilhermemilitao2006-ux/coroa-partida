@@ -124,9 +124,10 @@ function fantasia(tipo, el) {
 }
 const cacheSprite = {};
 // devolve { d:[tex..], u:[..], r:[..], l:[..], tela: canvas de frente }
+function vestir(tipo, el, visual) { const b = fantasia(tipo, el), o = { ...b, ...visual }; for (const k of ['elmo', 'elmo2', 'chapeu', 'chapeu2', 'capuz', 'capuz2']) if (!(k in b)) delete o[k]; return o; } // roupa nova não põe chapéu em quem usa elmo
 function folha(tipo, el, visual, chave = '') {
   const k = tipo + (el || '') + chave; if (cacheSprite[k]) return cacheSprite[k];
-  const b = fantasia(tipo, el), o = { ...b, ...visual }, s = {}; for (const k of ['elmo', 'elmo2', 'chapeu', 'chapeu2', 'capuz', 'capuz2']) if (!(k in b)) delete o[k]; // roupa nova não põe chapéu em quem usa elmo
+  const o = vestir(tipo, el, visual), s = {};
   for (const d of 'dur') s[d] = [0, 1, 2, 3, 4].map(q => boneco(o, d, q));
   s.l = s.r.map(espelhar);
   const r = { tela: s.d[0], w: 26, h: 34 };

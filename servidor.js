@@ -20,7 +20,7 @@ function nomeLimpo(n) { n = String(n || '').normalize('NFC').replace(/[^\p{L}\p{
 
 // ---------- conexões
 const conexoes = new Set(), manda = (c, m) => { if (c.ws.readyState === 1 && c.ws.bufferedAmount < 4e5) c.ws.send(typeof m === 'string' ? m : JSON.stringify(m)); }, todos = (s, m, menos) => { const t = JSON.stringify(m); for (const c of s.gente.values()) if (c !== menos) manda(c, t); };
-const erro = (c, m) => manda(c, { t: 'erro', m }), vis = p => ['arma', 'corpo'].map(t => { const i = p.itens.find(i => i.i === p.eq[t]); return i ? [i.m ? 'm' : i.a, i.r] : String(p.eq[t] || '')[0] === '$' ? p.eq[t] : 0; }), cartao = c => ({ id: c.p.id, nome: c.p.nome, cls: c.p.cls, el: c.p.el, nivel: c.p.nivel, vis: vis(c.p), x: c.x, z: c.z }), resumoSalas = () => SALAS.map(s => [s.id, s.nome, s.gente.size, LOTACAO]);
+const erro = (c, m) => manda(c, { t: 'erro', m }), vis = p => ['arma', 'corpo'].map(t => { const i = p.itens.find(i => i.i === p.eq[t]); return i ? [i.m ? 'm' : i.a, i.r] : String(p.eq[t] || '')[0] === '$' ? p.eq[t] : 0; }), cartao = c => ({ id: c.p.id, nome: c.p.nome, cls: c.p.cls, el: c.p.el, nivel: c.p.nivel, vis: vis(c.p), u: [c.p.av.uso.t, c.p.av.uso.v], x: c.x, z: c.z }), resumoSalas = () => SALAS.map(s => [s.id, s.nome, s.gente.size, LOTACAO]);
 function mudou(c, novoVisual) { suja(c.p); manda(c, { t: 'perfil', p: publico(c.p), n: c.nAv | 0 }); if (novoVisual && c.sala) todos(c.sala, { t: 'entrou', g: cartao(c) }, c); }
 const resumoGrupos = s => [...s.grupos.values()].map(g => ({ id: g.id, andar: g.andar, e: g.estado, l: g.lider.p.id, m: g.m.map(c => [c.p.id, c.p.nome, c.p.nivel, c.p.cls]) })), avisaGrupos = s => todos(s, { t: 'grupos', g: resumoGrupos(s) });
 const teto = g => Math.min(...g.m.map(c => c.p.max)) + 1;
@@ -66,7 +66,7 @@ const FAZ = {
   },
   entrar(c, m) { if (c.p) return; const [id, seg] = String(m.chave || '').trim().toUpperCase().split('-'), p = seg && carregar(id), h = Buffer.from(hash(seg || '')); if (!p || !crypto.timingSafeEqual(h, Buffer.from(p.hash))) { c.falhas = (c.falhas || 0) + 1; erro(c, 'Não achei esse personagem. Confira o código.'); if (c.falhas > 5) c.ws.close(); return manda(c, { t: 'semchave' }); } entra(c, p); },
   sala(c, m) { if (!c.p || c.sala) return; const s = SALAS[m.id | 0]; if (!s) return; if (s.gente.size >= LOTACAO) return erro(c, 'Este servidor está cheio. Escolha outro.'); c.sala = s; c.x = 24; c.z = 78; s.gente.set(c.p.id, c); manda(c, { t: 'sala', nome: s.nome, gente: [...s.gente.values()].filter(o => o !== c).map(cartao), g: resumoGrupos(s), top: top5() }); manda(c, estadoMundo(s)); manda(c, estadoArena(s)); todos(s, { t: 'entrou', g: cartao(c) }, c); },
-  p(c, m) { if (!c.sala || ![m.x, m.z, m.fx, m.fz].every(Number.isFinite)) return; if (c.grupo?.luta && m.l) return c.grupo.luta.mover(c.p.id, m); if (m.l) return; c.x = Math.max(0, Math.min(48, m.x)); c.z = Math.max(0, Math.min(320, m.z)); c.fx = Math.max(-1, Math.min(1, m.fx)); c.fz = Math.max(-1, Math.min(1, m.fz)); c.q = m.q | 0; c.andou = 1; },
+  p(c, m) { if (!c.sala || ![m.x, m.z, m.fx, m.fz].every(Number.isFinite)) return; if (c.grupo?.luta && m.l) return c.grupo.luta.mover(c.p.id, m); if (m.l) return; c.x = Math.max(0, Math.min(48, m.x)); c.z = Math.max(0, Math.min(410, m.z)); c.fx = Math.max(-1, Math.min(1, m.fx)); c.fz = Math.max(-1, Math.min(1, m.fz)); c.q = m.q | 0; c.andou = 1; },
   a(c, m) { if (c.grupo?.luta && ['def', 'pod', 'esp', 'poc', ...(c.grupo.duelo ? ['atq'] : [])].includes(m.a)) c.grupo.luta.acao(c.p.id, m.a, Number.isFinite(m.fx) && Number.isFinite(m.fz) ? { fx: m.fx, fz: m.fz } : {}); },
   g(c, m) { if (c.grupo?.luta && Number.isFinite(m.d)) c.grupo.luta.golpe(c.p.id, String(m.a), m.d, { el: m.el, queima: !!m.q, molha: !!m.m }); },
   st(c, m) { const p = c.p; if (!p || !Object.hasOwn(T.MAXST, m.k)) return; const n = Math.min(m.n | 0, p.pts, T.MAXST[m.k] - p.st[m.k]); if (n > 0) { p.st[m.k] += n; p.pts -= n; mudou(c); } },
@@ -77,7 +77,7 @@ const FAZ = {
   // história: cada um joga a sua no próprio aparelho e conta o que ganhou. O servidor confere a ordem e limita ouro e experiência por tempo
   av(c, m) {
     const p = c.p; if (!p || !Number.isInteger(m.n) || m.n <= (c.nAv | 0)) return; c.nAv = m.n; const agora = Date.now(), v = c.verba ||= { t: agora, x: 500, m: 300 }, s = (agora - v.t) / 1000; v.t = agora; v.x = Math.min(500, v.x + s * 8); v.m = Math.min(300, v.m + s * 4);
-    p.pts += T.juntarAv(p.av, m.av); const x = Number.isFinite(m.x) ? Math.max(0, Math.min(v.x, Math.floor(m.x))) : 0, d = Number.isFinite(m.m) ? Math.min(v.m, m.m) : 0; if (x) { v.x -= x; daXp(p, x); } if (d) { if (d > 0) v.m -= d; p.moedas = Math.max(0, Math.round((p.moedas + d) * 100) / 100); } mudou(c);
+    const u0 = p.av.uso.t + p.av.uso.v; p.pts += T.juntarAv(p.av, m.av, undefined, { max: p.max, pts: p.pvp?.pts || 0 }); const x = Number.isFinite(m.x) ? Math.max(0, Math.min(v.x, Math.floor(m.x))) : 0, d = Number.isFinite(m.m) ? Math.min(v.m, m.m) : 0; if (x) { v.x -= x; daXp(p, x); } if (d) { if (d > 0) v.m -= d; p.moedas = Math.max(0, Math.round((p.moedas + d) * 100) / 100); } mudou(c, p.av.uso.t + p.av.uso.v !== u0);
   },
   compra(c, m) {
     const p = c.p, k = String(m.k); if (!p || !T.serveLoja(k, p.cls) || T.LOJA[k].caca) return; const L = T.LOJA[k], av = p.av; if (p.moedas < L.p) return; if (L.t === 'uso') { if (av[L.c] >= L.m) return; av[L.c]++; } else { if (av.itens.includes(k) || (L.q && (!av.chefe || av.presos.length < L.q))) return; av.itens.push(k); p.eq[L.t] = '$' + k; }
@@ -117,7 +117,7 @@ const servidor = http.createServer((q, r) => {
   const f = path.join(JOGO, u === '/' ? 'index.html' : u); if (!f.startsWith(JOGO + path.sep) || !TIPO[path.extname(f)]) { r.writeHead(404); return r.end('Não encontrado'); } fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); return r.end('Não encontrado'); } r.writeHead(200, { 'content-type': TIPO[path.extname(f)], 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' }); r.end(d); });
 });
 function decodeURIComponentSeguro(u) { try { return decodeURIComponent(u); } catch { return '/404'; } }
-const wss = new WebSocketServer({ server: servidor, path: '/ws', maxPayload: 2048 });
+const wss = new WebSocketServer({ server: servidor, path: '/ws', maxPayload: 4096 });
 wss.on('connection', (ws, q) => {
   const o = q.headers.origin; let host = ''; try { host = new URL(o).host; } catch { } if ((o && host !== q.headers.host) || conexoes.size >= MAX_CONEXOES) return ws.close(1013); const c = { ws, ip: String(q.headers['x-forwarded-for'] || q.socket.remoteAddress).split(',').pop().trim(), n: 0, vivo: 1 }; conexoes.add(c);
   ws.on('message', d => { if (++c.n > 120) { if (c.n > 400) ws.terminate(); return; } let m; try { m = JSON.parse(d); } catch { return; } if (m && typeof m === 'object' && Object.hasOwn(FAZ, m.t)) try { FAZ[m.t](c, m); } catch (e) { console.error('falha em', m.t, e); } });

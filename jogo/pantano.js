@@ -1,8 +1,8 @@
 // PÂNTANO DAS BRUXAS: terceira região. Fica na mesma grade do mundo, da linha PY em diante. Entra-se pelo sul da vila.
-const naPantano = () => P.z > PY - 4, POSF = [[7, 15], [41, 22], [29, 32], [5, 37], [43, 34], [20, 49]]; // POSF: flores-da-lua
+const naPantano = () => P.z > PY - 4 && P.z < CY - 8, POSF = [[7, 15], [41, 22], [29, 32], [5, 37], [43, 34], [20, 49]]; // POSF: flores-da-lua
 const CLARE = { H: [24, 8, 5], 1: [11, 18, 5.5], 2: [37, 19, 5.8], 3: [24, 28, 5.6], 4: [9, 36, 5.4], 5: [39, 37, 5.6], 6: [24, 46, 5.4] };
 (function desenharPantano() {
-  const r = semente(909), Y = y => y + PY, mv = ([x, y, q]) => [x, Y(y), q]; for (let y = PY - 12; y < H; y++) for (let x = 0; x < W; x++) por(x, y, 'mangue', SOLIDO);
+  const r = semente(909), Y = y => y + PY, mv = ([x, y, q]) => [x, Y(y), q]; for (let y = PY - 12; y < CY - 8; y++) for (let x = 0; x < W; x++) por(x, y, 'mangue', SOLIDO);
   for (const k in CLARE) circulo(...mv(CLARE[k]), 'lodo'); for (const l of ['H1', 'H2', 'H3', '13', '23', '14', '25', '34', '35', '36', '46', '56']) trilha([mv(CLARE[l[0]]), mv(CLARE[l[1]])], 1.5, 'lodo');
   circulo(24, Y(65), 9.3, 'laje'); ret(23, Y(51), 25, Y(57), 'lodo'); trilha([[24, Y(46)], [33, Y(49)]], .8, 'lodo'); circulo(33, Y(49), 1.8, 'lodo');
   const pinta = (cx, cy, q, p, so = 'lodo', s = 0) => { for (let y = Math.floor(cy - q); y <= cy + q; y++) for (let x = Math.floor(cx - q); x <= cx + q; x++) if (Math.hypot(x - cx, y - cy) <= q && dentro(x, Y(y)) && piso[id(x, Y(y))] === so) por(x, Y(y), p, s); };
@@ -13,7 +13,7 @@ const CLARE = { H: [24, 8, 5], 1: [11, 18, 5.5], 2: [37, 19, 5.8], 3: [24, 28, 5
   for (const [x, y, q] of [[7, 17, 1.2], [42, 20, 1.3], [39, 40, 1.2], [27, 47, 1]]) circulo(x, Y(y), q, 'brejo', AGUA);
   const canto = (cx, cy, c) => { circulo(cx, Y(cy), 1.8, 'lodo'); c.forEach(([x, y]) => por(x, Y(y), 'lodo')); };
   canto(37, 9, [[37, 13], [37, 12], [37, 11]]); canto(10, 8, [[10, 13], [10, 12], [10, 11], [10, 10]]); canto(40, 48, [[40, 42], [40, 43], [40, 44], [40, 45], [40, 46]]); canto(9, 48, [[9, 41]]); for (let y = 42; y <= 46; y++) por(9, Y(y), 'brejo', AGUA);
-  ret(23, Y(2), 25, Y(5), 'lodo'); for (let y = PY; y < H; y++) for (let x = 0; x < W; x++) if (piso[id(x, y)] === 'lodo' && r() < .22) por(x, y, 'musgo');
+  ret(23, Y(2), 25, Y(5), 'lodo'); for (let y = PY; y < CY - 8; y++) for (let x = 0; x < W; x++) if (piso[id(x, y)] === 'lodo' && r() < .22) por(x, y, 'musgo');
 })();
 
 // ---------- bichos
@@ -35,9 +35,9 @@ const NINHOS_PANTANO = [['sapo', 13, 20], ['planta', 13, 14], ['sapo', 35, 17], 
 // ---------- cenário fixo: árvores tortas, vitórias-régias, cogumelos que brilham, casebre e arena
 const LUZP = [];
 function montarPantano() {
-  const r = semente(515), aberto = (x, y) => dentro(x, y) && y >= PY && piso[id(x, y)] !== 'mangue', tr = [], c1 = [], c2 = [], moita = [], junco = [], reg = [], flor = [], cog = [], cha = [], galho = [];
-  const fundo = new THREE.Mesh(new THREE.PlaneGeometry(W * 3, H - PY + 60), new THREE.MeshBasicMaterial({ color: 0x1c2e28 })); fundo.rotation.x = -PI / 2; fundo.position.set(W / 2, -.18, (PY - 10 + H + 50) / 2); cena.add(fundo);
-  for (let y = PY - 10; y < H; y++) for (let x = 0; x < W; x++) {
+  const r = semente(515), aberto = (x, y) => dentro(x, y) && y >= PY && y < CY - 8 && piso[id(x, y)] !== 'mangue', tr = [], c1 = [], c2 = [], moita = [], junco = [], reg = [], flor = [], cog = [], cha = [], galho = [];
+  const fundo = new THREE.Mesh(new THREE.PlaneGeometry(W * 3, CY - PY + 10), new THREE.MeshBasicMaterial({ color: 0x1c2e28 })); fundo.rotation.x = -PI / 2; fundo.position.set(W / 2, -.18, (PY + CY) / 2 - 8); cena.add(fundo);
+  for (let y = PY - 10; y < CY - 10; y++) for (let x = 0; x < W; x++) {
     const p = piso[id(x, y)]; if (p === 'brejo') { if (r() < .3) { reg.push([x + r() * .4 - .2, .03, y + r() * .4 - .2, .6 + r() * .5, 1, r() * 6, r() < .5 ? '#5fa84a' : '#4f8f4a']); if (r() < .35) flor.push([x, .12, y, 1, 1, r() * 6, r() < .5 ? '#ffb0d8' : '#fff6e0']); } if (!aberto(x, y - 1) || r() < .12) junco.push([x + .2, .4, y - .3, 1, .7 + r() * .5, 0, '#7a9a4a']); continue; }
     if (p !== 'mangue') continue; let d = 9; for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) if (aberto(x + a, y + b)) d = Math.min(d, Math.max(Math.abs(a), Math.abs(b))); if (d > 4) continue;
     const j = (r() - .5) * .4, k = (r() - .5) * .4, cor = ['#3f6a52', '#35594a', '#4c7a54', '#465f6a'][r() * 4 | 0];
@@ -129,7 +129,7 @@ function cucaAcertada() { const c = cuca; if (c.ilusao <= 0) return; tiraCopias(
 function ilusao() {
   const c = cuca, a0 = rnd(6.28), L = [0, 1, 2].map(i => [24 + Math.sin(a0 + i * 2.09) * 5, PY + 65 + Math.cos(a0 + i * 2.09) * 5]), i0 = Math.random() * 3 | 0; part(c.x, 1.8, c.z, ['#a8c8a0', '#b45af0', '#fff'], 40, { vel: 5 }); som('some'); [c.x, c.z] = L.splice(i0, 1)[0]; c.m.fita.emissive.set(0x8a6a10); c.copias.forEach((k, i) => { k.m.fita.color.set(0x9a90b0); [k.x, k.z] = L[i]; k.hp = 1; k.m.g.visible = true; k.tt = rnd(2.4, 1.2); part(k.x, 1.8, k.z, ['#a8c8a0', '#b45af0'], 24, { vel: 4 }); }); c.ilusao = 9; c.t = 1.6; c.queima = 0; aviso('Três Cucas! A verdadeira tem a fita dourada no chapéu');
 }
-function pocaoNoChao(x, z, D) { const r = 1.5; anel(x, z, r, '#ff3b3b', .95, { cheio: 1, op: .45, pisca: 1, fim: () => { if (!cuca.ativo) return; som('quebra'); part(x, .4, z, ['#9aff5a', '#e6ffb0', '#fff'], 26, { vel: 5 }); if (Math.hypot(P.x - x, P.z - z) < r + .1) { ferirP(D * .9, { x, z }); envenenar(3); } const m = new THREE.Mesh(new THREE.CircleGeometry(r * .9, 12), new THREE.MeshBasicMaterial({ color: 0x7fe05a, transparent: true, opacity: .5, depthWrite: false })); m.rotation.x = -PI / 2; m.position.set(x, .1, z); cena.add(m); venenos.push({ x, z, r: r * .9, t: 5, m }); if (venenos.length > 12) sumir(venenos.shift().m); } }); }
+function pocaoNoChao(x, z, D) { const r = 1.5; anel(x, z, r, '#ff3b3b', .95, { cheio: 1, op: .45, pisca: 1, fim: () => { if (!chefe.ativo) return; som('quebra'); part(x, .4, z, ['#9aff5a', '#e6ffb0', '#fff'], 26, { vel: 5 }); if (Math.hypot(P.x - x, P.z - z) < r + .1) { ferirP(D * .9, { x, z }); envenenar(3); } const m = new THREE.Mesh(new THREE.CircleGeometry(r * .9, 12), new THREE.MeshBasicMaterial({ color: 0x7fe05a, transparent: true, opacity: .5, depthWrite: false })); m.rotation.x = -PI / 2; m.position.set(x, .1, z); cena.add(m); venenos.push({ x, z, r: r * .9, t: 5, m }); if (venenos.length > 12) sumir(venenos.shift().m); } }); }
 function feitico(k, D, n, passo) { const a = Math.atan2(P.x - k.x, P.z - k.z); som('magia'); for (let i = 0; i < n; i++) { const b = a + (i - (n - 1) / 2) * passo; tiro(k.x + Math.sin(b) * 1.5, k.z + Math.cos(b) * 1.5, Math.sin(b), Math.cos(b), 5.4, { dono: 'e', dano: D * .7, cor: '#b45af0', cor2: '#ffb0ff', r: .2, vida: 2.6, tam: .3 }); } }
 function poseCuca(m, k, dt, anda) { const c = cuca, dx = P.x - k.x, dz = P.z - k.z; let da = Math.atan2(dx, dz) - m.g.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); if (c.tonto <= 0) m.g.rotation.y += da * Math.min(1, dt * 5); m.g.position.set(k.x + (k === c && c.flash > 0 ? Math.sin(tempo * 80) * .06 : 0), anda ? Math.abs(Math.sin(tempo * 6)) * .1 : 0, k.z); const b = c.bate > 0; m.bracos.forEach((p, i) => { p.rotation.x = b ? -2.2 : c.tonto > 0 ? .3 : -.35 + Math.sin(tempo * 2.4 + i * 2) * .14; }); m.queixo.rotation.x = b ? .4 : .08 + Math.sin(tempo * 3) * .06; m.rabo.rotation.y = Math.sin(tempo * 2.6) * .4; m.cab.rotation.z = c.tonto > 0 ? Math.sin(tempo * 7) * .2 : 0; }
 function atualizarCuca(dt) {
