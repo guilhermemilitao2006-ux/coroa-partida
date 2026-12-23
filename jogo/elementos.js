@@ -38,7 +38,7 @@ function atualizarPontas(dt) { for (let i = pontas.length - 1; i >= 0; i--) { co
 const limparPontas = () => pontas.splice(0).forEach(p => sumir(p.m));
 
 function poderElemento(d, E) {
-  const el = S.el, perto = eu().perto, m = mirar(perto ? 4 : 9, .1), c = perto ? { x: P.x + P.fx, z: P.z + P.fz } : m ? { x: m.x, z: m.z } : { x: P.x + P.fx * 4, z: P.z + P.fz * 4 }, { x, z } = c, fx = P.fx, fz = P.fz, px = P.x, pz = P.z, cura = TORRE.CURA_EL[el], cores = [E.cor, E.claro];
+  const el = S.el, perto = eu().perto, m = mirar(perto ? 4 : 9, .1, !perto), c = perto ? { x: P.x + P.fx, z: P.z + P.fz } : m ? { x: m.x, z: m.z } : { x: P.x + P.fx * 4, z: P.z + P.fz * 4 }, { x, z } = c, fx = P.fx, fz = P.fz, px = P.x, pz = P.z, cura = TORRE.CURA_EL[el], cores = [E.cor, E.claro];
   if (cura) curar(vidaMax() * cura[0] * poder());
   if (el === 'vento') for (let i = 0; i < 8; i++) depois(i * .13, () => { const k = .8 + i * (perto ? .5 : .95), a = px + fx * k, b = pz + fz * k; for (let h = 0; h < 4; h++) anel(a, b, .5 + h * .28, h % 2 ? E.cor : E.claro, .2, { y: .2 + h * .5, op: .6 }); part(a, .4, b, cores, 5, { vel: 4, vy: 5 }); area(a, b, 1.9, d * .5, { el, kb: 2.5, atordoa: .25, poder: 1 }); });
   if (el === 'gelo') { estacas(x, z, 2.7, ['#dff6ff', E.cor, '#ffffff'], 16); anel(x, z, 2.9, E.cor, .6, { cheio: 1, op: .4 }); part(x, .6, z, cores, 34, { vel: 6 }); area(x, z, 2.9, d * 1.9, { el, atordoa: 1.5, poder: 1, molha: 2 }); }
