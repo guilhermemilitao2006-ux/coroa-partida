@@ -87,7 +87,7 @@ function libertar(s) {
 }
 function viajar(para) {
   modo = 'cena'; som('porta'); $('#fade').classList.add('on'); const [x, z] = para === 'mina' ? [24, MY + 74.5] : [37, 64.6];
-  setTimeout(() => { P.x = x; P.z = z; P.fx = 0; P.fz = para === 'mina' ? -1 : 1; P.vx = P.vz = 0; foco.x = x; foco.z = z; S.cp = para; tiros.splice(0).forEach(t => sumir(t.m)); modo = 'jogo'; engole = .2; P.inv = 1; $('#fade').classList.remove('on'); salvar(); aviso(para === 'mina' ? 'Minas Congeladas' : 'Vila do Vale'); }, 380);
+  setTimeout(() => { if (torre) return; P.x = x; P.z = z; P.fx = 0; P.fz = para === 'mina' ? -1 : 1; P.vx = P.vz = 0; foco.x = x; foco.z = z; S.cp = para; tiros.splice(0).forEach(t => sumir(t.m)); modo = 'jogo'; engole = .2; P.inv = 1; $('#fade').classList.remove('on'); salvar(); aviso(para === 'mina' ? 'Minas Congeladas' : 'Vila do Vale'); }, 380);
 }
 
 // ---------- escuridão: camada em baixa resolução com buracos de luz ----------

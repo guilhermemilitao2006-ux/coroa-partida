@@ -19,8 +19,8 @@ function nomeLimpo(n) { n = String(n || '').normalize('NFC').replace(/[^\p{L}\p{
 
 // ---------- conexões
 const conexoes = new Set(), manda = (c, m) => { if (c.ws.readyState === 1 && c.ws.bufferedAmount < 4e5) c.ws.send(typeof m === 'string' ? m : JSON.stringify(m)); }, todos = (s, m, menos) => { const t = JSON.stringify(m); for (const c of s.gente.values()) if (c !== menos) manda(c, t); };
-const erro = (c, m) => manda(c, { t: 'erro', m }), vis = p => ['arma', 'corpo'].map(t => { const i = p.itens.find(i => i.i === p.eq[t]); return i ? [i.a, i.r] : 0; }), cartao = c => ({ id: c.p.id, nome: c.p.nome, cls: c.p.cls, el: c.p.el, nivel: c.p.nivel, vis: vis(c.p), x: c.x, z: c.z }), resumoSalas = () => SALAS.map(s => [s.id, s.nome, s.gente.size, LOTACAO]);
-function mudou(c, novoVisual) { suja(c.p); manda(c, { t: 'perfil', p: publico(c.p) }); if (novoVisual && c.sala) todos(c.sala, { t: 'entrou', g: cartao(c) }, c); }
+const erro = (c, m) => manda(c, { t: 'erro', m }), vis = p => ['arma', 'corpo'].map(t => { const i = p.itens.find(i => i.i === p.eq[t]); return i ? [i.a, i.r] : String(p.eq[t] || '')[0] === '$' ? p.eq[t] : 0; }), cartao = c => ({ id: c.p.id, nome: c.p.nome, cls: c.p.cls, el: c.p.el, nivel: c.p.nivel, vis: vis(c.p), x: c.x, z: c.z }), resumoSalas = () => SALAS.map(s => [s.id, s.nome, s.gente.size, LOTACAO]);
+function mudou(c, novoVisual) { suja(c.p); manda(c, { t: 'perfil', p: publico(c.p), n: c.nAv | 0 }); if (novoVisual && c.sala) todos(c.sala, { t: 'entrou', g: cartao(c) }, c); }
 const resumoGrupos = s => [...s.grupos.values()].map(g => ({ id: g.id, andar: g.andar, e: g.estado, l: g.lider.p.id, m: g.m.map(c => [c.p.id, c.p.nome, c.p.nivel, c.p.cls]) })), avisaGrupos = s => todos(s, { t: 'grupos', g: resumoGrupos(s) });
 const teto = g => Math.min(...g.m.map(c => c.p.max)) + 1;
 
@@ -31,22 +31,33 @@ function comecar(g) {
   g.estado = 'luta'; g.votos.clear(); g.resto = []; g.andar = Math.min(g.andar, teto(g)); g.luta = new T.Luta(g.andar, g.m.map(c => ({ id: c.p.id, n: T.numeros(c.p) }))); g.tique = 0; const foto = g.luta.foto(); g.m.forEach(c => manda(c, { t: 'luta', andar: g.andar, foto, eu: c.p.id })); avisaGrupos(g.sala);
 }
 function contaVotos(g) { g.m.forEach(c => manda(c, { t: 'votos', n: g.votos.size, de: g.m.length, s: Math.ceil(g.prazo) })); if (g.m.length && g.votos.size >= g.m.length) { if (g.r === 'venceu') g.andar = Math.min(g.andar + 1, teto(g)); comecar(g); } }
+function daXp(p, n) { p.xp += n; while (p.nivel < T.NIVEL_MAX && p.xp >= T.xpProx(p.nivel)) { p.xp -= T.xpProx(p.nivel); p.nivel++; p.pts += 3; } }
 function acabou(g) {
-  g.estado = 'fim'; g.r = g.luta.fim; g.prazo = 45; for (const c of g.m) { const p = c.p; if (g.r !== 'venceu') continue; const novo = g.andar > p.max, R = T.recompensa(g.andar, p.cls, novo, () => crypto.randomInt(1 << 30) / (1 << 30)); if (novo) { p.max = g.andar; pontua(p); } p.moedas += R.moedas; p.xp += R.xp; while (p.nivel < T.NIVEL_MAX && p.xp >= T.xpProx(p.nivel)) { p.xp -= T.xpProx(p.nivel); p.nivel++; p.pts += 3; } if (p.itens.length < T.MAX_ITENS) p.itens.push(R.item); else { p.moedas += T.valorVenda(R.item); R.cheia = 1; } mudou(c); manda(c, { t: 'premio', r: R }); } avisaGrupos(g.sala);
+  g.estado = 'fim'; g.r = g.luta.fim; g.prazo = 45; for (const c of g.m) { const p = c.p; if (g.r !== 'venceu') continue; const novo = g.andar > p.max, R = T.recompensa(g.andar, p.cls, novo, () => crypto.randomInt(1 << 30) / (1 << 30)); if (novo) { p.max = g.andar; pontua(p); } p.moedas += R.moedas; daXp(p, R.xp); if (p.itens.length < T.MAX_ITENS) p.itens.push(R.item); else { p.moedas += T.valorVenda(R.item); R.cheia = 1; } mudou(c); manda(c, { t: 'premio', r: R }); } avisaGrupos(g.sala);
 }
 
 const FAZ = {
   criar(c, m) {
     if (c.p) return; const nome = nomeLimpo(m.nome); if (!nome) return erro(c, 'Escolha um nome de 3 a 14 letras ou números, sem palavrões.'); if (!Object.hasOwn(T.CLS, m.cls)) return; const q = criacoes.get(c.ip) || 0; if (q >= 20) return erro(c, 'Muitos personagens criados nesta rede. Tente de novo em uma hora.'); criacoes.set(c.ip, q + 1);
-    let id; do id = codigo(8); while (carregar(id)); const ch = T.chancesEl(quantos), el = T.sortearEl(ch, () => crypto.randomInt(2 ** 32) / 2 ** 32); quantos[el] = (quantos[el] || 0) + 1; const seg = codigo(16), p = { id, hash: hash(seg), nome, cls: m.cls, el, nivel: 1, xp: 0, moedas: 0, pts: 0, max: 0, st: { forca: 0, vital: 0, espirito: 0, elem: 0, agil: 0, sorte: 0 }, itens: [], eq: { arma: '', corpo: '', anel: '' }, criado: Date.now() }; memoria.set(id, p); suja(p); entra(c, p, id + '-' + seg, ch);
+    let id; do id = codigo(8); while (carregar(id)); const ch = T.chancesEl(quantos), el = T.sortearEl(ch, () => crypto.randomInt(2 ** 32) / 2 ** 32); quantos[el] = (quantos[el] || 0) + 1; const seg = codigo(16), p = { id, hash: hash(seg), nome, cls: m.cls, el, nivel: 1, xp: 0, moedas: 0, pts: 0, max: 0, st: { forca: 0, vital: 0, espirito: 0, elem: 0, agil: 0, sorte: 0 }, itens: [], eq: { arma: '', corpo: '', anel: '' }, av: T.novaAv(), criado: Date.now() }; memoria.set(id, p); suja(p); entra(c, p, id + '-' + seg, ch);
   },
   entrar(c, m) { if (c.p) return; const [id, seg] = String(m.chave || '').trim().toUpperCase().split('-'), p = seg && carregar(id), h = Buffer.from(hash(seg || '')); if (!p || !crypto.timingSafeEqual(h, Buffer.from(p.hash))) { c.falhas = (c.falhas || 0) + 1; erro(c, 'Não achei esse personagem. Confira o código.'); if (c.falhas > 5) c.ws.close(); return manda(c, { t: 'semchave' }); } entra(c, p); },
   sala(c, m) { if (!c.p || c.sala) return; const s = SALAS[m.id | 0]; if (!s) return; if (s.gente.size >= LOTACAO) return erro(c, 'Este servidor está cheio. Escolha outro.'); c.sala = s; c.x = 24; c.z = 78; s.gente.set(c.p.id, c); manda(c, { t: 'sala', nome: s.nome, gente: [...s.gente.values()].filter(o => o !== c).map(cartao), g: resumoGrupos(s), top: top5() }); todos(s, { t: 'entrou', g: cartao(c) }, c); },
-  p(c, m) { if (!c.sala || ![m.x, m.z, m.fx, m.fz].every(Number.isFinite)) return; if (c.grupo?.luta && m.l) return c.grupo.luta.mover(c.p.id, m); if (m.l) return; c.x = Math.max(8, Math.min(40, m.x)); c.z = Math.max(58, Math.min(90, m.z)); c.fx = Math.max(-1, Math.min(1, m.fx)); c.fz = Math.max(-1, Math.min(1, m.fz)); c.q = m.q | 0; c.andou = 1; },
+  p(c, m) { if (!c.sala || ![m.x, m.z, m.fx, m.fz].every(Number.isFinite)) return; if (c.grupo?.luta && m.l) return c.grupo.luta.mover(c.p.id, m); if (m.l) return; c.x = Math.max(0, Math.min(48, m.x)); c.z = Math.max(0, Math.min(190, m.z)); c.fx = Math.max(-1, Math.min(1, m.fx)); c.fz = Math.max(-1, Math.min(1, m.fz)); c.q = m.q | 0; c.andou = 1; },
   a(c, m) { if (c.grupo?.luta && ['def', 'pod', 'esp', 'poc'].includes(m.a)) c.grupo.luta.acao(c.p.id, m.a); },
   g(c, m) { if (c.grupo?.luta && Number.isFinite(m.d)) c.grupo.luta.golpe(c.p.id, String(m.a), m.d, { el: m.el, queima: !!m.q, molha: !!m.m }); },
   st(c, m) { const p = c.p; if (!p || !Object.hasOwn(T.MAXST, m.k)) return; const n = Math.min(m.n | 0, p.pts, T.MAXST[m.k] - p.st[m.k]); if (n > 0) { p.st[m.k] += n; p.pts -= n; mudou(c); } },
-  equipa(c, m) { const p = c.p; if (!p) return; const it = p.itens.find(i => i.i === m.i); if (it) { if (it.c && it.c !== p.cls) return; p.eq[it.t] = it.i; } else if (Object.hasOwn(p.eq, m.s)) p.eq[m.s] = ''; else return; mudou(c, 1); },
+  equipa(c, m) { const p = c.p; if (!p) return; const it = p.itens.find(i => i.i === m.i); if (it) { if (it.c && it.c !== p.cls) return; p.eq[it.t] = it.i; } else if (typeof m.i === 'string' && m.i[0] === '$') { const k = m.i.slice(1); if (!T.serveLoja(k, p.cls) || !p.av.itens.includes(k)) return; p.eq[T.LOJA[k].t] = m.i; } else if (Object.hasOwn(p.eq, m.s)) p.eq[m.s] = ''; else return; mudou(c, 1); },
+  // história: cada um joga a sua no próprio aparelho e conta o que ganhou. O servidor confere a ordem e limita ouro e experiência por tempo
+  av(c, m) {
+    const p = c.p; if (!p || !Number.isInteger(m.n) || m.n <= (c.nAv | 0)) return; c.nAv = m.n; const agora = Date.now(), v = c.verba ||= { t: agora, x: 500, m: 300 }, s = (agora - v.t) / 1000; v.t = agora; v.x = Math.min(500, v.x + s * 8); v.m = Math.min(300, v.m + s * 4);
+    p.pts += T.juntarAv(p.av, m.av); const x = Number.isFinite(m.x) ? Math.max(0, Math.min(v.x, Math.floor(m.x))) : 0, d = Number.isFinite(m.m) ? Math.min(v.m, m.m) : 0; if (x) { v.x -= x; daXp(p, x); } if (d) { if (d > 0) v.m -= d; p.moedas = Math.max(0, Math.round((p.moedas + d) * 100) / 100); } mudou(c);
+  },
+  compra(c, m) {
+    const p = c.p, k = String(m.k); if (!p || !T.serveLoja(k, p.cls)) return; const L = T.LOJA[k], av = p.av; if (p.moedas < L.p) return; if (L.t === 'uso') { if (av[L.c] >= L.m) return; av[L.c]++; } else { if (av.itens.includes(k) || (L.q && (!av.chefe || av.presos.length < L.q))) return; av.itens.push(k); p.eq[L.t] = '$' + k; }
+    p.moedas = Math.round((p.moedas - L.p) * 100) / 100; manda(c, { t: 'comprou', k }); mudou(c, L.t !== 'uso');
+  },
+  forja(c) { const p = c.p, q = p && T.FORJA[p.av.arma]; if (!q || p.moedas < q) return; p.moedas = Math.round((p.moedas - q) * 100) / 100; p.av.arma++; manda(c, { t: 'comprou', k: 'forja' }); mudou(c); },
   melhora(c, m) { const p = c.p, it = p?.itens.find(i => i.i === m.i); if (!it || it.u >= T.MAX_U) return; const q = T.custoMelhoria(it); if (p.moedas < q) return; p.moedas -= q; it.u++; mudou(c); },
   vende(c, m) { const p = c.p, k = p ? p.itens.findIndex(i => i.i === m.i) : -1; if (k < 0 || Object.values(p.eq).includes(m.i)) return; p.moedas += T.valorVenda(p.itens[k]); p.itens.splice(k, 1); mudou(c); },
   frase(c, m) { if (!c.sala || c.tFrase > Date.now()) return; c.tFrase = Date.now() + 1200; const o = { t: 'frase', id: c.p.id, n: Math.max(0, Math.min(7, m.n | 0)) }; if (c.grupo?.luta) c.grupo.m.forEach(x => manda(x, o)); else todos(c.sala, o); },
@@ -58,7 +69,7 @@ const FAZ = {
   },
   voto(c) { const g = c.grupo; if (g?.estado === 'fim') { g.votos.add(c); contaVotos(g); } },
 };
-function entra(c, p, chave, sorte) { for (const o of conexoes) if (o !== c && o.p?.id === p.id) { manda(o, { t: 'fora', m: 'Seu personagem entrou em outro lugar.' }); sai(o); o.ws.close(); } c.p = p; memoria.set(p.id, p); manda(c, { t: 'oi', id: p.id, chave, p: publico(p), salas: resumoSalas(), sorte }); }
+function entra(c, p, chave, sorte) { for (const o of conexoes) if (o !== c && o.p?.id === p.id) { manda(o, { t: 'fora', m: 'Seu personagem entrou em outro lugar.' }); sai(o); o.ws.close(); } c.p = p; p.av = { ...T.novaAv(), ...p.av }; memoria.set(p.id, p); manda(c, { t: 'oi', id: p.id, chave, p: publico(p), salas: resumoSalas(), sorte }); }
 function sai(c) { if (c.sala) { sairGrupo(c); c.sala.gente.delete(c.p.id); todos(c.sala, { t: 'saiu', id: c.p.id }); c.sala = null; } if (c.p) suja(c.p); c.p = null; conexoes.delete(c); }
 const criacoes = new Map(); setInterval(() => criacoes.clear(), 36e5).unref();
 

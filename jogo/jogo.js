@@ -6,7 +6,7 @@ const agenda = [], depois = (s, f) => agenda.push({ s, f });   // ações marcad
 let torre = null, rede = null;   // torre: luta em andamento; rede: conexão do modo online
 let S = NOVO(), modo = 'titulo', tempo = 0, congelar = 0, tremor = 0, pausaIA = 0;
 const lerSave = () => { try { return JSON.parse(localStorage.getItem(CHAVE)); } catch { return null; } };
-const salvar = () => { if (rede) return; /* online quem guarda é o servidor */ try { localStorage.setItem(CHAVE, JSON.stringify(S)); } catch { } };
+const salvar = () => { if (rede) return rede.guarda(); /* online quem guarda é o servidor */ try { localStorage.setItem(CHAVE, JSON.stringify(S)); } catch { } };
 
 // ---------- vídeo ----------
 const cv = $('#jogo'), fx = $('#fx'), G2 = fx.getContext('2d');
@@ -128,7 +128,7 @@ function ferirP(d, de) {
   if (P.hp <= 0 && S.penas > 0) { S.penas--; P.hp = vidaMax() * .5; P.inv = 2.5; part(P.x, .8, P.z, ['#ff6a2b', '#ffc83a', '#fff3a0'], 70, { vel: 6, vy: 5 }); anel(P.x, P.z, 3, '#ffc83a', .6, { cresce: .5 }); som('nivel'); aviso('A pena de fênix trouxe você de volta'); salvar(); }
   if (P.hp <= 0) morrer();
 }
-function morrer() { P.hp = 0; modo = 'morto'; S.mortes++; const p = Math.floor(S.moedas * .15); S.moedas -= p; part(P.x, .8, P.z, ['#fff', ELEM[S.el].cor], 40, { vel: 5 }); heroi.visible = false; setTimeout(() => painel('morto', `<h2>Você caiu</h2><p>${p ? `Perdeu ${p} moedas, mas o` : 'O'} seu progresso continua. ${chefe.ativo ? 'Fique atento aos círculos vermelhos no chão: eles mostram onde a raiz vai sair.' : 'Beba poções antes de a vida acabar.'}</p><button class="b1" data-a="voltar">Levantar</button>`), 900); }
+function morrer() { P.hp = 0; modo = 'morto'; S.mortes++; const p = Math.floor(S.moedas * .15); S.moedas -= p; part(P.x, .8, P.z, ['#fff', ELEM[S.el].cor], 40, { vel: 5 }); heroi.visible = false; setTimeout(() => modo === 'morto' && painel('morto', `<h2>Você caiu</h2><p>${p ? `Perdeu ${p} moedas, mas o` : 'O'} seu progresso continua. ${chefe.ativo ? 'Fique atento aos círculos vermelhos no chão: eles mostram onde a raiz vai sair.' : 'Beba poções antes de a vida acabar.'}</p><button class="b1" data-a="voltar">Levantar</button>`), 900); }
 
 // ---------- tiros ----------
 const tiros = [];
@@ -343,7 +343,7 @@ let abaLoja = 'uso', soMoch = false;
 function abrirLoja(moch) { soMoch = !!moch; painel('loja', htmlLoja(abaLoja, soMoch)); }
 function refazLoja(i) { $('#painel .cx').innerHTML = htmlLoja(abaLoja, soMoch); const e = document.getElementById(i); (e && !e.disabled ? e : $('#painel .itens button:not([disabled])') || $('#painel [data-a=fechar]')).focus({ preventScroll: true }); }
 function comprar(k) {
-  if (rede) return rede.envia({ t: 'equipa', i: ITENS[k].torre && usando(ITENS[k].tipo) !== k ? ITENS[k].torre.i : '', s: ITENS[k].tipo });
+  if (rede) return rede.compra(k);
   const I = ITENS[k], i = 'i-' + k;
   if (I.tipo === 'uso') { if (S.moedas < I.custo || S[I.campo] >= I.max) return; S.moedas -= I.custo; S[I.campo]++; som('moeda'); }
   else if (possui(k)) { S.eq[I.tipo] = usando(I.tipo) === k ? '' : k; som('bloqueio'); }
@@ -370,7 +370,7 @@ function converter(s) {
   Object.assign(n, { vidaMax: tem('b1') ? 25 : 0, regen: z.regen + (tem('b2') ? 3 : 0), poder: z.poder + (tem('b3') ? .2 : 0), atk: z.atk + (tem('b4') ? .15 : 0), vel: z.vel + (tem('b5') ? .1 : 0), crit: z.crit + (n.gato >= 3 ? .1 : 0), energia: z.energia, pts: (n.nivel - 1) * PONTOS_NIVEL }); return n;
 }
 function ganharXp(n) {
-  if (S.nivel >= NIVEL_MAX) return; S.xp += n; let subiu = 0, aprendeu = 0; while (S.nivel < NIVEL_MAX && S.xp >= xpProx()) { S.xp -= xpProx(); S.nivel++; S.pts += PONTOS_NIVEL; subiu = 1; if (S.nivel === 3) aprendeu = 1; } if (!subiu) return;
+  if (S.nivel >= NIVEL_MAX) return; if (rede) rede.xp(n); S.xp += n; let subiu = 0, aprendeu = 0; while (S.nivel < NIVEL_MAX && S.xp >= xpProx()) { S.xp -= xpProx(); S.nivel++; S.pts += PONTOS_NIVEL; subiu = 1; if (S.nivel === 3) aprendeu = 1; } if (!subiu) return;
   P.hp = vidaMax(); P.en = S.energia; som('nivel'); part(P.x, 1, P.z, ['#ffe27a', '#fff'], 40, { vy: 6 }); anel(P.x, P.z, 1.6, '#ffe27a', .6, { cresce: .8, seg: P }); flutua(P.x, 2.5, P.z, `Nível ${S.nivel}!`, '#ffe27a', 26);
   aviso(aprendeu ? `Nível ${S.nivel}: você aprendeu ${CLASSES[S.cls].especial} e tem ${S.pts} pontos` : `Nível ${S.nivel}: ${S.pts} pontos para distribuir`); salvar();
 }
@@ -394,7 +394,7 @@ $('#painel').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || performance.now() - painelT < 250) return; som('clique');
   if (b.dataset.s) return mexer(b); if (b.dataset.b) return comprar(b.dataset.b); if (b.dataset.t) { abaLoja = b.dataset.t; return refazLoja(b.id); }
   const a = b.dataset.a; if (a === 'fechar') fechar(); if (a === 'stats') abrirStats(); if (a === 'mochila') abrirLoja(true); if (b.dataset.g) abrirMapa(b.dataset.g); if (a === 'confirmar') { for (const k in pend) gastar(k, pend[k]); som('cura'); hudA = ''; fechar(); } if (a === 'sair') { salvar(); menu(); } if (a === 'voltar') { $('#painel').hidden = true; chefeSai(); tiros.splice(0).forEach(t => sumir(t.m)); heroi.visible = true; renascer(); modo = 'jogo'; engole = .2; salvar(); }
-  if (a === 'forjar') { S.moedas -= [30, 70, 130][S.arma]; S.arma++; som('bloqueio'); salvar(); loja('arma'); } 
+  if (a === 'forjar' && rede) { rede.guarda(); rede.envia({ t: 'forja' }); } else if (a === 'forjar') { S.moedas -= [30, 70, 130][S.arma]; S.arma++; som('bloqueio'); salvar(); loja('arma'); } 
 });
 
 // ---------- controles ----------
@@ -465,7 +465,7 @@ function desenharFx(dt) {
   for (let i = textos.length - 1; i >= 0; i--) { const t = textos[i]; t.v -= dt; t.y += dt * 1.1; if (t.v <= 0) { textos.splice(i, 1); continue; } const [x, y] = naTela(t.x, t.y, t.z); G2.globalAlpha = Math.min(1, t.v * 3); texto2(t.t, lim(x, 60, vw - 60), y, t.cor, t.g); G2.globalAlpha = 1; }
 }
 let hudA = ''; function hud() {
-  const mx = vidaMax(), o = torre ? torre.obj : rede ? rede.objetivo() : !S.falou ? 'Fale com a Anciã Mirta, na praça' : S.selos.length < 3 ? `Quebre os selos da floresta: ${S.selos.length} de 3` : !S.chefe ? 'Enfrente a Árvore Ancestral, ao norte' : !S.fim ? 'Pegue o fragmento da coroa' : !feito('mirta') ? 'Volte e fale com a Anciã Mirta' : S.presos.length < 3 ? (naMina() ? `Resgate os mineiros: ${S.presos.length} de 3` : 'Entre nas Minas Congeladas, a nordeste da vila') : !S.golem ? 'Enfrente o Golem de Cristal, ao norte da mina' : !S.fim2 ? 'Pegue o segundo fragmento' : !feito('mirta2') ? 'Volte e fale com a Anciã Mirta' : 'Explore à vontade';
+  const mx = vidaMax(), o = torre ? torre.obj : rede?.objetivo() || (!S.falou ? 'Fale com a Anciã Mirta, na praça' : S.selos.length < 3 ? `Quebre os selos da floresta: ${S.selos.length} de 3` : !S.chefe ? 'Enfrente a Árvore Ancestral, ao norte' : !S.fim ? 'Pegue o fragmento da coroa' : !feito('mirta') ? 'Volte e fale com a Anciã Mirta' : S.presos.length < 3 ? (naMina() ? `Resgate os mineiros: ${S.presos.length} de 3` : 'Entre nas Minas Congeladas, a nordeste da vila') : !S.golem ? 'Enfrente o Golem de Cristal, ao norte da mina' : !S.fim2 ? 'Pegue o segundo fragmento' : !feito('mirta2') ? 'Volte e fale com a Anciã Mirta' : 'Explore ou suba a Torre dos Ecos');
   const k = [Math.ceil(P.hp), mx, P.en | 0, S.energia, S.xp, S.nivel, Math.floor(S.moedas), torre ? torre.frascos : S.pocoes, S.azuis, S.furias, S.penas, Math.ceil(P.furia || 0), S.pts, P.esp, P.cdDef > 0, P.bolha, Math.ceil(chefe.hp), chefe.fase, chefe.arm | 0, chefe.tonto > 0, o].join(); if (k === hudA) return; hudA = k;
   $('#hp i').style.width = P.hp / mx * 100 + '%'; $('#hp span').textContent = Math.ceil(P.hp) + ' / ' + mx + (P.bolha > 0 ? ' +' + Math.round(P.bolha) : ''); $('#en i').style.width = P.en / S.energia * 100 + '%'; $('#xp i').style.width = (S.nivel >= NIVEL_MAX ? 100 : Math.min(100, S.xp / xpProx() * 100)) + '%'; $('#nv span').textContent = S.nivel; $('#nv i').textContent = '+' + S.pts; $('#nv').classList.toggle('tem', S.pts > 0); $('#mo').textContent = Math.floor(S.moedas); $('#po').textContent = torre ? torre.frascos : S.pocoes; $('#az').textContent = S.azuis; $('#hazul').classList.toggle('vazio', !S.azuis); $('#fu').textContent = P.furia > 0 ? Math.ceil(P.furia) + 's' : S.furias; $('#hfuria').classList.toggle('vazio', !S.furias && !(P.furia > 0)); $('#hpena').classList.toggle('vazio', !S.penas); $('#hpoc').classList.toggle('vazio', !(torre ? torre.frascos : S.pocoes)); $('#pn').textContent = S.penas; $('#obj').textContent = o;
   $('[data-k=pod]').classList.toggle('off', P.en < 35); $('[data-k=esp]').classList.toggle('off', S.nivel < 3 || P.esp < 100); $('[data-k=esp]').style.setProperty('--c', (S.nivel < 3 ? 0 : P.esp) + '%'); $('#esp i').style.width = (S.nivel < 3 ? 0 : P.esp) + '%'; $('#esp').hidden = S.nivel < 3; $('[data-k=def]').classList.toggle('off', P.cdDef > 0);

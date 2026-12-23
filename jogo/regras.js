@@ -54,11 +54,69 @@ const TORRE = (() => {
   const bonusItem = it => { const o = {}; for (const k in it.b) o[k] = k === 'fura' || k === 'alc' ? it.b[k] : c2(it.b[k] * (1 + .08 * it.u)); if (o.def) o.def = Math.min(.75, o.def); return o; };
   const custoMelhoria = it => Math.round((14 + 6 * it.a) * (1 + it.u * .6) * RAR[it.r].q), valorVenda = it => Math.round((5 + 3 * it.a) * RAR[it.r].q * (1 + it.u * .4)), MAX_U = 10, MAX_ITENS = 40;
 
+  // ---------- história no online: o que o servidor guarda, o que cada feito dá e os preços da lojinha
+  // LOJA repete preços e bônus de ITENS (jogo.js e classes.js); teste-online.js confere se são iguais
+  const LOJA = {
+    vermelha: {t: 'uso', p: 12, c: 'pocoes', m: 9},
+    azul: {t: 'uso', p: 10, c: 'azuis', m: 9},
+    furia: {t: 'uso', p: 18, c: 'furias', m: 5},
+    pena: {t: 'uso', p: 45, c: 'penas', m: 2},
+    sabre: {t: 'arma', p: 45, so: ['cavaleiro'], b: {dano: 0.1, rit: 0.2}},
+    prata: {t: 'arma', p: 85, so: ['cavaleiro'], b: {dano: 0.3, crit: 0.05}},
+    montante: {t: 'arma', p: 150, so: ['cavaleiro'], b: {dano: 0.65, rit: -0.15, alc: 0.5}},
+    varinha: {t: 'arma', p: 45, so: ['mago'], b: {dano: 0.1, rit: 0.2}},
+    cristal: {t: 'arma', p: 85, so: ['mago'], b: {dano: 0.25, poder: 0.2}},
+    arqui: {t: 'arma', p: 150, so: ['mago'], b: {dano: 0.5, rit: -0.1, fura: 3}},
+    cota: {t: 'corpo', p: 60, so: ['cavaleiro'], b: {def: 0.12}},
+    placas: {t: 'corpo', p: 130, so: ['cavaleiro'], b: {def: 0.25}},
+    manto: {t: 'corpo', p: 60, so: ['mago'], b: {def: 0.12}},
+    manto2: {t: 'corpo', p: 130, so: ['mago'], b: {def: 0.25}},
+    lamina: {t: 'arma', p: 230, so: ['cavaleiro'], q: 1, b: {dano: 0.9, crit: 0.1}},
+    aurora: {t: 'arma', p: 230, so: ['mago'], q: 1, b: {dano: 0.75, poder: 0.35, fura: 2}},
+    polar: {t: 'corpo', p: 210, so: ['cavaleiro'], q: 2, b: {def: 0.36}},
+    mpolar: {t: 'corpo', p: 210, so: ['mago'], q: 2, b: {def: 0.36}},
+    cravos: {t: 'anel', p: 70, q: 1, b: {cravo: 1, vel: 0.08}},
+    fortuna: {t: 'anel', p: 50, b: {moeda: 0.5}},
+    vigor: {t: 'anel', p: 65, b: {cura: 1.2}},
+    foco: {t: 'anel', p: 65, b: {regen: 4}},
+    arcoc: {t: 'arma', p: 45, so: ['arqueira'], b: {dano: 0.1, rit: 0.2}},
+    arcop: {t: 'arma', p: 85, so: ['arqueira'], b: {dano: 0.25, crit: 0.08}},
+    arcog: {t: 'arma', p: 150, so: ['arqueira'], b: {dano: 0.55, rit: -0.1, fura: 3}},
+    arcox: {t: 'arma', p: 230, so: ['arqueira'], q: 1, b: {dano: 0.8, crit: 0.08, fura: 2}},
+    adagal: {t: 'arma', p: 45, so: ['ladino'], b: {dano: 0.1, rit: 0.2}},
+    adagap: {t: 'arma', p: 85, so: ['ladino'], b: {dano: 0.25, crit: 0.1}},
+    adagav: {t: 'arma', p: 150, so: ['ladino'], b: {dano: 0.5, crit: 0.08, alc: 0.3}},
+    adagax: {t: 'arma', p: 230, so: ['ladino'], q: 1, b: {dano: 0.8, crit: 0.12}},
+    machadoc: {t: 'arma', p: 45, so: ['barbaro'], b: {dano: 0.1, rit: 0.2}},
+    machadop: {t: 'arma', p: 85, so: ['barbaro'], b: {dano: 0.35, alc: 0.25}},
+    machadog: {t: 'arma', p: 150, so: ['barbaro'], b: {dano: 0.7, rit: -0.15, alc: 0.5}},
+    machadox: {t: 'arma', p: 230, so: ['barbaro'], q: 1, b: {dano: 0.95, alc: 0.4}},
+    gibao: {t: 'corpo', p: 60, so: ['arqueira', 'ladino'], b: {def: 0.12}},
+    gibaos: {t: 'corpo', p: 130, so: ['arqueira', 'ladino'], b: {def: 0.25}},
+    gibaop: {t: 'corpo', p: 210, so: ['arqueira', 'ladino'], q: 2, b: {def: 0.36}},
+    pele: {t: 'corpo', p: 60, so: ['barbaro'], b: {def: 0.12}},
+    peleu: {t: 'corpo', p: 130, so: ['barbaro'], b: {def: 0.25}},
+    pelep: {t: 'corpo', p: 210, so: ['barbaro'], q: 2, b: {def: 0.36}}
+  }, FORJA = [30, 70, 130];
+  const FEITO = { b1: { vidaMax: 25 }, b2: { regen: 3 }, b3: { poder: .2 }, b4: { atk: .15 }, b5: { vel: .1 }, b6: {}, m1: { vidaMax: 40 }, m2: { regen: 4 }, m3: { poder: .25 }, m4: { atk: .2 }, m5: { crit: .08 }, m6: {}, cipo: {}, chama: {}, runa: {}, pedra: {}, gelo: {}, elev: {}, ponteg: {}, rocha2: {}, t0: {}, t1: {}, t2: {}, t3: {}, t4: {}, t5: {}, t6: {}, t7: {}, tochas: {}, mirta: {}, mirta2: {} }, PTS_FEITO = { tochas: 3, mirta2: 3 };
+  const novaAv = () => ({ selos: [], feitos: [], presos: [], itens: [], falou: 0, gato: 0, chefe: 0, fim: 0, golem: 0, fim2: 0, arma: 0, pocoes: 1, azuis: 0, furias: 0, penas: 0, cp: 'vila', tempo: 0, mortes: 0 });
+  const temFeito = f => Object.hasOwn(FEITO, f), extrasAv = av => { const o = {}; for (const f of av?.feitos || []) for (const c in FEITO[f]) o[c] = (o[c] || 0) + FEITO[f][c]; if (av?.gato >= 3) o.crit = (o.crit || 0) + .1; return o; };
+  // junta o que o jogador mandou ao que já estava salvo: a história só anda para a frente, na ordem certa. Devolve os pontos ganhos
+  function juntarAv(av, n) {
+    if (!n || typeof n !== 'object') return 0; let pts = 0; const lista = (k, vale) => { if (Array.isArray(n[k])) for (const v of n[k].slice(0, 60)) if (typeof v === 'string' && vale(v) && !av[k].includes(v)) { av[k].push(v); if (k === 'feitos') pts += PTS_FEITO[v] || 0; } };
+    const num = (v, max) => Number.isFinite(v) ? Math.max(0, Math.min(max, Math.floor(v))) : 0, anda = (k, max, pode) => { if (pode) av[k] = Math.max(av[k], num(n[k], max)); };
+    anda('falou', 1, 1); anda('gato', 3, 1); lista('selos', v => ['B', 'C', 'E'].includes(v)); anda('chefe', 1, av.selos.length === 3); anda('fim', 1, av.chefe); lista('presos', v => av.chefe && ['M1', 'M2', 'M3'].includes(v)); anda('golem', 1, av.presos.length === 3); anda('fim2', 1, av.golem);
+    lista('feitos', v => temFeito(v) && (v === 'mirta' ? av.fim : v === 'mirta2' ? av.fim2 : v === 'tochas' ? [0, 1, 2, 3, 4, 5, 6, 7].every(i => av.feitos.includes('t' + i)) : /^[mt]\d|gelo|elev|ponteg|rocha2/.test(v) ? av.chefe : 1)); 
+    for (const [k, max] of [['pocoes', 20], ['azuis', 9], ['furias', 5], ['penas', 2]]) if (k in n) av[k] = num(n[k], max); for (const k of ['tempo', 'mortes']) anda(k, 1e8, 1); if (['vila', 'mata', 'mina'].includes(n.cp) && (n.cp !== 'mina' || av.chefe)) av.cp = n.cp; return pts;
+  }
+  const serveLoja = (k, cls) => Object.hasOwn(LOJA, k) && (!LOJA[k].so || LOJA[k].so.includes(cls));
+
   // ---------- números de combate de um personagem online (no solo quem calcula é o próprio jogo)
   function numeros(p) {
-    const b = {}, d = { atk: 1, vidaMax: 0, energia: 100, regen: 7, poder: 1, vel: 1, crit: .08 }; for (const t of ['arma', 'corpo', 'anel']) { const it = p.itens.find(i => i.i === p.eq[t]); if (it) { const o = bonusItem(it); for (const k in o) b[k] = (b[k] || 0) + o[k]; } }
+    const b = {}, d = { atk: 1, vidaMax: 0, energia: 100, regen: 7, poder: 1, vel: 1, crit: .08 }; for (const t of ['arma', 'corpo', 'anel']) { const it = p.itens.find(i => i.i === p.eq[t]); if (it) { const o = bonusItem(it); for (const k in o) b[k] = (b[k] || 0) + o[k]; } else { const l = String(p.eq[t] || ''), q = l[0] === '$' && LOJA[l.slice(1)]?.b; for (const k in q) b[k] = (b[k] || 0) + q[k]; } }
+    const ex = extrasAv(p.av); for (const c in ex) d[c] += ex[c];
     for (const k in POR) for (const c in POR[k]) d[c] += POR[k][c] * p.st[k]; const C = CLS[p.cls], be = ELEMS[p.el]?.b || {}, B = k => (b[k] || 0) + (be[k] || 0);
-    return { cls: p.cls, el: p.el, nivel: p.nivel, hp: C.hp + d.vidaMax + (p.nivel - 1) * 6 + B('vida'), atk: C.atk * (1 + (p.nivel - 1) * .08) * d.atk * (1 + B('dano')), def: Math.min(.75, B('def')), poder: d.poder + B('poder'), crit: d.crit + B('crit') + (C.crit || 0), rit: (1 + p.st.agil * .02) * (1 + B('rit')), vel: C.vel * (d.vel + B('vel')), energia: d.energia, regen: d.regen + B('regen'), cura: B('cura') };
+    return { cls: p.cls, el: p.el, nivel: p.nivel, hp: C.hp + d.vidaMax + (p.nivel - 1) * 6 + B('vida'), atk: C.atk * (1 + (p.nivel - 1) * .08) * d.atk * (1 + (p.av?.arma || 0) * .22) * (1 + B('dano')), def: Math.min(.75, B('def')), poder: d.poder + B('poder'), crit: d.crit + B('crit') + (C.crit || 0), rit: (1 + p.st.agil * .02) * (1 + B('rit')), vel: C.vel * (d.vel + B('vel')), energia: d.energia, regen: d.regen + B('regen'), cura: B('cura') };
   }
 
   // ---------- a luta. Centro da sala = (0, 0)
@@ -162,6 +220,6 @@ const TORRE = (() => {
   }
   // o que cada jogador ganha ao vencer. inedito: primeira vez neste andar
   function recompensa(andar, cls, inedito, sorte = Math.random) { const p = premio(andar); return { xp: Math.round(p.xp * (inedito ? 1.5 : 1)), moedas: Math.round(p.moedas * (inedito ? 1.5 : 1)), item: sortearItem(andar, cls, sorte, andar % 10 === 0 ? 2 : inedito ? 1 : 0) }; }
-  return { RAIO, CLS, CURA, ELS, ELEMS, RAROS, CURA_EL, chancesEl, sortearEl, POR, MAXST, NIVEL_MAX, xpProx, CHEFES, chefeDe, RAR, sortearItem, bonusItem, custoMelhoria, valorVenda, MAX_U, MAX_ITENS, numeros, Luta, recompensa, forcaChefe };
+  return { RAIO, CLS, CURA, ELS, ELEMS, RAROS, CURA_EL, chancesEl, sortearEl, POR, MAXST, NIVEL_MAX, xpProx, CHEFES, chefeDe, RAR, sortearItem, bonusItem, custoMelhoria, valorVenda, MAX_U, MAX_ITENS, numeros, LOJA, FORJA, FEITO, novaAv, extrasAv, juntarAv, serveLoja, Luta, recompensa, forcaChefe };
 })();
 if (typeof module !== 'undefined') module.exports = TORRE;
