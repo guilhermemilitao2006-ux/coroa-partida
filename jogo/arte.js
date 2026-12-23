@@ -115,6 +115,7 @@ function fantasia(tipo, el) {
     pocoes: { ...PELE, cabelo: '#2d7a63', cabelo2: '#1c5445', roupa: '#f0e3cf', roupa2: '#cdb596', detalhe: '#e0567a', bota: '#6b3a4a', manto: 1, coque: 1 },
     menino: { ...PELE_E, cabelo: '#2b1d1a', cabelo2: '#160e0d', roupa: '#f2b632', roupa2: '#c98a1e', detalhe: '#b5442e', bota: '#5a3b2a', calca: '#3b6ea8' },
     viajante: { ...PELE, cabelo: '#d8a03a', cabelo2: '#a87222', roupa: '#3f7d58', roupa2: '#2a5a40', detalhe: '#e8d9a8', bota: '#5a3b2a', calca: '#6b5a48', capa: '#b5442e', capa2: '#86301f' },
+    pescadora: { ...PELE, cabelo: '#4a2c1c', cabelo2: '#2f1a10', roupa: '#3f8fb8', roupa2: '#2a6488', detalhe: '#ffe08a', bota: '#e0a030', calca: '#d8c8a0', avental: '#e8d9a8' },
     goblin: { pele: '#f0793a', pele2: '#b9471f', roupa: '#6a3b2a', roupa2: '#4a271c', detalhe: '#f4c542', bota: '#3b2320', calca: '#4c2c22', orelhas: 1, olho: '#fff3a0', cabelo: '#ffcf4a', cabelo2: '#f28a2a', porrete: 1 },
     esqueleto: { pele: '#efe9d6', pele2: '#bdb397', roupa: '#d9d0b6', roupa2: '#a89e82', detalhe: '#6f6750', bota: '#cfc6ab', calca: '#bdb397', caveira: 1, costelas: 1, olho: '#a7ff5a', musgo: '#5fa83e' },
     resgatado: { ...PELE_E, cabelo: '#4a2c1c', cabelo2: '#2f1a10', roupa: '#d8703a', roupa2: '#a04c22', detalhe: '#4a2c1c', bota: '#3b2a24', calca: '#4c5a88', capacete: '#ffc83a', cap2: '#c98a1e' },

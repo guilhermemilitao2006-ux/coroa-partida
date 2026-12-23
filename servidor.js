@@ -48,6 +48,8 @@ const FAZ = {
   g(c, m) { if (c.grupo?.luta && Number.isFinite(m.d)) c.grupo.luta.golpe(c.p.id, String(m.a), m.d, { el: m.el, queima: !!m.q, molha: !!m.m }); },
   st(c, m) { const p = c.p; if (!p || !Object.hasOwn(T.MAXST, m.k)) return; const n = Math.min(m.n | 0, p.pts, T.MAXST[m.k] - p.st[m.k]); if (n > 0) { p.st[m.k] += n; p.pts -= n; mudou(c); } },
   refaz(c) { const p = c.p; if (!p || c.grupo?.luta) return; const n = Object.values(p.st).reduce((a, b) => a + b, 0), q = T.custoRefaz(p.nivel); if (!n || p.moedas < q) return; p.moedas = Math.round((p.moedas - q) * 100) / 100; p.pts += n; for (const k in p.st) p.st[k] = 0; manda(c, { t: 'comprou', k: 'refaz' }); mudou(c); },
+  mural(c, m) { const p = c.p, i = m.i, D = p?.av.dia; if (!D || ![0, 1, 2, 3].includes(i) || D.d !== T.diaDe(Date.now()) || D.ok[i] || !(i < 3 ? D.q[i] >= T.missoesDia(D.d)[i].n : D.ok[0] && D.ok[1] && D.ok[2])) return; const R = T.premioMissao(i, p.nivel); D.ok[i] = 1; p.moedas = Math.round((p.moedas + R.m) * 100) / 100; daXp(p, R.x); if (R.f) p.av.furias = Math.min(5, p.av.furias + R.f); manda(c, { t: 'mural', i, r: R }); mudou(c); },
+  caca(c, m) { const p = c.p, i = m.i, D = p?.av.dia; if (!D || ![0, 1].includes(i) || D.d !== T.diaDe(Date.now()) || D.c[i] !== 1) return; const k = T.ANEL_CACA[T.cacasDia(D.d)[i]], tem = p.av.itens.includes(k), R = T.premioCaca(p.nivel, tem); D.c[i] = 2; if (!tem) { p.av.itens.push(k); if (!p.eq.anel) p.eq.anel = '$' + k; } p.moedas = Math.round((p.moedas + R.m) * 100) / 100; daXp(p, R.x); manda(c, { t: 'caca', k, r: R }); mudou(c); },
   equipa(c, m) { const p = c.p; if (!p) return; const it = p.itens.find(i => i.i === m.i); if (it) { if (it.c && it.c !== p.cls) return; p.eq[it.t] = it.i; } else if (typeof m.i === 'string' && m.i[0] === '$') { const k = m.i.slice(1); if (!T.serveLoja(k, p.cls) || !p.av.itens.includes(k)) return; p.eq[T.LOJA[k].t] = m.i; } else if (Object.hasOwn(p.eq, m.s)) p.eq[m.s] = ''; else return; mudou(c, 1); },
   // história: cada um joga a sua no próprio aparelho e conta o que ganhou. O servidor confere a ordem e limita ouro e experiência por tempo
   av(c, m) {
@@ -55,7 +57,7 @@ const FAZ = {
     p.pts += T.juntarAv(p.av, m.av); const x = Number.isFinite(m.x) ? Math.max(0, Math.min(v.x, Math.floor(m.x))) : 0, d = Number.isFinite(m.m) ? Math.min(v.m, m.m) : 0; if (x) { v.x -= x; daXp(p, x); } if (d) { if (d > 0) v.m -= d; p.moedas = Math.max(0, Math.round((p.moedas + d) * 100) / 100); } mudou(c);
   },
   compra(c, m) {
-    const p = c.p, k = String(m.k); if (!p || !T.serveLoja(k, p.cls)) return; const L = T.LOJA[k], av = p.av; if (p.moedas < L.p) return; if (L.t === 'uso') { if (av[L.c] >= L.m) return; av[L.c]++; } else { if (av.itens.includes(k) || (L.q && (!av.chefe || av.presos.length < L.q))) return; av.itens.push(k); p.eq[L.t] = '$' + k; }
+    const p = c.p, k = String(m.k); if (!p || !T.serveLoja(k, p.cls) || T.LOJA[k].caca) return; const L = T.LOJA[k], av = p.av; if (p.moedas < L.p) return; if (L.t === 'uso') { if (av[L.c] >= L.m) return; av[L.c]++; } else { if (av.itens.includes(k) || (L.q && (!av.chefe || av.presos.length < L.q))) return; av.itens.push(k); p.eq[L.t] = '$' + k; }
     p.moedas = Math.round((p.moedas - L.p) * 100) / 100; manda(c, { t: 'comprou', k }); mudou(c, L.t !== 'uso');
   },
   forja(c) { const p = c.p, q = p && T.FORJA[p.av.arma]; if (!q || p.moedas < q) return; p.moedas = Math.round((p.moedas - q) * 100) / 100; p.av.arma++; manda(c, { t: 'comprou', k: 'forja' }); mudou(c); },
@@ -70,7 +72,7 @@ const FAZ = {
   },
   voto(c) { const g = c.grupo; if (g?.estado === 'fim') { g.votos.add(c); contaVotos(g); } },
 };
-function entra(c, p, chave, sorte) { for (const o of conexoes) if (o !== c && o.p?.id === p.id) { manda(o, { t: 'fora', m: 'Seu personagem entrou em outro lugar.' }); sai(o); o.ws.close(); } c.p = p; p.av = { ...T.novaAv(), ...p.av }; memoria.set(p.id, p); manda(c, { t: 'oi', id: p.id, chave, p: publico(p), salas: resumoSalas(), sorte }); }
+function entra(c, p, chave, sorte) { for (const o of conexoes) if (o !== c && o.p?.id === p.id) { manda(o, { t: 'fora', m: 'Seu personagem entrou em outro lugar.' }); sai(o); o.ws.close(); } c.p = p; p.av = { ...T.novaAv(), ...p.av }; memoria.set(p.id, p); manda(c, { t: 'oi', agora: Date.now(), id: p.id, chave, p: publico(p), salas: resumoSalas(), sorte }); }
 function sai(c) { if (c.sala) { sairGrupo(c); c.sala.gente.delete(c.p.id); todos(c.sala, { t: 'saiu', id: c.p.id }); c.sala = null; } if (c.p) suja(c.p); c.p = null; conexoes.delete(c); }
 const criacoes = new Map(); setInterval(() => criacoes.clear(), 36e5).unref();
 
