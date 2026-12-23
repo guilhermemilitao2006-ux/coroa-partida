@@ -20,7 +20,9 @@ const TORRE = (() => {
   };
   // poder da água na torre: quanto cura a própria pessoa e os aliados perto (a chuva do mago cura aos poucos)
   const CURA = { cavaleiro: [.22, .14], arqueira: [.16, .12], ladino: [.17, .08], barbaro: [.2, .1] };
-  const POR = { forca: { atk: .05 }, vital: { vidaMax: 9 }, espirito: { energia: 7, regen: .5 }, elem: { poder: .08 }, agil: { vel: .02 }, sorte: { crit: .025 } }, MAXST = { forca: 20, vital: 20, espirito: 20, elem: 20, agil: 15, sorte: 20 };
+  const POR = { forca: { atk: .05 }, vital: { vidaMax: 9 }, espirito: { energia: 7, regen: .5 }, elem: { poder: .08 }, agil: { vel: .02 }, sorte: { crit: .025 } }, MAXST = { forca: 40, vital: 40, espirito: 40, elem: 40, agil: 30, sorte: 40 };
+  // os pontos até MEIO valem inteiros e os seguintes valem metade: dá para se especializar sem quebrar o jogo
+  const MEIO = { forca: 20, vital: 20, espirito: 20, elem: 20, agil: 15, sorte: 20 }, valePts = (k, n) => n <= MEIO[k] ? n : MEIO[k] + (n - MEIO[k]) / 2, custoRefaz = nivel => 10 * nivel;
   const NIVEL_MAX = 40, xpProx = n => Math.round(30 * n ** 1.35), lim = (v, a, b) => Math.max(a, Math.min(b, v)), dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   // ---------- andares. f: fraqueza em cada fase; g: golpes, em ordem; longe: chefe que mantém distância
   const CHEFES = [
@@ -115,8 +117,8 @@ const TORRE = (() => {
   function numeros(p) {
     const b = {}, d = { atk: 1, vidaMax: 0, energia: 100, regen: 7, poder: 1, vel: 1, crit: .08 }; for (const t of ['arma', 'corpo', 'anel']) { const it = p.itens.find(i => i.i === p.eq[t]); if (it) { const o = bonusItem(it); for (const k in o) b[k] = (b[k] || 0) + o[k]; } else { const l = String(p.eq[t] || ''), q = l[0] === '$' && LOJA[l.slice(1)]?.b; for (const k in q) b[k] = (b[k] || 0) + q[k]; } }
     const ex = extrasAv(p.av); for (const c in ex) d[c] += ex[c];
-    for (const k in POR) for (const c in POR[k]) d[c] += POR[k][c] * p.st[k]; const C = CLS[p.cls], be = ELEMS[p.el]?.b || {}, B = k => (b[k] || 0) + (be[k] || 0);
-    return { cls: p.cls, el: p.el, nivel: p.nivel, hp: C.hp + d.vidaMax + (p.nivel - 1) * 6 + B('vida'), atk: C.atk * (1 + (p.nivel - 1) * .08) * d.atk * (1 + (p.av?.arma || 0) * .22) * (1 + B('dano')), def: Math.min(.75, B('def')), poder: d.poder + B('poder'), crit: d.crit + B('crit') + (C.crit || 0), rit: (1 + p.st.agil * .02) * (1 + B('rit')), vel: C.vel * (d.vel + B('vel')), energia: d.energia, regen: d.regen + B('regen'), cura: B('cura') };
+    for (const k in POR) for (const c in POR[k]) d[c] += POR[k][c] * valePts(k, p.st[k]); const C = CLS[p.cls], be = ELEMS[p.el]?.b || {}, B = k => (b[k] || 0) + (be[k] || 0);
+    return { cls: p.cls, el: p.el, nivel: p.nivel, hp: C.hp + Math.round(d.vidaMax) + (p.nivel - 1) * 6 + B('vida'), atk: C.atk * (1 + (p.nivel - 1) * .08) * d.atk * (1 + (p.av?.arma || 0) * .22) * (1 + B('dano')), def: Math.min(.75, B('def')), poder: d.poder + B('poder'), crit: d.crit + B('crit') + (C.crit || 0), rit: (1 + valePts('agil', p.st.agil) * .02) * (1 + B('rit')), vel: C.vel * (d.vel + B('vel')), energia: d.energia, regen: d.regen + B('regen'), cura: B('cura') };
   }
 
   // ---------- a luta. Centro da sala = (0, 0)
@@ -220,6 +222,6 @@ const TORRE = (() => {
   }
   // o que cada jogador ganha ao vencer. inedito: primeira vez neste andar
   function recompensa(andar, cls, inedito, sorte = Math.random) { const p = premio(andar); return { xp: Math.round(p.xp * (inedito ? 1.5 : 1)), moedas: Math.round(p.moedas * (inedito ? 1.5 : 1)), item: sortearItem(andar, cls, sorte, andar % 10 === 0 ? 2 : inedito ? 1 : 0) }; }
-  return { RAIO, CLS, CURA, ELS, ELEMS, RAROS, CURA_EL, chancesEl, sortearEl, POR, MAXST, NIVEL_MAX, xpProx, CHEFES, chefeDe, RAR, sortearItem, bonusItem, custoMelhoria, valorVenda, MAX_U, MAX_ITENS, numeros, LOJA, FORJA, FEITO, novaAv, extrasAv, juntarAv, serveLoja, Luta, recompensa, forcaChefe };
+  return { RAIO, CLS, CURA, ELS, ELEMS, RAROS, CURA_EL, chancesEl, sortearEl, POR, MAXST, MEIO, valePts, custoRefaz, NIVEL_MAX, xpProx, CHEFES, chefeDe, RAR, sortearItem, bonusItem, custoMelhoria, valorVenda, MAX_U, MAX_ITENS, numeros, LOJA, FORJA, FEITO, novaAv, extrasAv, juntarAv, serveLoja, Luta, recompensa, forcaChefe };
 })();
 if (typeof module !== 'undefined') module.exports = TORRE;

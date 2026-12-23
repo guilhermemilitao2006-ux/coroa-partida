@@ -81,7 +81,7 @@ function mover(e, dx, dz, r = .28) { if (!bate(e.x + dx, e.z, r)) e.x += dx; els
 // ---------- jogador ----------
 const P = { x: 24, z: 80, fx: 0, fz: -1, inv: 0, hp: 1, en: 100, atq: 0, cdDef: 0, bolha: 0, chamas: 0, chuva: 0, bloq: 0, combo: 0, cdPoder: 0, esp: 0, anda: 0 };
 let heroi, silhueta;
-const vidaMax = () => CLASSES[S.cls].hp + S.vidaMax + (S.nivel - 1) * 6 + Math.round(bonus('vida')), ataque = () => CLASSES[S.cls].atk * (1 + (S.nivel - 1) * .08) * S.atk * (1 + S.arma * .22) * (1 + bonus('dano')) * (P.furia > 0 ? 1.35 : 1), xpProx = () => Math.round(30 * S.nivel ** 1.35);
+const vidaMax = () => CLASSES[S.cls].hp + Math.round(S.vidaMax) + (S.nivel - 1) * 6 + Math.round(bonus('vida')), ataque = () => CLASSES[S.cls].atk * (1 + (S.nivel - 1) * .08) * S.atk * (1 + S.arma * .22) * (1 + bonus('dano')) * (P.furia > 0 ? 1.35 : 1), xpProx = () => Math.round(30 * S.nivel ** 1.35);
 function criarHeroi() {
   if (heroi) sumir(heroi); heroi = sprite(folha(S.cls, S.el, visual(), usando('arma') + usando('corpo')));
   silhueta = new THREE.Mesh(heroi.corpo.geometry, new THREE.MeshBasicMaterial({ map: heroi.f.d[0], alphaTest: .5, color: 0x9fb8ff, transparent: true, opacity: .45, depthFunc: THREE.GreaterDepth, depthWrite: false })); silhueta.rotation.copy(heroi.corpo.rotation); silhueta.scale.copy(heroi.corpo.scale); silhueta.renderOrder = 5; heroi.add(silhueta);
@@ -91,7 +91,7 @@ function renascer() { [P.x, P.z] = PONTOS[S.cp] || PONTOS.vila; P.fx = 0; P.fz =
 const protegido = e => e.selo && e.guardas.some(g => g.hp > 0);
 // ponto: golpes que caem num lugar aceitam o lugar escolhido na mira do celular
 function mirar(alc, cone, ponto) { if (mira) { P.fx = mira.fx; P.fz = mira.fz; if (ponto) { const d = distMira(alc, mira.d); return { x: P.x + P.fx * d, z: P.z + P.fz * d }; } cone = .93; } let m = null, md = alc; for (const e of alvos()) { if (e.hp <= 0 || protegido(e)) continue; const d = dist(P, e) - (e.r || 0), c = ((e.x - P.x) * P.fx + (e.z - P.z) * P.fz) / (dist(P, e) || 1); if (d < md && c > cone) { md = d; m = e; } } if (m && !mira) { const d = dist(P, m) || 1; P.fx = (m.x - P.x) / d; P.fz = (m.z - P.z) / d; } return m; }
-const ritmo = () => (1 + S.st.agil * .02) * (1 + bonus('rit'));
+const ritmo = () => (1 + TORRE.valePts('agil', S.st.agil) * .02) * (1 + bonus('rit'));
 function atacar() {
   if (P.atq > 0 || P.dash > 0) return; P.bloq = 0; if (eu().perto) return golpear(); if (S.cls === 'arqueira') return flechar();
   mirar(8, .55); P.atq = .34 / ritmo(); tiro(P.x + P.fx * .5, P.z + P.fz * .5, P.fx, P.fz, 11.5, { dono: 'p', dano: ataque(), cor: ELEM[S.el].cor, cor2: ELEM[S.el].claro, el: S.el, r: .45, vida: .75, fura: bonus('fura'), ja: new Set() }); som('magia');
@@ -356,15 +356,22 @@ function beberFuria() { if (S.furias < 1) return flutua(P.x, 2.2, P.z, 'Sem elix
 
 const PONTOS_NIVEL = 3, NIVEL_MAX = TORRE.NIVEL_MAX;
 // cada atributo: ícone, nome, limite, o que um ponto faz e como mostrar o valor
+const V = (k, n, v) => (TORRE.valePts(k, n) * v).toLocaleString('pt-BR');
 const ATRIB = {
-  forca: { ico: 'espada', nome: 'Força', max: 20, por: { atk: .05 }, ver: n => `Dano dos ataques +${n * 5}%` },
-  vital: { ico: 'vida', nome: 'Vitalidade', max: 20, por: { vidaMax: 9 }, ver: n => `Vida máxima +${n * 9}` },
-  espirito: { ico: 'cajado', nome: 'Espírito', max: 20, por: { energia: 7, regen: .5 }, ver: n => `Energia +${n * 7}, volta mais rápido` },
-  elem: { ico: 'estrela', nome: 'Elemento', max: 20, por: { poder: .08 }, ver: n => `Poder elemental +${n * 8}%` },
-  agil: { ico: 'bota', nome: 'Agilidade', max: 15, por: { vel: .02 }, ver: n => `Andar e atacar +${n * 2}%` },
-  sorte: { ico: 'alvo', nome: 'Sorte', max: 20, por: { crit: .025 }, ver: n => `Chance de crítico +${(n * 2.5).toLocaleString('pt-BR')}%` },
+  forca: { ico: 'espada', nome: 'Força', por: { atk: .05 }, ver: n => `Dano dos ataques +${V('forca', n, 5)}%` },
+  vital: { ico: 'vida', nome: 'Vitalidade', por: { vidaMax: 9 }, ver: n => `Vida máxima +${V('vital', n, 9)}` },
+  espirito: { ico: 'cajado', nome: 'Espírito', por: { energia: 7, regen: .5 }, ver: n => `Energia +${V('espirito', n, 7)}, volta mais rápido` },
+  elem: { ico: 'estrela', nome: 'Elemento', por: { poder: .08 }, ver: n => `Poder elemental +${V('elem', n, 8)}%` },
+  agil: { ico: 'bota', nome: 'Agilidade', por: { vel: .02 }, ver: n => `Andar e atacar +${V('agil', n, 2)}%` },
+  sorte: { ico: 'alvo', nome: 'Sorte', por: { crit: .025 }, ver: n => `Chance de crítico +${V('sorte', n, 2.5)}%` },
 };
-function gastar(k, n = 1) { if (rede) return rede.envia({ t: 'st', k, n }); const A = ATRIB[k]; n = Math.min(n, S.pts, A.max - S.st[k]); if (n <= 0) return; S.st[k] += n; S.pts -= n; for (const c in A.por) S[c] += A.por[c] * n; if (k === 'vital') P.hp += 9 * n; }
+for (const k in ATRIB) ATRIB[k].max = TORRE.MAXST[k];
+function gastar(k, n = 1) { if (rede) return rede.envia({ t: 'st', k, n }); const A = ATRIB[k]; n = Math.min(n, S.pts, A.max - S.st[k]); if (n <= 0) return; const q = TORRE.valePts(k, S.st[k] + n) - TORRE.valePts(k, S.st[k]); S.st[k] += n; S.pts -= n; for (const c in A.por) S[c] += A.por[c] * q; if (k === 'vital') P.hp += 9 * q; }
+const postos = () => Object.values(S.st).reduce((a, b) => a + b, 0);
+function refazer() { // devolve todos os pontos em troca de moedas; os bônus de baús e missões ficam
+  const c = TORRE.custoRefaz(S.nivel); if (torre || !postos() || S.moedas < c) return; if (rede) { rede.guarda(); return rede.envia({ t: 'refaz' }); }
+  S.moedas -= c; for (const k in ATRIB) { const q = TORRE.valePts(k, S.st[k]); for (const a in ATRIB[k].por) S[a] -= ATRIB[k].por[a] * q; S.pts += S.st[k]; S.st[k] = 0; } P.hp = Math.min(P.hp, vidaMax()); P.en = Math.min(P.en, S.energia); hudA = ''; som('nivel'); salvar();
+}
 // jogos salvos antes dos atributos: devolve cada nível em pontos e mantém os bônus dos baús e do amuleto
 function converter(s) {
   if (s.st) return Object.assign(NOVO(), s); const n = Object.assign(NOVO(), s), z = NOVO(), tem = b => n.feitos.includes(b);
@@ -377,7 +384,7 @@ function ganharXp(n) {
 }
 let pend = {}; const usados = () => Object.values(pend).reduce((a, b) => a + b, 0);
 function htmlStats() {
-  const r = S.pts - usados(); return `<h2>Atributos</h2><p class="pts"><b>${r}</b> ${r === 1 ? 'ponto' : 'pontos'} para distribuir</p><div class="stats">${Object.keys(ATRIB).map(k => { const A = ATRIB[k], p = pend[k] || 0, n = S.st[k] + p; return `<div class="${p ? 'mudou' : ''}">${img(A.ico, 'g')}<span><b>${A.nome}</b><small>${A.ver(n)}</small></span><button id="m-${k}" data-s="${k}" data-d="-1" aria-label="Tirar ponto de ${A.nome}" ${p ? '' : 'disabled'}>-</button><strong>${n}</strong><button id="p-${k}" data-s="${k}" data-d="1" aria-label="Pôr ponto em ${A.nome}" ${r > 0 && n < A.max ? '' : 'disabled'}>+</button></div>`; }).join('')}</div>${usados() ? '<div class="dois"><button class="b2" data-a="fechar">Cancelar</button><button class="b1" id="conf" data-a="confirmar">Confirmar</button></div>' : `<p>Ganhe ${PONTOS_NIVEL} pontos a cada nível.</p><button class="b1" data-a="fechar">Voltar ao jogo</button>`}`;
+  const r = S.pts - usados(); return `<h2>Atributos</h2><p class="pts"><b>${r}</b> ${r === 1 ? 'ponto' : 'pontos'} para distribuir</p><div class="stats">${Object.keys(ATRIB).map(k => { const A = ATRIB[k], p = pend[k] || 0, n = S.st[k] + p; return `<div class="${p ? 'mudou' : ''}">${img(A.ico, 'g')}<span><b>${A.nome}</b><small>${A.ver(n)}${n >= A.max ? '. No máximo' : n >= TORRE.MEIO[k] ? '. O próximo ponto vale metade' : ''}</small></span><button id="m-${k}" data-s="${k}" data-d="-1" aria-label="Tirar ponto de ${A.nome}" ${p ? '' : 'disabled'}>-</button><strong>${n}</strong><button id="p-${k}" data-s="${k}" data-d="1" aria-label="Pôr ponto em ${A.nome}" ${r > 0 && n < A.max ? '' : 'disabled'}>+</button></div>`; }).join('')}</div>${usados() ? '<div class="dois"><button class="b2" data-a="fechar">Cancelar</button><button class="b1" id="conf" data-a="confirmar">Confirmar</button></div>' : `<p>Ganhe ${PONTOS_NIVEL} pontos a cada nível.</p><button class="b1" data-a="fechar">Voltar ao jogo</button>${postos() && !torre ? `<button class="b2" id="refaz" data-a="refazer" ${S.moedas < TORRE.custoRefaz(S.nivel) ? 'disabled' : ''}>Redistribuir pontos ${img('moeda')} ${TORRE.custoRefaz(S.nivel)}</button>` : ''}`}`;
 }
 function abrirStats() { pend = {}; painel('stats', htmlStats()); }
 function mexer(b) { const k = b.dataset.s, i = b.id; pend[k] = (pend[k] || 0) + +b.dataset.d; $('#painel .cx').innerHTML = htmlStats(); const e = document.getElementById(i); (e.disabled ? $('#conf') || $('#painel button:not([disabled])') : e).focus({ preventScroll: true }); }
@@ -394,7 +401,7 @@ function final() { S.fim = 1; salvar(); som('nivel'); const m = Math.floor(S.tem
 $('#painel').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || performance.now() - painelT < 250) return; som('clique');
   if (b.dataset.s) return mexer(b); if (b.dataset.b) return comprar(b.dataset.b); if (b.dataset.t) { abaLoja = b.dataset.t; return refazLoja(b.id); }
-  const a = b.dataset.a; if (a === 'fechar') fechar(); if (a === 'stats') abrirStats(); if (a === 'mochila') abrirLoja(true); if (b.dataset.g) abrirMapa(b.dataset.g); if (a === 'confirmar') { for (const k in pend) gastar(k, pend[k]); som('cura'); hudA = ''; fechar(); } if (a === 'sair') { salvar(); menu(); } if (a === 'voltar') { $('#painel').hidden = true; chefeSai(); tiros.splice(0).forEach(t => sumir(t.m)); heroi.visible = true; renascer(); modo = 'jogo'; engole = .2; salvar(); }
+  const a = b.dataset.a; if (a === 'fechar') fechar(); if (a === 'stats') abrirStats(); if (a === 'refazer') { const c = TORRE.custoRefaz(S.nivel); painel('stats', `<h2>Redistribuir pontos?</h2><p>Você recebe de volta ${postos()} pontos por ${c} moedas. Os bônus de baús e missões continuam.</p><button class="b1" data-a="refaz-sim">Pagar ${c} moedas</button><button class="b2" data-a="stats">Cancelar</button>`); } if (a === 'refaz-sim') { refazer(); abrirStats(); } if (a === 'mochila') abrirLoja(true); if (b.dataset.g) abrirMapa(b.dataset.g); if (a === 'confirmar') { for (const k in pend) gastar(k, pend[k]); som('cura'); hudA = ''; fechar(); } if (a === 'sair') { salvar(); menu(); } if (a === 'voltar') { $('#painel').hidden = true; chefeSai(); tiros.splice(0).forEach(t => sumir(t.m)); heroi.visible = true; renascer(); modo = 'jogo'; engole = .2; salvar(); }
   if (a === 'forjar' && rede) { rede.guarda(); rede.envia({ t: 'forja' }); } else if (a === 'forjar') { S.moedas -= [30, 70, 130][S.arma]; S.arma++; som('bloqueio'); salvar(); loja('arma'); } 
 });
 

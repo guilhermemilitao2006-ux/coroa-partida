@@ -47,6 +47,7 @@ const FAZ = {
   a(c, m) { if (c.grupo?.luta && ['def', 'pod', 'esp', 'poc'].includes(m.a)) c.grupo.luta.acao(c.p.id, m.a); },
   g(c, m) { if (c.grupo?.luta && Number.isFinite(m.d)) c.grupo.luta.golpe(c.p.id, String(m.a), m.d, { el: m.el, queima: !!m.q, molha: !!m.m }); },
   st(c, m) { const p = c.p; if (!p || !Object.hasOwn(T.MAXST, m.k)) return; const n = Math.min(m.n | 0, p.pts, T.MAXST[m.k] - p.st[m.k]); if (n > 0) { p.st[m.k] += n; p.pts -= n; mudou(c); } },
+  refaz(c) { const p = c.p; if (!p || c.grupo?.luta) return; const n = Object.values(p.st).reduce((a, b) => a + b, 0), q = T.custoRefaz(p.nivel); if (!n || p.moedas < q) return; p.moedas = Math.round((p.moedas - q) * 100) / 100; p.pts += n; for (const k in p.st) p.st[k] = 0; manda(c, { t: 'comprou', k: 'refaz' }); mudou(c); },
   equipa(c, m) { const p = c.p; if (!p) return; const it = p.itens.find(i => i.i === m.i); if (it) { if (it.c && it.c !== p.cls) return; p.eq[it.t] = it.i; } else if (typeof m.i === 'string' && m.i[0] === '$') { const k = m.i.slice(1); if (!T.serveLoja(k, p.cls) || !p.av.itens.includes(k)) return; p.eq[T.LOJA[k].t] = m.i; } else if (Object.hasOwn(p.eq, m.s)) p.eq[m.s] = ''; else return; mudou(c, 1); },
   // história: cada um joga a sua no próprio aparelho e conta o que ganhou. O servidor confere a ordem e limita ouro e experiência por tempo
   av(c, m) {
