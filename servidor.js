@@ -19,18 +19,26 @@ function nomeLimpo(n) { n = String(n || '').normalize('NFC').replace(/[^\p{L}\p{
 
 // ---------- conexões
 const conexoes = new Set(), manda = (c, m) => { if (c.ws.readyState === 1 && c.ws.bufferedAmount < 4e5) c.ws.send(typeof m === 'string' ? m : JSON.stringify(m)); }, todos = (s, m, menos) => { const t = JSON.stringify(m); for (const c of s.gente.values()) if (c !== menos) manda(c, t); };
-const erro = (c, m) => manda(c, { t: 'erro', m }), vis = p => ['arma', 'corpo'].map(t => { const i = p.itens.find(i => i.i === p.eq[t]); return i ? [i.a, i.r] : String(p.eq[t] || '')[0] === '$' ? p.eq[t] : 0; }), cartao = c => ({ id: c.p.id, nome: c.p.nome, cls: c.p.cls, el: c.p.el, nivel: c.p.nivel, vis: vis(c.p), x: c.x, z: c.z }), resumoSalas = () => SALAS.map(s => [s.id, s.nome, s.gente.size, LOTACAO]);
+const erro = (c, m) => manda(c, { t: 'erro', m }), vis = p => ['arma', 'corpo'].map(t => { const i = p.itens.find(i => i.i === p.eq[t]); return i ? [i.m ? 'm' : i.a, i.r] : String(p.eq[t] || '')[0] === '$' ? p.eq[t] : 0; }), cartao = c => ({ id: c.p.id, nome: c.p.nome, cls: c.p.cls, el: c.p.el, nivel: c.p.nivel, vis: vis(c.p), x: c.x, z: c.z }), resumoSalas = () => SALAS.map(s => [s.id, s.nome, s.gente.size, LOTACAO]);
 function mudou(c, novoVisual) { suja(c.p); manda(c, { t: 'perfil', p: publico(c.p), n: c.nAv | 0 }); if (novoVisual && c.sala) todos(c.sala, { t: 'entrou', g: cartao(c) }, c); }
 const resumoGrupos = s => [...s.grupos.values()].map(g => ({ id: g.id, andar: g.andar, e: g.estado, l: g.lider.p.id, m: g.m.map(c => [c.p.id, c.p.nome, c.p.nivel, c.p.cls]) })), avisaGrupos = s => todos(s, { t: 'grupos', g: resumoGrupos(s) });
 const teto = g => Math.min(...g.m.map(c => c.p.max)) + 1;
 
 function sairGrupo(c) {
-  const g = c.grupo; if (!g) return; const s = g.sala; c.grupo = null; g.m.splice(g.m.indexOf(c), 1); g.votos.delete(c); if (g.luta) g.luta.sair(c.p.id); if (!g.m.length) { g.luta = null; s.grupos.delete(g.id); } else { if (g.lider === c) g.lider = g.m[0]; g.andar = Math.min(g.andar, teto(g)); if (g.estado === 'fim') contaVotos(g); } avisaGrupos(s);
+  const g = c.grupo; if (!g) return; const s = g.sala; c.grupo = null; if (g.mundo) { g.m.splice(g.m.indexOf(c), 1); g.luta.sair(c.p.id); return avisaMundo(s); } g.m.splice(g.m.indexOf(c), 1); g.votos.delete(c); if (g.luta) g.luta.sair(c.p.id); if (!g.m.length) { g.luta = null; s.grupos.delete(g.id); } else { if (g.lider === c) g.lider = g.m[0]; g.andar = Math.min(g.andar, teto(g)); if (g.estado === 'fim') contaVotos(g); } avisaGrupos(s);
 }
 function comecar(g) {
   g.estado = 'luta'; g.votos.clear(); g.resto = []; g.andar = Math.min(g.andar, teto(g)); g.luta = new T.Luta(g.andar, g.m.map(c => ({ id: c.p.id, n: T.numeros(c.p) }))); g.tique = 0; const foto = g.luta.foto(); g.m.forEach(c => manda(c, { t: 'luta', andar: g.andar, foto, eu: c.p.id })); avisaGrupos(g.sala);
 }
 function contaVotos(g) { g.m.forEach(c => manda(c, { t: 'votos', n: g.votos.size, de: g.m.length, s: Math.ceil(g.prazo) })); if (g.m.length && g.votos.size >= g.m.length) { if (g.r === 'venceu') g.andar = Math.min(g.andar + 1, teto(g)); comecar(g); } }
+// chefe do mundo: funciona como um grupo da sala inteira. ADIANTA muda só este relógio, para os testes
+const ADIANTA = +process.env.ADIANTA || 0, relogio = () => Date.now() + ADIANTA, sorteio = () => crypto.randomInt(1 << 30) / (1 << 30);
+function mundoDe(s) { const k = T.cicloMundo(relogio()); if (s.mundo?.n !== k.n && k.aberto && !s.mundo?.m.length) s.mundo = { n: k.n, mundo: 1, sala: s, m: [], estado: 'luta', luta: new T.LutaMundo({ esp: k.acorda, resta: k.resta }), votos: new Set(), resto: [], tique: 0 }; return s.mundo?.n === k.n ? s.mundo : null; }
+const estadoMundo = s => { const g = s.mundo; return { t: 'mundo', n: g ? g.n : 0, e: g ? g.estado : '', q: g ? g.m.length : 0 }; }, avisaMundo = s => todos(s, estadoMundo(s));
+function acabouMundo(g) {
+  g.estado = 'fim'; g.prazo = 60; const L = g.luta, pl = L.placar(), v = L.fim === 'venceu', nomes = pl.slice(0, 5).map(([, d, nome]) => [nome, d]);
+  for (const c of g.m) { const p = c.p, pos = pl.findIndex(l => l[0] === p.id) + 1; let R = {}; if (!L.ajudou(p.id)) R.pouco = 1; else if (p.mundo === g.n) R.ja = 1; else { R = T.premioMundo(p, v, pos, pl.length, sorteio); p.mundo = g.n; p.moedas = Math.round((p.moedas + R.moedas) * 100) / 100; daXp(p, R.xp); if (R.item) if (p.itens.length < T.MAX_ITENS) p.itens.push(R.item); else { p.moedas += T.valorVenda(R.item); R.cheia = 1; } mudou(c); } manda(c, { t: 'premio', r: { ...R, pos, de: pl.length, l: nomes } }); } avisaMundo(g.sala);
+}
 function daXp(p, n) { p.xp += n; while (p.nivel < T.NIVEL_MAX && p.xp >= T.xpProx(p.nivel)) { p.xp -= T.xpProx(p.nivel); p.nivel++; p.pts += 3; } }
 function acabou(g) {
   g.estado = 'fim'; g.r = g.luta.fim; g.prazo = 45; for (const c of g.m) { const p = c.p; if (g.r !== 'venceu') continue; const novo = g.andar > p.max, R = T.recompensa(g.andar, p.cls, novo, () => crypto.randomInt(1 << 30) / (1 << 30)); if (novo) { p.max = g.andar; pontua(p); } p.moedas += R.moedas; daXp(p, R.xp); if (p.itens.length < T.MAX_ITENS) p.itens.push(R.item); else { p.moedas += T.valorVenda(R.item); R.cheia = 1; } mudou(c); manda(c, { t: 'premio', r: R }); } avisaGrupos(g.sala);
@@ -42,7 +50,7 @@ const FAZ = {
     let id; do id = codigo(8); while (carregar(id)); const ch = T.chancesEl(quantos), el = T.sortearEl(ch, () => crypto.randomInt(2 ** 32) / 2 ** 32); quantos[el] = (quantos[el] || 0) + 1; const seg = codigo(16), p = { id, hash: hash(seg), nome, cls: m.cls, el, nivel: 1, xp: 0, moedas: 0, pts: 0, max: 0, st: { forca: 0, vital: 0, espirito: 0, elem: 0, agil: 0, sorte: 0 }, itens: [], eq: { arma: '', corpo: '', anel: '' }, av: T.novaAv(), criado: Date.now() }; memoria.set(id, p); suja(p); entra(c, p, id + '-' + seg, ch);
   },
   entrar(c, m) { if (c.p) return; const [id, seg] = String(m.chave || '').trim().toUpperCase().split('-'), p = seg && carregar(id), h = Buffer.from(hash(seg || '')); if (!p || !crypto.timingSafeEqual(h, Buffer.from(p.hash))) { c.falhas = (c.falhas || 0) + 1; erro(c, 'Não achei esse personagem. Confira o código.'); if (c.falhas > 5) c.ws.close(); return manda(c, { t: 'semchave' }); } entra(c, p); },
-  sala(c, m) { if (!c.p || c.sala) return; const s = SALAS[m.id | 0]; if (!s) return; if (s.gente.size >= LOTACAO) return erro(c, 'Este servidor está cheio. Escolha outro.'); c.sala = s; c.x = 24; c.z = 78; s.gente.set(c.p.id, c); manda(c, { t: 'sala', nome: s.nome, gente: [...s.gente.values()].filter(o => o !== c).map(cartao), g: resumoGrupos(s), top: top5() }); todos(s, { t: 'entrou', g: cartao(c) }, c); },
+  sala(c, m) { if (!c.p || c.sala) return; const s = SALAS[m.id | 0]; if (!s) return; if (s.gente.size >= LOTACAO) return erro(c, 'Este servidor está cheio. Escolha outro.'); c.sala = s; c.x = 24; c.z = 78; s.gente.set(c.p.id, c); manda(c, { t: 'sala', nome: s.nome, gente: [...s.gente.values()].filter(o => o !== c).map(cartao), g: resumoGrupos(s), top: top5() }); manda(c, estadoMundo(s)); todos(s, { t: 'entrou', g: cartao(c) }, c); },
   p(c, m) { if (!c.sala || ![m.x, m.z, m.fx, m.fz].every(Number.isFinite)) return; if (c.grupo?.luta && m.l) return c.grupo.luta.mover(c.p.id, m); if (m.l) return; c.x = Math.max(0, Math.min(48, m.x)); c.z = Math.max(0, Math.min(190, m.z)); c.fx = Math.max(-1, Math.min(1, m.fx)); c.fz = Math.max(-1, Math.min(1, m.fz)); c.q = m.q | 0; c.andou = 1; },
   a(c, m) { if (c.grupo?.luta && ['def', 'pod', 'esp', 'poc'].includes(m.a)) c.grupo.luta.acao(c.p.id, m.a); },
   g(c, m) { if (c.grupo?.luta && Number.isFinite(m.d)) c.grupo.luta.golpe(c.p.id, String(m.a), m.d, { el: m.el, queima: !!m.q, molha: !!m.m }); },
@@ -70,9 +78,13 @@ const FAZ = {
     if (m.o === 'entrar' && !g) { const n = s.grupos.get(String(m.id)); if (!n || n.estado !== 'espera') return erro(c, 'Esse grupo já subiu.'); if (n.m.length >= GRUPO) return erro(c, 'Esse grupo está cheio.'); n.m.push(c); c.grupo = n; n.andar = Math.min(n.andar, teto(n)); avisaGrupos(s); }
     if (m.o === 'sair') sairGrupo(c); if (m.o === 'andar' && g?.lider === c && g.estado === 'espera') { g.andar = Math.max(1, Math.min(m.andar | 0, teto(g))); avisaGrupos(s); } if (m.o === 'comecar' && g?.lider === c && g.estado === 'espera') comecar(g);
   },
-  voto(c) { const g = c.grupo; if (g?.estado === 'fim') { g.votos.add(c); contaVotos(g); } },
+  mundo(c) {
+    const s = c.sala; if (!s || c.grupo?.luta) return; const g = mundoDe(s); if (!g) return erro(c, 'O portal ainda está fechado.'); if (g.estado !== 'luta') return erro(c, 'O Titã já foi vencido. Ele volta na próxima meia hora.');
+    sairGrupo(c); g.luta.entrar({ id: c.p.id, nome: c.p.nome, n: T.numeros(c.p) }); c.grupo = g; g.m.push(c); manda(c, { t: 'luta', mundo: 1, andar: 0, foto: g.luta.foto(), eu: c.p.id }); avisaMundo(s);
+  },
+  voto(c) { const g = c.grupo; if (!g?.mundo && g?.estado === 'fim') { g.votos.add(c); contaVotos(g); } },
 };
-function entra(c, p, chave, sorte) { for (const o of conexoes) if (o !== c && o.p?.id === p.id) { manda(o, { t: 'fora', m: 'Seu personagem entrou em outro lugar.' }); sai(o); o.ws.close(); } c.p = p; p.av = { ...T.novaAv(), ...p.av }; memoria.set(p.id, p); manda(c, { t: 'oi', agora: Date.now(), id: p.id, chave, p: publico(p), salas: resumoSalas(), sorte }); }
+function entra(c, p, chave, sorte) { for (const o of conexoes) if (o !== c && o.p?.id === p.id) { manda(o, { t: 'fora', m: 'Seu personagem entrou em outro lugar.' }); sai(o); o.ws.close(); } c.p = p; p.av = { ...T.novaAv(), ...p.av }; memoria.set(p.id, p); manda(c, { t: 'oi', agora: relogio(), id: p.id, chave, p: publico(p), salas: resumoSalas(), sorte }); }
 function sai(c) { if (c.sala) { sairGrupo(c); c.sala.gente.delete(c.p.id); todos(c.sala, { t: 'saiu', id: c.p.id }); c.sala = null; } if (c.p) suja(c.p); c.p = null; conexoes.delete(c); }
 const criacoes = new Map(); setInterval(() => criacoes.clear(), 36e5).unref();
 
@@ -91,7 +103,7 @@ wss.on('connection', (ws, q) => {
 // ---------- relógio: 30 passos por segundo na luta, 15 retratos por segundo na rede
 let ant = Date.now(), n = 0; setInterval(() => {
   const agora = Date.now(), dt = Math.min(.1, (agora - ant) / 1000); ant = agora; n++;
-  for (const s of SALAS) { for (const g of [...s.grupos.values()]) try { if (g.estado === 'luta') { g.luta.passo(dt / 2); g.luta.passo(dt / 2); const ev = g.luta.ev.splice(0); g.resto.push(...ev); if (++g.tique % 2 === 0 || g.luta.fim) { const foto = g.luta.foto(), so = g.resto.filter(e => e.so), geral = JSON.stringify({ t: 'f', f: foto, ev: g.resto.filter(e => !e.so) }); g.resto = []; g.m.forEach(c => { manda(c, geral); const m = so.filter(e => e.so === c.p.id); if (m.length) manda(c, { t: 'f', f: foto, ev: m }); }); } if (g.luta.fim) acabou(g); } else if (g.estado === 'fim') { g.prazo -= dt; if (g.prazo <= 0) for (const c of [...g.m]) if (!g.votos.has(c)) { manda(c, { t: 'volta' }); sairGrupo(c); } } } catch (e) { console.error('falha na luta', e); for (const c of [...g.m]) { manda(c, { t: 'volta' }); sairGrupo(c); } }
+  for (const s of SALAS) { for (const g of s.mundo ? [...s.grupos.values(), s.mundo] : [...s.grupos.values()]) try { if (g.estado === 'luta') { g.luta.passo(dt / 2); g.luta.passo(dt / 2); const ev = g.luta.ev.splice(0); g.resto.push(...ev); if (++g.tique % (g.m.length > 8 ? 3 : 2) === 0 || g.luta.fim) { const foto = g.luta.foto(), so = g.resto.filter(e => e.so), geral = JSON.stringify({ t: 'f', f: foto, ev: g.resto.filter(e => !e.so) }); g.resto = []; g.m.forEach(c => { manda(c, geral); const m = so.filter(e => e.so === c.p.id); if (m.length) manda(c, { t: 'f', f: foto, ev: m }); }); } if (g.luta.fim) g.mundo ? acabouMundo(g) : acabou(g); } else if (g.estado === 'fim') { g.prazo -= dt; if (g.prazo <= 0) for (const c of [...g.m]) if (!g.votos.has(c)) { manda(c, { t: 'volta' }); sairGrupo(c); } } } catch (e) { console.error('falha na luta', e); if (g.mundo) g.estado = 'erro'; for (const c of [...g.m]) { manda(c, { t: 'volta' }); sairGrupo(c); } }
     if (n % 3 === 0) { const l = []; for (const c of s.gente.values()) if (c.andou && !c.grupo?.luta) { c.andou = 0; l.push([c.p.id, +c.x.toFixed(2), +c.z.toFixed(2), +c.fx.toFixed(2), +c.fz.toFixed(2), c.q]); } if (l.length) todos(s, { t: 'pos', l }); } }
 }, 33);
 setInterval(() => { for (const c of conexoes) c.n = 0; }, 1000); setInterval(() => { for (const c of conexoes) { if (!c.vivo) { c.ws.terminate(); continue; } c.vivo = 0; c.ws.ping(); } }, 20000); setInterval(gravar, 5000);

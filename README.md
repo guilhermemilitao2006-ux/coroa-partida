@@ -1,6 +1,6 @@
 # Coroa Partida
 
-RPG de ação 3D em pixel art. A aventura inteira roda solo ou online, com uma torre de chefes para grupos de até 4.
+RPG de ação 3D em pixel art. A aventura inteira roda solo ou online, com uma torre de chefes para grupos de até 4 e um chefe do mundo a cada meia hora, que a sala inteira enfrenta junta.
 
 ## Rodar no seu computador
 

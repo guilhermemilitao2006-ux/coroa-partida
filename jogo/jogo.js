@@ -271,7 +271,7 @@ function montarObjetos() {
   { const casaG = S.gato >= 3, g = sprite(gato()); cenario.add(g); const p = casaG ? [30, 80] : [34, 30]; if (S.gato === 2) g.visible = false; pose(g, ...p, 'd', 0); objeto({ tipo: 'gato', x: p[0], z: p[1], off: S.gato === 2, g, rot: 'Fazer carinho', usa: o => { if (S.gato >= 3) return falar('Mingau', ['Purrrr...']); S.gato = 2; o.off = 1; g.visible = false; part(p[0], .6, p[1], ['#ff8fb0', '#fff'], 14, { vy: 3, g: 1 }); som('cura'); falar('Mingau', ['Miau!', 'O gato pulou na sua mochila. Leve-o de volta para o Tico, na vila.'], salvar); }, anima: () => { g.corpo.position.y = Math.abs(Math.sin(tempo * 1.5)) * .05; } }); }
   if (S.chefe && !S.fim) criarFragmento();
   montarObjetosMina({ grupo, bau, pessoa, placa });
-  objetosDiario({ grupo, pessoa });
+  objetosDiario({ grupo, pessoa }); objetosMundo({ grupo });
   objeto({ tipo: 'torre', x: 18, z: 63.2, alc: 2.1, rot: 'Torre dos Ecos', usa: () => abrirTorre() });
 }
 const cenario = new THREE.Group(); cena.add(cenario); const sumir2 = g => { cenario.remove(g); };
@@ -396,7 +396,7 @@ function painel(tipo, html) { modo = 'painel'; P.bloq = 0; const p = $('#painel'
 function fechar() { $('#painel').hidden = true; modo = 'jogo'; engole = .2; salvar(); }
 function pausar() {
   if (modo !== 'jogo') return; const c = CLASSES[S.cls], pw = poderDe(S.cls, S.el);
-  painel('pausa', `<h2>Pausa</h2><div class="ficha"><canvas width="26" height="34" id="retrato"></canvas><div><b>${S.nome ? limpo(S.nome) + ', ' : ''}${c.nome.toLowerCase()} de ${deEl(S.el)}</b><br>Elemento ${raridade(S.el).nome.toLowerCase()}. ${bonusEl(S.el)}<br>Nível ${S.nivel}, ataque ${Math.round(ataque())}, crítico ${Math.round(critico() * 100)}%<br>${ITENS[usando('arma')].nome}</div></div><table>${[['Andar', 'WASD ou setas'], ['Atacar', 'Clique esquerdo ou espaço'], [c.defesa, 'Clique direito ou Shift'], [pw[0], 'Q'], [c.especial, 'R'], ['Falar, abrir', 'E'], ['Poções', '1, 2 e 3'], ['Atributos', 'C'], ['Mochila', 'I'], ['Mapa', 'M'], ...(rede ? [['Frases', 'F']] : [])].map(l => `<tr><td>${l[0]}</td><td>${l[1]}</td></tr>`).join('')}</table><button class="b1" data-a="fechar">Continuar</button>${torre ? '<button class="b2" data-r="sair">Desistir e sair da torre</button>' : ''}<button class="b2" data-a="stats">Atributos${S.pts ? ` (${S.pts} para usar)` : ''}</button><button class="b2" data-a="mochila">Mochila</button><button class="b2" data-a="sair">${rede ? 'Sair do servidor' : 'Salvar e ir ao menu'}</button>`); $('#retrato').getContext('2d').drawImage(heroi.f.tela, 0, 0);
+  painel('pausa', `<h2>Pausa</h2><div class="ficha"><canvas width="26" height="34" id="retrato"></canvas><div><b>${S.nome ? limpo(S.nome) + ', ' : ''}${c.nome.toLowerCase()} de ${deEl(S.el)}</b><br>Elemento ${raridade(S.el).nome.toLowerCase()}. ${bonusEl(S.el)}<br>Nível ${S.nivel}, ataque ${Math.round(ataque())}, crítico ${Math.round(critico() * 100)}%<br>${ITENS[usando('arma')].nome}</div></div><table>${[['Andar', 'WASD ou setas'], ['Atacar', 'Clique esquerdo ou espaço'], [c.defesa, 'Clique direito ou Shift'], [pw[0], 'Q'], [c.especial, 'R'], ['Falar, abrir', 'E'], ['Poções', '1, 2 e 3'], ['Atributos', 'C'], ['Mochila', 'I'], ['Mapa', 'M'], ...(rede ? [['Frases', 'F']] : [])].map(l => `<tr><td>${l[0]}</td><td>${l[1]}</td></tr>`).join('')}</table><button class="b1" data-a="fechar">Continuar</button>${torre ? `<button class="b2" data-r="sair">Desistir e sair da ${torre.mundo ? 'luta' : 'torre'}</button>` : ''}<button class="b2" data-a="stats">Atributos${S.pts ? ` (${S.pts} para usar)` : ''}</button><button class="b2" data-a="mochila">Mochila</button><button class="b2" data-a="sair">${rede ? 'Sair do servidor' : 'Salvar e ir ao menu'}</button>`); $('#retrato').getContext('2d').drawImage(heroi.f.tela, 0, 0);
 }
 function final() { S.fim = 1; salvar(); som('nivel'); const m = Math.floor(S.tempo / 60); painel('final', `${img('coroa', 'gg')}<h2>Primeiro fragmento recuperado</h2><p>A Floresta Sussurrante voltou a ter cor. Mas o fragmento carrega dois brasões, o da Espada e o da Torre. Alguém mentiu sobre esta guerra.</p><p class="num">Nível ${S.nivel}, ${m < 1 ? 'menos de 1 minuto' : m === 1 ? '1 minuto' : m + ' minutos'} de jogo, ${S.feitos.filter(f => /^b\d/.test(f)).length} de 6 baús, ${S.mortes} ${S.mortes === 1 ? 'queda' : 'quedas'}</p><p>Fale com a Anciã Mirta na vila: o caminho para as Minas Congeladas se abriu.</p><button class="b1" data-a="fechar">Continuar explorando</button>`); }
 $('#painel').addEventListener('click', e => {
@@ -411,7 +411,7 @@ const tecla = {}, MAPA = { ShiftLeft: 'def', ShiftRight: 'def', KeyQ: 'pod', Key
 addEventListener('keydown', e => {
   if (modo === 'titulo' || modo === 'criar') return; if (/^(Arrow|Space)/.test(e.code) && modo !== 'painel') e.preventDefault(); if (e.repeat) return; ligarSom(); tecla[e.code] = 1;
   if (modo === 'fala') { if (/Space|Enter|Key[EJZ]/.test(e.code)) { e.preventDefault(); avancarFala(); } return; }
-  if (e.code === 'Escape' || e.code === 'KeyP') { if (modo === 'jogo') pausar(); else if (modo === 'painel' && /pausa|loja|stats|mapa|^torre$|frases|mural|nina/.test($('#painel').dataset.t)) fechar(); return; }
+  if (e.code === 'Escape' || e.code === 'KeyP') { if (modo === 'jogo') pausar(); else if (modo === 'painel' && /pausa|loja|stats|mapa|^torre$|frases|mural|nina|portal/.test($('#painel').dataset.t)) fechar(); return; }
   if (e.code === 'KeyF' && rede) { if (modo === 'jogo') rede.frases(); else if (modo === 'painel' && $('#painel').dataset.t === 'frases') fechar(); return; }
   if (e.code === 'KeyM') { if (modo === 'jogo') abrirMapa(); else if (modo === 'painel' && $('#painel').dataset.t === 'mapa') fechar(); return; }
   if (e.code === 'KeyI') { if (modo === 'jogo') abrirLoja(true); else if (modo === 'painel' && $('#painel').dataset.t === 'loja' && soMoch) fechar(); return; }
@@ -482,7 +482,7 @@ let hudA = ''; function hud() {
 const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let zoom = 32, ant = performance.now(), tAgua = 0;
 function passo(dt) { // um passo da simulação (também usado nos testes)
-  tempo += dt; if (congelar > 0) { congelar -= dt; if (!rede) return; } if (rede) rede.passo(dt); passoDiario(dt);
+  tempo += dt; if (congelar > 0) { congelar -= dt; if (!rede) return; } if (rede) rede.passo(dt); passoDiario(dt); passoMundo(dt);
   if (modo === 'jogo' || modo === 'cena') { const prontas = agenda.filter(a => (a.s -= dt) <= 0); for (const a of prontas) { const i = agenda.indexOf(a); if (i >= 0) { agenda.splice(i, 1); a.f(); } } }
   if (modo === 'jogo') { atualizarJogador(dt); if (modo === 'jogo') { atualizarInimigos(dt); atualizarTiros(dt); atualizarPontas(dt); atualizarFocos(dt); } atualizarItens(dt); }
   if (modo === 'fala' && fala) { const l = fala.linhas[fala.i], a = Math.floor(fala.c); fala.c = Math.min(l.length, fala.c + dt * 48); if (Math.floor(fala.c) !== a) { $('#fala p').textContent = l.slice(0, fala.c | 0); if ((fala.c | 0) % 3 === 0) som('fala'); } }

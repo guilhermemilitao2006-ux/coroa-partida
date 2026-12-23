@@ -143,8 +143,9 @@ const TORRE = (() => {
       this.andar = andar; this.c = chefeDe(andar); this.sorte = o.sorte || Math.random; this.confia = !!o.confia; this.t = 0; this.ev = []; this.ag = []; this.zonas = []; this.tiros = []; this.pocas = []; this.ondas = []; this.A = []; this.fim = ''; this.prox = 1; this.J = new Map();
       const F = forcaChefe(andar), k = jogs.length; this.dano = F.dano; const hp = Math.round(F.hp * (1 + .75 * (k - 1)));
       this.b = { id: 'b', x: 0, z: -3.5, fx: 0, fz: 1, hp, max: hp, r: this.c.r, fase: 0, t: 2.2, i: 0, q: 0, y: 0, tonto: 0, molha: 0, queima: 0, cdTonto: 0 };
-      jogs.forEach((j, i) => this.J.set(j.id, { id: j.id, n: j.n, x: (i - (k - 1) / 2) * 1.6, z: 6, fx: 0, fz: -1, hp: j.n.hp, max: j.n.hp, q: 0, inv: 1.5, bloq: 0, bolha: 0, tBolha: 0, lento: 0, chuva: 0, caido: 0, rev: 0, frascos: 3, en: j.n.energia, cdPod: 0, cdDef: 0, cdEsp: 0, dura: 0, tSalto: 0, verba: {}, folga: 6 }));
+      jogs.forEach((j, i) => this.poe(j, (i - (k - 1) / 2) * 1.6, 6));
     }
+    poe(j, x, z) { this.J.set(j.id, { id: j.id, n: j.n, x, z, fx: 0, fz: -1, hp: j.n.hp, max: j.n.hp, q: 0, inv: 1.5, bloq: 0, bolha: 0, tBolha: 0, lento: 0, chuva: 0, caido: 0, rev: 0, frascos: 3, en: j.n.energia, cdPod: 0, cdDef: 0, cdEsp: 0, dura: 0, tSalto: 0, verba: {}, folga: 6 }); }
     vivos() { return [...this.J.values()].filter(j => !j.caido); }
     em(s, f) { this.ag.push({ s, f }); }
     manda(e, o) { this.ev.push({ e, ...o }); }
@@ -236,8 +237,46 @@ const TORRE = (() => {
     // retrato da luta para desenhar: números curtos, porque isto viaja pela rede várias vezes por segundo
     foto() { const r = v => Math.round(v * 100) / 100, b = this.b; return { b: [r(b.x), r(b.z), r(b.fx), r(b.fz), b.hp, b.max, b.fase, b.q, r(b.y), b.tonto > 0 ? 1 : 0, b.anda || 0, b.molha > 0 ? 1 : 0], a: this.A.map(e => [e.id, e.tipo, r(e.x), r(e.z), e.hp, e.max]), j: [...this.J.values()].map(j => [j.id, r(j.x), r(j.z), r(j.fx), r(j.fz), Math.ceil(j.hp), j.max, j.q, j.caido, r(j.rev), Math.round(j.bolha), j.frascos]) }; }
   }
+  // ---------- chefe do mundo: um por servidor, a cada meia hora. Todos lutam juntos e podem entrar no meio
+  const MUNDO = { nome: 'Titã do Eclipse', cor: '#ffb43a', cor2: '#fff0b0', f: ['raio', 'agua', 'fogo'], g: ['chuva', 'onda', 'cometa', 'cruz', 'lacaios', 'abrigo', 'espiral', 'cometa', 'pulo'], lac: 'sombra', vel: 1.3, r: 1.7, tipo: 'mundo', volta: 0, fala: 'O sol é meu. Venham todos.' };
+  const CICLO = 18e5, JUNTA = 60, DURA = 480; // a cada 30 minutos; 1 minuto para juntar gente; o portal fecha depois de 8
+  const cicloMundo = t => { const n = Math.floor(t / CICLO), s = (t - n * CICLO) / 1000; return { n, aberto: s < DURA, acorda: Math.max(0, JUNTA - s), resta: Math.max(0, DURA - s), prox: CICLO / 1000 - s }; };
+  // cada um soma ao chefe uma vida do tamanho da própria força, só quando acerta o primeiro golpe. Assim novatos e veteranos lutam juntos
+  const pesoMundo = n => n.atk * (3 * n.rit * (1 + .8 * n.crit) + 1.2 * n.poder) * 100;
+  class LutaMundo extends Luta {
+    constructor(o = {}) { super(1, [], o); this.c = MUNDO; this.dano = 1; Object.assign(this.b, { hp: 1, max: 1, r: MUNDO.r, z: -2, t: 1.5 }); this.esp = o.esp || 0; this.resta = o.resta || DURA; this.pl = new Map(); this.tp = 0; this.tx = 5; }
+    entrar(j) {
+      const a = this.sorte() * 2 - 1, p = this.pl.get(j.id) || { d: 0, peso: 0, on: 0, nome: j.nome || '' }; this.pl.set(j.id, p); this.poe(j, a * 4, 6.5); const q = this.J.get(j.id); q.inv = 2.5; q.ref = (CLS[j.n.cls].hp + (j.n.nivel - 1) * 6) * (.13 + .01 * j.n.nivel);
+      if (p.saiu) { q.frascos = p.saiu.f; q.hp = Math.max(1, Math.min(q.max, p.saiu.hp)); if (p.saiu.c) { q.hp = 0; q.caido = 1; } }
+    }
+    sair(id) { const j = this.J.get(id), p = this.pl.get(id); if (!j) return; p.saiu = { f: j.frascos, hp: j.hp, c: j.caido }; if (p.on && !this.fim) { p.on = 0; const k = this.b.hp / this.b.max; this.b.max = Math.max(1, this.b.max - p.peso); this.b.hp = this.b.max * k; } this.J.delete(id); this.manda('saiu', { j: id }); }
+    acaba(r) { if (r !== 'perdeu') super.acaba(r); } // todos caídos não encerra: cada um levanta sozinho depois de um tempo
+    golpe(id, alvo, d, o) { if (this.esp <= 0) super.golpe(id, alvo, d, o); }
+    tira(e, d, id, k, el) {
+      const p = this.pl.get(id), b = this.b; if (p) { if (!p.on && this.J.has(id)) { p.on = 1; p.peso = pesoMundo(this.J.get(id).n); const q = b.hp / b.max, m = b.max > 1 ? b.max : 0; b.max = m + p.peso; b.hp = b.max * q; } p.d += Math.min(d, e.hp); } super.tira(e, d, id, k, el);
+    }
+    ferirJ(j, d, de, o) { super.ferirJ(j, d * j.ref, de, o); }
+    golpear() {
+      const b = this.b, g = this.c.g[b.i % this.c.g.length]; if (g !== 'cometa') return super.golpear(); b.i++; b.q = 4; this.vira(this.alvo()); this.manda('golpe', { g }); const n = 2 + b.fase; for (let i = 0; i < n; i++) this.em(.2 + i * .95, () => { const v = this.vivos(); while (v.length > 10) v.splice(Math.floor(this.sorte() * v.length), 1); for (const q of v) this.zona(q.x, q.z, 1.7, .85, 1.1); }); return n * .95 + 1.2;
+    }
+    placar() { return [...this.pl].filter(p => p[1].d > 0).sort((a, b) => b[1].d - a[1].d).map(([id, p]) => [id, Math.round(p.d), p.nome]); }
+    ajudou(id) { const p = this.pl.get(id); return !!p && p.d >= p.peso * .1 && p.d > 0; }
+    passo(dt) {
+      if (this.fim) return; this.resta -= dt; if (this.resta <= 0) return this.acaba('fugiu'); if (this.esp > 0) { this.esp -= dt; this.t += dt; for (const j of this.J.values()) { j.inv = 1; j.folga = Math.min(7, j.folga + (j.n.vel * 1.35 + 1) * dt); } if (this.esp <= 0) this.manda('acordou'); return; } if (!this.J.size) return;
+      for (const j of this.J.values()) if (j.caido) { j.auto = (j.auto || 0) + dt; if (j.auto >= 10) { j.caido = j.rev = 0; j.hp = Math.round(j.max * .6); j.inv = 2; j.folga = 7; this.manda('levantou', { j: j.id }); } } else j.auto = 0;
+      super.passo(dt); if (this.fim) return; if ((this.tp -= dt) <= 0) { this.tp = 1.5; this.manda('placar', { l: this.placar() }); }
+      // com mais gente, o chefe atinge mais lugares ao mesmo tempo
+      if ((this.tx -= dt) <= 0) { this.tx = 3; const n = Math.floor(this.vivos().length / 3); for (let i = 0; i < n; i++) { const q = this.alvo(); this.zona(q.x, q.z, 1.5, 1, 1); } }
+    }
+    foto() { const f = super.foto(); f.b[4] = Math.ceil(this.b.hp); f.b[5] = Math.ceil(this.b.max); f.r = Math.round(this.resta); f.e = Math.max(0, Math.ceil(this.esp)); return f; }
+  }
+  // o item acompanha o recorde de cada um na torre e nunca é comum. Entre os 3 que mais ajudaram, com 4 ou mais na luta, é pelo menos épico
+  function premioMundo(p, venceu, pos, de, sorte = Math.random) {
+    const k = venceu ? 1 : .3, topo = venceu && de > 3 && pos <= 3, R = { xp: Math.round((20 + xpProx(p.nivel) * .3) * k), moedas: Math.round((50 + 8 * p.nivel) * k * (topo ? 1.5 : 1)) }; if (!venceu) return R;
+    const a = Math.max(1, p.max), it = sortearItem(a, p.cls, sorte, topo ? 2 : 1); it.n = it.n.slice(0, -DE[(a - 1) % 10].length) + 'do Eclipse'; it.m = 1; R.item = it; return R;
+  }
   // o que cada jogador ganha ao vencer. inedito: primeira vez neste andar
   function recompensa(andar, cls, inedito, sorte = Math.random) { const p = premio(andar); return { xp: Math.round(p.xp * (inedito ? 1.5 : 1)), moedas: Math.round(p.moedas * (inedito ? 1.5 : 1)), item: sortearItem(andar, cls, sorte, andar % 10 === 0 ? 2 : inedito ? 1 : 0) }; }
-  return { RAIO, CLS, CURA, ELS, ELEMS, RAROS, CURA_EL, chancesEl, sortearEl, diaDe, fimDoDia, missoesDia, cacasDia, premioMissao, premioCaca, ANEL_CACA, PEIXES, PX, PTS_FEITO, sortearPeixe, POR, MAXST, MEIO, valePts, custoRefaz, NIVEL_MAX, xpProx, CHEFES, chefeDe, RAR, sortearItem, bonusItem, custoMelhoria, valorVenda, MAX_U, MAX_ITENS, numeros, LOJA, FORJA, FEITO, novaAv, extrasAv, juntarAv, serveLoja, Luta, recompensa, forcaChefe };
+  return { RAIO, CLS, CURA, ELS, ELEMS, RAROS, CURA_EL, chancesEl, sortearEl, diaDe, fimDoDia, missoesDia, cacasDia, premioMissao, premioCaca, ANEL_CACA, PEIXES, PX, PTS_FEITO, sortearPeixe, POR, MAXST, MEIO, valePts, custoRefaz, NIVEL_MAX, xpProx, CHEFES, chefeDe, RAR, sortearItem, bonusItem, custoMelhoria, valorVenda, MAX_U, MAX_ITENS, numeros, LOJA, FORJA, FEITO, novaAv, extrasAv, juntarAv, serveLoja, MUNDO, CICLO, cicloMundo, pesoMundo, LutaMundo, premioMundo, Luta, recompensa, forcaChefe };
 })();
 if (typeof module !== 'undefined') module.exports = TORRE;
