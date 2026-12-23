@@ -55,7 +55,12 @@ const TORRE = (() => {
   }
   // cada melhoria aumenta os números do item em 8%. Defesa nunca passa de 75% e alcance/atravessar não mudam
   const bonusItem = it => { const o = {}; for (const k in it.b) o[k] = k === 'fura' || k === 'alc' ? it.b[k] : c2(it.b[k] * (1 + .08 * it.u)); if (o.def) o.def = Math.min(.75, o.def); return o; };
-  const custoMelhoria = it => Math.round((14 + 6 * it.a) * (1 + it.u * .6) * RAR[it.r].q), valorVenda = it => Math.round((5 + 3 * it.a) * RAR[it.r].q * (1 + it.u * .4)), MAX_U = 10, MAX_ITENS = 40;
+  const custoMelhoria = it => Math.round((14 + 6 * it.a) * (1 + it.u * .6) * RAR[it.r].q), valorVenda = it => Math.round((5 + 3 * it.a) * RAR[it.r].q * (1 + it.u * .4)), MAX_U = 10, MAX_ITENS = 40, FOLGA_ITENS = 20;
+  // o item ganho entra sempre. Passou de 40, o jogo pede para a pessoa escolher o que vender (R.passou); só depois das 20 vagas extras o mais fraco vira moedas (R.saiu)
+  function guardarItem(p, l, R) {
+    l.push(R.item); if (l.length > MAX_ITENS + FOLGA_ITENS) { const u = Object.values(p.eq), q = l.filter(i => i !== R.item && !u.includes(i.i) && !u.includes('t-' + i.i)).sort((a, b) => valorVenda(a) - valorVenda(b))[0]; l.splice(l.indexOf(q), 1); p.moedas += valorVenda(q); R.saiu = [q.n, valorVenda(q)]; }
+    if (l.length > MAX_ITENS) R.passou = l.length;
+  }
 
   // ---------- história no online: o que o servidor guarda, o que cada feito dá e os preços da lojinha
   // LOJA repete preços e bônus de ITENS (jogo.js e classes.js); teste-online.js confere se são iguais
@@ -183,7 +188,7 @@ const TORRE = (() => {
       if (o.molha) { e.molha = 5; e.queima = 0; } if (o.queima && QUEIMA.includes(el)) { e.queima = 3.2; e.qd = n.atk * .28; e.qj = id; e.qel = el; }
       if (e !== this.b) { const q = dist(j, e) || 1; e.x += (e.x - j.x) / q * .35; e.z += (e.z - j.z) / q * .35; } this.tira(e, Math.max(1, Math.round(d * (.9 + this.sorte() * .2))), id, k, el);
     }
-    tira(e, d, id, k, el) { e.hp -= d; this.manda('dano', { a: e.id, d, k, el, j: id }); if (e.hp > 0) return; if (e !== this.b) { this.A.splice(this.A.indexOf(e), 1); this.manda('morreu', { a: e.id, x: e.x, z: e.z }); return; } e.hp = 0; this.acaba('venceu'); }
+    tira(e, d, id, k, el, ve = d) { e.hp -= d; this.manda('dano', { a: e.id, d: ve, k, el, j: id }); if (e.hp > 0) return; if (e !== this.b) { this.A.splice(this.A.indexOf(e), 1); this.manda('morreu', { a: e.id, x: e.x, z: e.z }); return; } e.hp = 0; this.acaba('venceu'); }
     // desvio na hora certa: o golpe chegou logo depois da defesa
     desviou(j) { if (this.t - (j.tEsq ?? -9) > .45 || this.t - (j.tPerf ?? -9) < .6) return; j.tPerf = this.t; this.manda('desviou', { j: j.id }); this.parte(j, 1.7); }
     parte(j, s) { if (sabe(j, 'tempo') && this.b.cdTonto <= 0) { this.b.tonto = Math.max(this.b.tonto, s); this.b.cdTonto = 7; } }
@@ -279,8 +284,9 @@ const TORRE = (() => {
   const MUNDO = { nome: 'Titã do Eclipse', cor: '#ffb43a', cor2: '#fff0b0', f: ['raio', 'agua', 'fogo'], g: ['chuva', 'onda', 'cometa', 'cruz', 'lacaios', 'abrigo', 'espiral', 'cometa', 'pulo'], lac: 'sombra', vel: 1.3, r: 1.7, tipo: 'mundo', volta: 0, fala: 'O sol é meu. Venham todos.' };
   const CICLO = 18e5, JUNTA = 60, DURA = 480; // a cada 30 minutos; 1 minuto para juntar gente; o portal fecha depois de 8
   const cicloMundo = t => { const n = Math.floor(t / CICLO), s = (t - n * CICLO) / 1000; return { n, aberto: s < DURA, acorda: Math.max(0, JUNTA - s), resta: Math.max(0, DURA - s), prox: CICLO / 1000 - s }; };
-  // cada um soma ao chefe uma vida do tamanho da própria força, só quando acerta o primeiro golpe. Assim novatos e veteranos lutam juntos
+  // cada um soma vida ao chefe quando acerta o primeiro golpe. A força conta, mas pouco: quem é 16 vezes mais forte vale por 2, para o golpe do novato também fazer diferença
   const pesoMundo = n => n.atk * (3 * n.rit * (1 + .8 * n.crit) + 1.2 * n.poder) * 100;
+  const PESO_MEIO = 2e4, valeMundo = peso => PESO_MEIO * (peso / PESO_MEIO) ** .25;
   class LutaMundo extends Luta {
     constructor(o = {}) { super(1, [], o); this.c = MUNDO; this.dano = 1; Object.assign(this.b, { hp: 1, max: 1, r: MUNDO.r, z: -2, t: 1.5 }); this.esp = o.esp || 0; this.resta = o.resta || DURA; this.pl = new Map(); this.tp = 0; this.tx = 5; }
     entrar(j) {
@@ -291,7 +297,7 @@ const TORRE = (() => {
     acaba(r) { if (r !== 'perdeu') super.acaba(r); } // todos caídos não encerra: cada um levanta sozinho depois de um tempo
     golpe(id, alvo, d, o) { if (this.esp <= 0) super.golpe(id, alvo, d, o); }
     tira(e, d, id, k, el) {
-      const p = this.pl.get(id), b = this.b; if (p) { if (!p.on && this.J.has(id)) { p.on = 1; p.peso = pesoMundo(this.J.get(id).n); const q = b.hp / b.max, m = b.max > 1 ? b.max : 0; b.max = m + p.peso; b.hp = b.max * q; } p.d += Math.min(d, e.hp); } super.tira(e, d, id, k, el);
+      const p = this.pl.get(id), b = this.b; if (p) { if (!p.on && this.J.has(id)) { p.on = 1; const F = pesoMundo(this.J.get(id).n); p.peso = valeMundo(F); p.k = p.peso / F; const q = b.hp / b.max, m = b.max > 1 ? b.max : 0; b.max = m + p.peso; b.hp = b.max * q; } p.d += Math.min(d * (p.k || 1), e.hp); } super.tira(e, d * (p?.k || 1), id, k, el, d); // na tela aparece o dano de verdade
     }
     ferirJ(j, d, de, o) { super.ferirJ(j, d * j.ref, de, o); }
     golpear() {
@@ -306,7 +312,7 @@ const TORRE = (() => {
       // com mais gente, o chefe atinge mais lugares ao mesmo tempo
       if ((this.tx -= dt) <= 0) { this.tx = 3; const n = Math.floor(this.vivos().length / 3); for (let i = 0; i < n; i++) { const q = this.alvo(); this.zona(q.x, q.z, 1.5, 1, 1); } }
     }
-    foto() { const f = super.foto(); f.b[4] = Math.ceil(this.b.hp); f.b[5] = Math.ceil(this.b.max); f.r = Math.round(this.resta); f.e = Math.max(0, Math.ceil(this.esp)); return f; }
+    foto() { const f = super.foto(); f.b[4] = Math.ceil(this.b.hp); f.b[5] = Math.ceil(this.b.max); for (const a of f.a) a[4] = Math.ceil(a[4]); f.r = Math.round(this.resta); f.e = Math.max(0, Math.ceil(this.esp)); return f; }
   }
   // o item acompanha o recorde de cada um na torre e nunca é comum. Entre os 3 que mais ajudaram, com 4 ou mais na luta, é pelo menos épico
   function premioMundo(p, venceu, pos, de, sorte = Math.random) {
@@ -315,6 +321,6 @@ const TORRE = (() => {
   }
   // o que cada jogador ganha ao vencer. inedito: primeira vez neste andar
   function recompensa(andar, cls, inedito, sorte = Math.random) { const p = premio(andar); return { xp: Math.round(p.xp * (inedito ? 1.5 : 1)), moedas: Math.round(p.moedas * (inedito ? 1.5 : 1)), item: sortearItem(andar, cls, sorte, andar % 10 === 0 ? 2 : inedito ? 1 : 0) }; }
-  return { RAIO, CLS, CURA, ELS, ELEMS, RAROS, CURA_EL, chancesEl, sortearEl, diaDe, fimDoDia, missoesDia, cacasDia, premioMissao, premioCaca, ANEL_CACA, PEIXES, PX, PTS_FEITO, sortearPeixe, POR, MAXST, MEIO, valePts, custoRefaz, NIVEL_MAX, xpProx, CHEFES, chefeDe, RAR, sortearItem, bonusItem, custoMelhoria, valorVenda, MAX_U, MAX_ITENS, numeros, LOJA, FORJA, FEITO, novaAv, extrasAv, juntarAv, serveLoja, MUNDO, CICLO, cicloMundo, pesoMundo, LutaMundo, premioMundo, REGRAS, semanaDe, fimDaSemana, desafioDe, LutaSemana, premioSemana, Luta, recompensa, forcaChefe };
+  return { RAIO, CLS, CURA, ELS, ELEMS, RAROS, CURA_EL, chancesEl, sortearEl, diaDe, fimDoDia, missoesDia, cacasDia, premioMissao, premioCaca, ANEL_CACA, PEIXES, PX, PTS_FEITO, sortearPeixe, POR, MAXST, MEIO, valePts, custoRefaz, NIVEL_MAX, xpProx, CHEFES, chefeDe, RAR, sortearItem, bonusItem, custoMelhoria, valorVenda, MAX_U, MAX_ITENS, FOLGA_ITENS, guardarItem, numeros, LOJA, FORJA, FEITO, novaAv, extrasAv, juntarAv, serveLoja, MUNDO, CICLO, cicloMundo, pesoMundo, LutaMundo, premioMundo, REGRAS, semanaDe, fimDaSemana, desafioDe, LutaSemana, premioSemana, Luta, recompensa, forcaChefe };
 })();
 if (typeof module !== 'undefined') module.exports = TORRE;

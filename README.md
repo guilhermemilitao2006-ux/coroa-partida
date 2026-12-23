@@ -48,4 +48,4 @@ Use uma única máquina: as salas ficam na memória dela. Faça cópia da pasta 
 - `jogo/duelo.js`: regras da arena (servidor e treino solo usam o mesmo arquivo); `jogo/arena.js`: portão, telas e convite
 - `jogo/torre.js`: desenho da torre
 - `jogo/online.js`: telas e conexão do modo online
-- `teste*.js`, `sim-torre.js`: testes
+- `teste*.js`, `sim-torre.js`: testes (`teste-mochila.js`: mochila cheia e peso de cada um no Titã)

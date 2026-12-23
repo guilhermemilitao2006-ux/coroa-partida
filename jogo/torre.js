@@ -12,6 +12,15 @@ function melhorarItem(i) { if (rede) return rede.envia({ t: 'melhora', i }); con
 function venderItem(i) { if (rede) return rede.envia({ t: 'vende', i }); const it = S.tItens.find(x => x.i === i); if (!it || S.eq[it.t] === 't-' + i) return; S.moedas += TORRE.valorVenda(it); S.tItens.splice(S.tItens.indexOf(it), 1); som('moeda'); mudouItem(''); }
 function mudouItem(id) { registrarItens(); hudA = ''; criarHeroi(); desenharHeroi(); salvar(); if (!$('#painel').hidden && /loja|mochila/.test($('#painel').dataset.t)) refazLoja(id); }
 
+// mochila acima do limite: a pessoa escolhe ali mesmo o que vender. vagaFora: o que já foi vendido, enquanto o servidor não responde
+let vagaR = null, vagaFora = new Set();
+function htmlVaga(R) { if (!R.passou) return ''; vagaR = R; vagaFora = new Set(); return `<div id="vaga" aria-live="polite">${corpoVaga()}</div>`; }
+function corpoVaga() {
+  const M = TORRE.MAX_ITENS, l = S.tItens.filter(i => !vagaFora.has(i.i)), livre = l.filter(i => S.eq[i.t] !== 't-' + i.i).sort((a, b) => TORRE.valorVenda(a) - TORRE.valorVenda(b)), novo = livre.find(i => i.i === vagaR.item.i), v = [...livre.filter(i => i !== novo).slice(0, 3), ...novo ? [novo] : []];
+  if (l.length <= M) return `<p class="num">Pronto, sobrou espaço: ${l.length} de ${M} itens.</p>`;
+  return `<h3>Mochila cheia: ${l.length} de ${M}</h3>${vagaR.saiu ? `<p>Não cabia mais nada, então ${limpo(vagaR.saiu[0])} virou ${vagaR.saiu[1]} moedas.</p>` : ''}<p>O item novo está guardado. Escolha o que vender para abrir espaço:</p><div class="itens">${v.map(i => `<div>${img(icoItem(i.t, i.c, aItem(i)), 'g')}<span><b>${limpo(i.n)}${i.u ? ` +${i.u}` : ''}</b><small>${i === novo ? 'O item novo. ' : ''}${textoItem(i)}</small></span><button data-r="vaga" data-v="${i.i}" class="eq" aria-label="Vender ${limpo(i.n)}">Vender ${img('moeda')} ${TORRE.valorVenda(i)}</button></div>`).join('')}</div>`;
+}
+
 // ---------- a torre na vila e a sala do chefe
 let salaCor;
 function montarTorre() {
@@ -74,7 +83,7 @@ const NO_EVENTO = {
   saiu(o) { const q = amigos.get(o.j); if (q) aviso(`${q.nome} saiu ${torre.duelo ? 'do duelo' : torre.mundo ? 'da luta' : 'da torre'}`); },
   fim(o) { torre.fim = o.r; torre.tFim = 2; tiros.splice(0).forEach(s => sumir(s.m)); torre.tiros.forEach(s => sumir(s.m)); torre.tiros.clear(); torre.chao.splice(0).forEach(c => sumir(c.m)); torre.alvos.length = 0; if (torre.mundo && torre.luta) torre.premio = premiarMundo(); if (o.r === 'fugiu') { part(torre.chefe.x, 2, torre.chefe.z, ['#ffb43a', '#b48cff', '#fff'], 90, { vel: 6, vy: 8 }); torre.v.g.visible = false; $('#chefe').hidden = true; som('some'); } if (o.r === 'venceu') { if (!torre.mundo && !torre.semana) conta('torre'); tremor = 1; som('nivel'); const b = torre.chefe; for (let i = 0; i < 5; i++) part(b.x + rnd(1.4, -1.4), rnd(3, .5), b.z + rnd(1, -1), [torre.c.cor, torre.c.cor2, '#fff', '#ffe27a'], 40, { vel: 8 }); torre.v.g.visible = false; $('#chefe').hidden = true; if (torre.luta && torre.semana) torre.premio = premiarSemana(); else if (torre.luta && !torre.mundo) torre.premio = premiar(torre.andar); } },
 };
-function premiar(andar) { const novo = andar > S.torre.max, R = TORRE.recompensa(andar, S.cls, novo); if (novo) S.torre.max = andar; S.moedas += R.moedas; ganharXp(R.xp); if (S.tItens.length < TORRE.MAX_ITENS) S.tItens.push(R.item); else { S.moedas += TORRE.valorVenda(R.item); R.cheia = 1; } registrarItens(); salvar(); return R; }
+function premiar(andar) { const novo = andar > S.torre.max, R = TORRE.recompensa(andar, S.cls, novo); if (novo) S.torre.max = andar; S.moedas += R.moedas; ganharXp(R.xp); TORRE.guardarItem(S, S.tItens, R); registrarItens(); salvar(); return R; }
 function tratarFoto(f) {
   torre.foto = f; if (torre.duelo) return fotoDuelo(f); const c = torre.chefe, b = f.b; c.hp = b[4]; c.max = b[5]; torre.ax = TC.x + b[0]; torre.az = TC.z + b[1]; if (torre.luta) { c.x = torre.ax; c.z = torre.az; }
   const vistos = new Set(); for (const [i, tipo, x, z, hp, max] of f.a) { vistos.add(i); let l = torre.lac.get(i); if (!l) { const [fn, esc] = LAC_F[tipo]; l = { torre: 1, id: i, r: .45, x: TC.x + x, z: TC.z + z, g: sprite(fn(), esc), voa: tipo === 'morcego' ? .7 : 0, flash: 0 }; torre.lac.set(i, l); part(l.x, .8, l.z, [torre.c.cor, '#fff'], 12); if (!torre.fim) torre.alvos.push(l); } l.ax = TC.x + x; l.az = TC.z + z; l.hp = hp; l.max = max; }
@@ -102,8 +111,8 @@ function fxTorre(barra) { if (!torre) return; if (torre.duelo) return fxArena();
 const cartaItem = it => `<div class="premio" style="--r:${TORRE.RAR[it.r].cor}">${img(icoItem(it.t, it.c, aItem(it)), 'g')}<span><b>${it.n}</b><em>${TORRE.RAR[it.r].nome}</em><small>${textoItem(it)}</small></span></div>`;
 function painelFim() {
   if (torre.semana) return painelSemana(); if (torre.mundo) return painelMundo();
-  const T = torre, R = T.premio, v = T.fim === 'venceu', eq = R && !R.cheia && (S.eq[R.item.t] || '') !== 't-' + R.item.i; if (v && !R) { T.tFim = .3; return; }
-  painel('torrefim', `${v ? `${img('coroa', 'g')}<h2>Andar ${T.andar} vencido</h2>${cartaItem(R.item)}<p class="num">+${R.xp} de experiência, +${R.moedas} moedas</p>${R.cheia ? '<p>Sua mochila estava cheia, então o item virou moedas.</p>' : eq ? `<button class="b2" id="eqp" data-r="equipa" data-v="${R.item.i}">Usar agora</button>` : '<p>Você já está usando.</p>'}` : `<h2>A torre venceu desta vez</h2><p>${T.c.nome} continua no andar ${T.andar}. ${dicaDerrota(T)}</p>`}<p id="votos" role="status"></p><div class="dois"><button class="b2" data-r="sair">Voltar à vila</button><button class="b1" id="segue" data-r="segue">${v ? `Subir ao ${T.andar + 1}` : 'Tentar de novo'}</button></div>`); if (rede) rede.mostraVotos();
+  const T = torre, R = T.premio, v = T.fim === 'venceu', eq = R && (S.eq[R.item.t] || '') !== 't-' + R.item.i; if (v && !R) { T.tFim = .3; return; }
+  painel('torrefim', `${v ? `${img('coroa', 'g')}<h2>Andar ${T.andar} vencido</h2>${cartaItem(R.item)}<p class="num">+${R.xp} de experiência, +${R.moedas} moedas</p>${eq ? `<button class="b2" id="eqp" data-r="equipa" data-v="${R.item.i}">Usar agora</button>` : '<p>Você já está usando.</p>'}${htmlVaga(R)}` : `<h2>A torre venceu desta vez</h2><p>${T.c.nome} continua no andar ${T.andar}. ${dicaDerrota(T)}</p>`}<p id="votos" role="status"></p><div class="dois"><button class="b2" data-r="sair">Voltar à vila</button><button class="b1" id="segue" data-r="segue">${v ? `Subir ao ${T.andar + 1}` : 'Tentar de novo'}</button></div>`); if (rede) rede.mostraVotos();
 }
 const dicaDerrota = T => { const e = ELEM[T.c.f[T.foto.b[6]]].nome.toLowerCase(); return S.pts ? `Você tem ${S.pts} pontos de atributo para gastar.` : T.c.g.includes('abrigo') ? 'Quando o chão todo piscar, corra para o círculo verde.' : `Nesta fase ele teme ${e}. Melhore seus itens na mochila.`; };
 let andarEsc = 1;
@@ -113,7 +122,7 @@ function abrirTorre() { andarEsc = S.torre.max + 1; painel('torre', htmlTorre())
 function refazTorre() { if ($('#painel').hidden || $('#painel').dataset.t !== 'torre') return; const i = document.activeElement?.id; $('#painel .cx').innerHTML = htmlTorre(); if (i) document.getElementById(i)?.focus({ preventScroll: true }); }
 $('#painel').addEventListener('click', e => {
   const b = e.target.closest('button'), r = b?.dataset.r; if (!r || performance.now() - painelT < 250) return; const v = b.dataset.v;
-  if (r === 'mais' || r === 'menos') { andarEsc += r === 'mais' ? 1 : -1; if (rede?.mudaAndar(andarEsc)) return; refazTorre(); } if (r === 'sobe') subirSolo(andarEsc); if (r === 'melhora') melhorarItem(v); if (r === 'vende') venderItem(v);
+  if (r === 'mais' || r === 'menos') { andarEsc += r === 'mais' ? 1 : -1; if (rede?.mudaAndar(andarEsc)) return; refazTorre(); } if (r === 'sobe') subirSolo(andarEsc); if (r === 'melhora') melhorarItem(v); if (r === 'vende') venderItem(v); if (r === 'vaga') { vagaFora.add(v); venderItem(v); if (v === vagaR.item.i) $('#eqp')?.remove(); $('#vaga').innerHTML = corpoVaga(); $('#vaga button')?.focus({ preventScroll: true }); return; }
   if (r === 'equipa') { equipar(v); b.outerHTML = '<p>Você já está usando.</p>'; } if (r === 'sair') { if (rede) rede.envia({ t: 'grupo', o: 'sair' }); sairTorre(); } if (r === 'segue' && torre?.semana) return void repetirSemana(b); if (r === 'segue') { if (rede) { rede.voto(); b.disabled = true; } else subirSolo(torre.andar + (torre.fim === 'venceu' ? 1 : 0)); } if (rede) rede.clique(r, v, b);
 });
 function equipar(i) { if (rede) return rede.envia({ t: 'equipa', i }); const it = S.tItens.find(x => x.i === i); if (it) { S.eq[it.t] = 't-' + i; som('bloqueio'); hudA = ''; criarHeroi(); desenharHeroi(); salvar(); } }

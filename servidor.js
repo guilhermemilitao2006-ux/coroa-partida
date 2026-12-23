@@ -53,7 +53,7 @@ function comecarSemana(g) { const c = g.m[0]; g.n = semanaJa(); g.estado = 'luta
 const numSemana = p => D.numeros({ cls: p.cls, el: p.el, nivel: 10 });
 function acabouSemana(g) {
   g.estado = 'fim'; g.prazo = 60; const c = g.m[0], p = c?.p; if (!p || g.luta.fim !== 'venceu') return; const t = Math.max(.1, Math.round(g.luta.t * 10) / 10), v = p.sem?.n === g.n ? p.sem.t : 0, R = { t, antes: v };
-  if (!v) { Object.assign(R, T.premioSemana(p.nivel, p.max, p.cls, sorteio)); p.moedas = Math.round((p.moedas + R.moedas) * 100) / 100; daXp(p, R.xp); if (p.itens.length < T.MAX_ITENS) p.itens.push(R.item); else { p.moedas += T.valorVenda(R.item); R.cheia = 1; } if (!p.av.provas.includes('semana')) { p.av.provas.push('semana'); R.prova = 1; } }
+  if (!v) { Object.assign(R, T.premioSemana(p.nivel, p.max, p.cls, sorteio)); p.moedas = Math.round((p.moedas + R.moedas) * 100) / 100; daXp(p, R.xp); T.guardarItem(p, p.itens, R); if (!p.av.provas.includes('semana')) { p.av.provas.push('semana'); R.prova = 1; } }
   if (!v || t < v) { p.sem = { n: g.n, t }; rankSem = rankSem.filter(r => r.id !== p.id); rankSem.push({ id: p.id, nome: p.nome, cls: p.cls, n: g.n, t }); } mudou(c); const E = estadoSemana(); R.pos = rankSem.findIndex(r => r.id === p.id) + 1; R.de = rankSem.length; manda(c, { t: 'premio', r: R }); for (const s of SALAS) todos(s, E);
 }
 // chefe do mundo: funciona como um grupo da sala inteira. ADIANTA muda só este relógio, para os testes
@@ -61,12 +61,12 @@ const ADIANTA = +process.env.ADIANTA || 0, relogio = () => Date.now() + ADIANTA,
 function mundoDe(s) { const k = T.cicloMundo(relogio()); if (s.mundo?.n !== k.n && k.aberto && !s.mundo?.m.length) s.mundo = { n: k.n, mundo: 1, sala: s, m: [], estado: 'luta', luta: new T.LutaMundo({ esp: k.acorda, resta: k.resta }), votos: new Set(), resto: [], tique: 0 }; return s.mundo?.n === k.n ? s.mundo : null; }
 const estadoMundo = s => { const g = s.mundo; return { t: 'mundo', n: g ? g.n : 0, e: g ? g.estado : '', q: g ? g.m.length : 0 }; }, avisaMundo = s => todos(s, estadoMundo(s));
 function acabouMundo(g) {
-  g.estado = 'fim'; g.prazo = 60; const L = g.luta, pl = L.placar(), v = L.fim === 'venceu', nomes = pl.slice(0, 5).map(([, d, nome]) => [nome, d]);
-  for (const c of g.m) { const p = c.p, pos = pl.findIndex(l => l[0] === p.id) + 1; let R = {}; if (!L.ajudou(p.id)) R.pouco = 1; else if (p.mundo === g.n) R.ja = 1; else { R = T.premioMundo(p, v, pos, pl.length, sorteio); p.mundo = g.n; p.moedas = Math.round((p.moedas + R.moedas) * 100) / 100; daXp(p, R.xp); if (R.item) if (p.itens.length < T.MAX_ITENS) p.itens.push(R.item); else { p.moedas += T.valorVenda(R.item); R.cheia = 1; } mudou(c); } manda(c, { t: 'premio', r: { ...R, pos, de: pl.length, l: nomes } }); } avisaMundo(g.sala);
+  g.estado = 'fim'; g.prazo = 60; const L = g.luta, pl = L.placar(), v = L.fim === 'venceu', nomes = pl.slice(0, 5).map(([, d, nome]) => [nome, d]), soma = pl.reduce((a, l) => a + l[1], 0);
+  for (const c of g.m) { const p = c.p, pos = pl.findIndex(l => l[0] === p.id) + 1; let R = {}; if (!L.ajudou(p.id)) R.pouco = 1; else if (p.mundo === g.n) R.ja = 1; else { R = T.premioMundo(p, v, pos, pl.length, sorteio); p.mundo = g.n; p.moedas = Math.round((p.moedas + R.moedas) * 100) / 100; daXp(p, R.xp); if (R.item) T.guardarItem(p, p.itens, R); mudou(c); } manda(c, { t: 'premio', r: { ...R, pos, de: pl.length, l: nomes, soma } }); } avisaMundo(g.sala);
 }
 function daXp(p, n) { p.xp += n; while (p.nivel < T.NIVEL_MAX && p.xp >= T.xpProx(p.nivel)) { p.xp -= T.xpProx(p.nivel); p.nivel++; p.pts += 3; } }
 function acabou(g) {
-  g.estado = 'fim'; g.r = g.luta.fim; g.prazo = 45; for (const c of g.m) { const p = c.p; if (g.r !== 'venceu') continue; const novo = g.andar > p.max, R = T.recompensa(g.andar, p.cls, novo, () => crypto.randomInt(1 << 30) / (1 << 30)); if (novo) { p.max = g.andar; pontua(p); } p.moedas += R.moedas; daXp(p, R.xp); if (p.itens.length < T.MAX_ITENS) p.itens.push(R.item); else { p.moedas += T.valorVenda(R.item); R.cheia = 1; } mudou(c); manda(c, { t: 'premio', r: R }); } avisaGrupos(g.sala);
+  g.estado = 'fim'; g.r = g.luta.fim; g.prazo = 45; for (const c of g.m) { const p = c.p; if (g.r !== 'venceu') continue; const novo = g.andar > p.max, R = T.recompensa(g.andar, p.cls, novo, () => crypto.randomInt(1 << 30) / (1 << 30)); if (novo) { p.max = g.andar; pontua(p); } p.moedas += R.moedas; daXp(p, R.xp); T.guardarItem(p, p.itens, R); mudou(c); manda(c, { t: 'premio', r: R }); } avisaGrupos(g.sala);
 }
 
 const FAZ = {
