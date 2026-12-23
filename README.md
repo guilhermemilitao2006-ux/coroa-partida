@@ -40,6 +40,11 @@ Use uma única máquina: as salas ficam na memória dela. Faça cópia da pasta 
 - `servidor.js`: salas, grupos, lutas e personagens salvos
 - `jogo/regras.js`: chefes, itens e luta (o servidor e o modo solo usam o mesmo arquivo)
 - `jogo/desafio.js`: dificuldade de cada região da história
+- `jogo/mochila.js`: mochila com o herói vestido, itens, técnicas, visual e poções
+- `jogo/provas.js`: lista de técnicas, títulos e auras e o que cada um pede; `jogo/tecnicas.js`: o que elas fazem na luta
+- `jogo/pesadelo.js`: Modo Pesadelo dos quatro chefes da história
+- `jogo/castelo.js`: Castelo do Rei Sem Rosto (mapa, segredos, retratos e o Rei)
+- `jogo/semana.js`: tela do Desafio da semana (chefe, regras e prêmio ficam em `regras.js`; o ranking, em `servidor.js`)
 - `jogo/duelo.js`: regras da arena (servidor e treino solo usam o mesmo arquivo); `jogo/arena.js`: portão, telas e convite
 - `jogo/torre.js`: desenho da torre
 - `jogo/online.js`: telas e conexão do modo online
