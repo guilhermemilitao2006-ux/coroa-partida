@@ -7,7 +7,7 @@ const APAR = (() => {
     ['Cabelo', [['Preto', '#2f2638'], ['Castanho-escuro', '#4a2c1c'], ['Castanho', '#7a4a2a'], ['Ruivo', '#c8502a'], ['Loiro', '#e8b84a'], ['Platinado', '#f2e8d0'], ['Cinza', '#9a98a8'], ['Vermelho', '#d8343a'], ['Laranja', '#f08a2a'], ['Rosa', '#f07ab0'], ['Roxo', '#8a4ad0'], ['Azul', '#3f7fe0'], ['Verde', '#3fa860']]],
     ['Roupa', [['Vermelho', '#cc3a3a'], ['Vinho', '#7f2a44'], ['Laranja', '#e0822a'], ['Amarelo', '#e8c040'], ['Verde-claro', '#7cc850'], ['Verde', '#3f8a50'], ['Turquesa', '#36b0a8'], ['Azul-claro', '#5aa8f0'], ['Azul', '#3558b8'], ['Roxo', '#7a48b8'], ['Rosa', '#e870a8'], ['Branco', '#ece8f0'], ['Preto', '#3a3546']]],
   ];
-  const tom = (h, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
+  const tom = (h, r, g = r, b = r) => '#' + [r, g, b].map((k, i) => Math.round(parseInt(h.slice(i * 2 + 1, i * 2 + 3), 16) * k).toString(16).padStart(2, '0')).join('');
   const padrao = cls => [cls === 'arqueira' ? 1 : 0, 0, 0, 0], de = (cls, a) => a || padrao(cls), nome = (cls, a) => NOMES[cls][de(cls, a)[0]];
   // devolve a aparência se ela for válida; senão, null
   const limpa = a => Array.isArray(a) && a.length === 4 && a.every((v, i) => Number.isInteger(v) && v >= 0 && v <= (i ? CORES[i - 1][1].length : 1)) ? [...a] : null;
@@ -15,7 +15,7 @@ const APAR = (() => {
   function veste(cls, b, a) {
     if (!a || !MULHER[cls]) return b; const [g, p, c, r] = a, o = { ...b }, cor = (i, v) => CORES[i][1][v - 1][1];
     if (g) { Object.assign(o, MULHER[cls]); o.cilios = 1; } else if (cls === 'arqueira') { o.tranca = 0; o.faixa = o.curto = 1; }
-    if (p) { o.pele = cor(0, p); o.pele2 = tom(o.pele, .8); o.rosa = tom(o.pele, .88); if (cls === 'barbaro' && !g) { o.roupa = o.pele2; o.roupa2 = tom(o.pele, .66); } }
+    if (p) { o.pele = cor(0, p); o.pele2 = tom(o.pele, .8); o.rosa = tom(o.pele, .97, .74, .74); if (cls === 'barbaro' && !g) { o.roupa = o.pele2; o.roupa2 = tom(o.pele, .66); } }
     if (c) { o.cabelo = cor(1, c); o.cabelo2 = tom(o.cabelo, .7); if ((o.elmo || o.capuz) && !g) o.franja = 1; }
     if (r) { const q = cor(2, r), s = tom(q, .7); if (cls === 'barbaro' && !g) Object.assign(o, { ombro: q, calca: s, peito: s }); else { o.roupa = q; o.roupa2 = s; if (cls === 'barbaro') { o.ombro = s; o.peito = s; } if (o.calca) o.calca = tom(q, .5); for (const k of ['chapeu', 'capuz']) if (o[k]) { o[k] = q; o[k + '2'] = s; } if (o.capa) { o.capa = tom(q, .85); o.capa2 = tom(q, .55); } } }
     return o;
