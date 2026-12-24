@@ -46,6 +46,7 @@ function boneco(o, dir, q) {
     else { R(9, 25, 3, 5 - e, o.calca); R(8, 29 - e, 4, 3, bota); R(14, 25, 3, 5 - d, o.calca); R(14, 29 - d, 4, 3, bota); }
     // tronco
     R(8, Y + 14, 10, 8, roupa); R(lado ? 8 : 15, Y + 14, 3, 8, roupa2); R(8, Y + 20, 10, 1, detalhe);
+    if (o.cilios) for (const x of lado ? [] : [8, 17]) g.clearRect(x, Y + 17, 1, 3); // cintura
     if (o.avental && !costas) R(10, Y + 16, 6, 6, o.avental);
     if (o.costelas && !costas) for (let i = 0; i < 3; i++) R(9, Y + 15 + i * 2, 8, 1, TINTA);
     if (o.peito && !costas) { R(10, Y + 15, lado ? 6 : 6, 4, o.peito); R(12, Y + 16, 2, 2, detalhe); }
@@ -64,12 +65,13 @@ function boneco(o, dir, q) {
     if (o.caveira) { const xs = lado ? [14] : [9, 14]; xs.forEach(x => { R(x, Y + 7, 3, 3, TINTA); R(x + 1, Y + 8, 1, 1, ol); }); R(lado ? 14 : 10, Y + 12, lado ? 5 : 6, 1, TINTA); }
     else if (lado) { R(16, Y + 8, 2, 3, ol); R(16, Y + 8, 1, 1, '#fff'); R(14, Y + 11, 2, 1, o.rosa || pele2); }
     else { R(9, Y + 8, 2, 3, ol); R(15, Y + 8, 2, 3, ol); R(9, Y + 8, 1, 1, '#fff'); R(15, Y + 8, 1, 1, '#fff'); R(8, Y + 11, 2, 1, o.rosa || pele2); R(16, Y + 11, 2, 1, o.rosa || pele2); }
+    if (o.cilios) { lado ? R(18, Y + 7, 1, 2, ol) : (R(8, Y + 7, 1, 2, ol), R(17, Y + 7, 1, 2, ol), R(12, Y + 11, 2, 1, '#c2405a')); }
   }
   // cabelo
   if (cabelo) {
-    R(7, Y + 1, 12, 4, cabelo); R(6, Y + 3, 2, costas ? 9 : 6, cabelo); R(18, Y + 3, 2, costas ? 9 : 6, cabelo2); R(9, Y, 8, 1, cabelo);
-    if (costas) { R(7, Y + 4, 12, 8, cabelo); R(15, Y + 4, 3, 8, cabelo2); }
-    else if (lado) { R(6, Y + 4, 5, 8, cabelo); R(6, Y + 9, 3, 3, cabelo2); R(15, Y + 5, 3, 1, cabelo); }
+    R(7, Y + 1, 12, 4, cabelo); const cu = o.curto ? 3 : 0; R(6, Y + 3, 2, (costas ? 9 : 6) - cu, cabelo); R(18, Y + 3, 2, (costas ? 9 : 6) - cu, cabelo2); R(9, Y, 8, 1, cabelo);
+    if (costas) { R(7, Y + 4, 12, 8 - cu, cabelo); R(15, Y + 4, 3, 8 - cu, cabelo2); }
+    else if (lado) { R(6, Y + 4, 5, 8 - cu, cabelo); R(6, Y + 9 - cu, 3, 3, cabelo2); R(15, Y + 5, 3, 1, cabelo); }
     else { R(9, Y + 5, 3, 1, cabelo); R(14, Y + 5, 2, 1, cabelo2); }
     if (o.coque) { R(10, Y - 3, 6, 4, cabelo); R(14, Y - 3, 2, 4, cabelo2); }
     if (o.barba && !costas) { R(lado ? 13 : 8, Y + 11, lado ? 6 : 10, 3, cabelo); }
@@ -89,6 +91,10 @@ function boneco(o, dir, q) {
   if (o.capuz) { R(7, Y + 1, 12, 4, o.capuz); R(9, Y, 8, 1, o.capuz); R(6, Y + 3, 2, 10, o.capuz); R(18, Y + 3, 2, 10, o.capuz2); if (costas) { R(7, Y + 4, 12, 9, o.capuz); R(15, Y + 4, 3, 9, o.capuz2); } else if (lado) { R(6, Y + 4, 6, 9, o.capuz); R(6, Y + 10, 5, 3, o.capuz2); } if (!costas) R(lado ? 12 : 8, Y + 11, lado ? 7 : 10, 3, o.mascara); }
   if (o.chifres) { R(6, Y + 3, 14, 2, detalhe); for (const x of lado ? [8] : [3, 21]) { R(x, Y + 1, 3, 3, '#e8dcc0'); R(x + (x < 9 ? 0 : 1), Y - 2, 2, 3, '#fff6e0'); } }
   if (o.tranca) { if (costas) { R(11, Y + 11, 4, 9, cabelo); R(13, Y + 11, 2, 9, cabelo2); R(11, Y + 18, 4, 1, detalhe); } else if (lado) { R(4, Y + 8, 3, 9, cabelo); R(4, Y + 15, 3, 1, detalhe); } else { R(6, Y + 9, 3, 8, cabelo); R(6, Y + 15, 3, 1, detalhe); } R(lado ? 8 : 7, Y + 3, lado ? 10 : 12, 1, detalhe); }
+  if (o.faixa) { R(lado ? 8 : 7, Y + 3, lado ? 10 : 12, 1, detalhe); if (lado) R(4, Y + 3, 3, 2, detalhe); else if (costas) R(12, Y + 4, 2, 4, detalhe); }
+  if (o.franja) { if (costas) R(8, Y + 12, 10, 2, cabelo); else if (lado) { R(13, Y + 6, 5, 1, cabelo); R(7, Y + 12, 3, 2, cabelo2); } else { R(8, Y + 6, 5, 1, cabelo); R(14, Y + 6, 4, 1, cabelo2); } }
+  if (o.longo) { const t = o.elmo || o.capuz ? 5 : 0; if (costas) { R(6, Y + 6 + t, 14, 12 - t, cabelo); R(16, Y + 6 + t, 3, 12 - t, cabelo2); R(8, Y + 18, 9, 1, cabelo); } else if (lado) { R(4, Y + 6 + t, 4, 12 - t, cabelo); R(4, Y + 15, 2, 3, cabelo2); } else { R(5, Y + 6 + t, 3, 11 - t, cabelo); R(18, Y + 6 + t, 3, 11 - t, cabelo2); if (t) { R(9, Y + 6, 4, 1, cabelo); R(14, Y + 6, 3, 1, cabelo2); } } }
+  if (o.trancas) for (const x of lado ? [5] : costas ? [7, 16] : [5, 18]) { R(x, Y + 9, 3, 10, x > 9 ? cabelo2 : cabelo); R(x, Y + 12, 3, 1, cabelo2); R(x, Y + 15, 3, 1, x > 9 ? cabelo : cabelo2); R(x, Y + 18, 3, 1, detalhe); }
   if (o.aljava) { const x = costas ? 15 : lado ? 5 : 18; if (costas || lado) { R(x, Y + 13, 4, 8, '#8a5a2b'); R(x, Y + 14, 4, 1, '#c98a4a'); } for (const i of [0, 2]) R(x + i, Y + (costas || lado ? 10 : 11) + (i ? 1 : 0), 1, 3, i ? detalhe : '#fff'); }
   // equipamento
   if (o.arco) { const k = o.lamina || '#a86d3b', x = lado ? (q === 4 ? 21 : 19) : costas ? 3 : 21, s = costas ? -1 : 1, l = o.longa ? 1 : 0; for (const [dx, y, h] of [[0, 8 - l, 3], [1, 10, 3], [2, 12, 7], [1, 18, 3], [0, 20, 3 + l]]) R(x + dx * s, Y + y, 1 + (l && dx === 2 ? 1 : 0), h, k); R(x - s, Y + 9, 1, 13, '#fff6e0'); if (q === 4 && lado) { R(14, Y + 15, 9, 1, '#fff6e0'); R(23, Y + 15, 1, 1, detalhe); } }
@@ -124,10 +130,10 @@ function fantasia(tipo, el) {
 }
 const cacheSprite = {};
 // devolve { d:[tex..], u:[..], r:[..], l:[..], tela: canvas de frente }
-function vestir(tipo, el, visual) { const b = fantasia(tipo, el), o = { ...b, ...visual }; for (const k of ['elmo', 'elmo2', 'chapeu', 'chapeu2', 'capuz', 'capuz2']) if (!(k in b)) delete o[k]; return o; } // roupa nova não põe chapéu em quem usa elmo
-function folha(tipo, el, visual, chave = '') {
-  const k = tipo + (el || '') + chave; if (cacheSprite[k]) return cacheSprite[k];
-  const o = vestir(tipo, el, visual), s = {};
+function vestir(tipo, el, visual, ap) { const b = APAR.veste(tipo, fantasia(tipo, el), ap), o = { ...b, ...visual }; for (const k of ['elmo', 'elmo2', 'chapeu', 'chapeu2', 'capuz', 'capuz2']) if (!(k in b)) delete o[k]; return o; } // roupa nova não põe chapéu em quem usa elmo
+function folha(tipo, el, visual, chave = '', ap = null) {
+  const k = tipo + (el || '') + chave + (ap ? '|' + ap : ''); if (cacheSprite[k]) return cacheSprite[k];
+  const o = vestir(tipo, el, visual, ap), s = {};
   for (const d of 'dur') s[d] = [0, 1, 2, 3, 4].map(q => boneco(o, d, q));
   s.l = s.r.map(espelhar);
   const r = { tela: s.d[0], w: 26, h: 34 };

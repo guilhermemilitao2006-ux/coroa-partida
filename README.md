@@ -41,6 +41,7 @@ Use uma única máquina: as salas ficam na memória dela. Faça cópia da pasta 
 - `jogo/regras.js`: chefes, itens e luta (o servidor e o modo solo usam o mesmo arquivo)
 - `jogo/desafio.js`: dificuldade de cada região da história
 - `jogo/mochila.js`: mochila com o herói vestido, itens, técnicas, visual e poções
+- `jogo/aparencia.js`: masculino ou feminino em todas as classes e as cores de pele, cabelo e roupa (só o desenho; o servidor usa o mesmo arquivo para conferir)
 - `jogo/provas.js`: lista de técnicas, títulos e auras e o que cada um pede; `jogo/tecnicas.js`: o que elas fazem na luta
 - `jogo/pesadelo.js`: Modo Pesadelo dos quatro chefes da história
 - `jogo/castelo.js`: Castelo do Rei Sem Rosto (mapa, segredos, retratos e o Rei)
@@ -49,4 +50,4 @@ Use uma única máquina: as salas ficam na memória dela. Faça cópia da pasta 
 - `jogo/duelo.js`: regras da arena (servidor e treino solo usam o mesmo arquivo); `jogo/arena.js`: portão, telas e convite
 - `jogo/torre.js`: desenho da torre
 - `jogo/online.js`: telas e conexão do modo online
-- `teste*.js`, `sim-torre.js`: testes (`teste-mochila.js`: mochila cheia e peso de cada um no Titã; `teste-renascer.js`: preço, contas e confirmação do renascimento; `teste-recomeco.js`: o recomeço geral tira os personagens antigos uma vez só e guarda cópia; `teste-aviso.js`: o aviso não cobre a luta em nenhuma tela)
+- `teste*.js`, `sim-torre.js`: testes (`teste-mochila.js`: mochila cheia e peso de cada um no Titã; `teste-aparencia.js`: criar o personagem, cores e o que os outros veem; `teste-renascer.js`: preço, contas e confirmação do renascimento; `teste-recomeco.js`: o recomeço geral tira os personagens antigos uma vez só e guarda cópia; `teste-aviso.js`: o aviso não cobre a luta em nenhuma tela)

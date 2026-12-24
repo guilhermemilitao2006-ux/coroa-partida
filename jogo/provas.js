@@ -27,8 +27,8 @@ const PROVAS = (() => {
     semana: { nome: 'Estrela da Semana', como: LISTA.semana.como, vale: s => tem(s, 'semana') },
     torre: { nome: 'Acima das Nuvens', como: 'Vença o andar 20 da Torre dos Ecos', vale: s => s.max >= 20 },
     arena: { nome: 'Nome da Arena', como: 'Chegue à liga Ouro na Arena', vale: s => s.pts >= 1150 },
-    renascido: { nome: 'Renascido', como: 'Renasça no Altar da Fênix', vale: s => s.ren >= 1 },
-    eterno: { nome: 'Eterno', como: 'Renasça 5 vezes', vale: s => s.ren >= 5 },
+    renascido: { nome: 'Alma Renascida', como: 'Renasça no Altar da Fênix', vale: s => s.ren >= 1 },
+    eterno: { nome: 'Chama Eterna', como: 'Renasça 5 vezes', vale: s => s.ren >= 5 },
   };
   // auras: brilho em volta do herói, que os outros jogadores também veem
   const AURAS = {
