@@ -160,8 +160,7 @@ function montarMundo() {
     const ch = caixa(.6, 1.4, .6, MAT.pedra); ch.position.set(1.6, 3.7, -.6); g.add(ch);
     g.position.set(x, 0, z); cena.add(g); ret(x - 2, z - 1, x + 2, z + 1, 'casa', SOLIDO); animados.push({ fumaca: [x + 1.6, 4.5, z - .6], t: 0 });
   };
-  casa(15, 70, ['#e8604a', '#b03a30', '#ff8f70'], '#f7e8c8', 'espada'); casa(33, 70, ['#4f8fe0', '#2f62ac', '#86b8f5'], '#f4ead6', 'pocao');
-  casa(15, 81, ['#f0b03c', '#b87a20', '#ffd274'], '#f2e2c8'); casa(33, 84, ['#6cbf62', '#418a48', '#9ade84'], '#f7ead0');
+  casa(15, 70, ['#e8604a', '#b03a30', '#ff8f70'], '#f7e8c8', 'espada'); // a forja do Bento. No lugar das outras casas ficam o Altar da Fênix, a Arena e a carruagem do castelo
   // fonte da praça
   const f = new THREE.Group(), cil = (a, b, h, m, y) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(a, b, h, 10), m); o.position.y = y; o.castShadow = o.receiveShadow = true; f.add(o); return o; };
   cil(1.5, 1.6, .5, MAT.pedra, .25); cil(1.25, 1.25, .06, matAgua, .5); cil(.25, .35, 1.3, MAT.pedra, .8); cil(.7, .3, .2, MAT.pedra, 1.4); cil(.55, .55, .06, matAgua, 1.5);

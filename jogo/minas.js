@@ -86,7 +86,7 @@ function libertar(s) {
   falar(s.nome, [{ M1: 'Brrr... pensei que ia virar picolé! Obrigado! Vou correndo para a vila.', M2: 'Você quebrou o gelo! Vou levar uns cristais para a lojinha. Passe lá depois.', M3: 'Meus colegas viraram monstros de gelo... Foi o Golem. Tome cuidado com ele.' }[s.selo], n === 3 ? 'O salão do Golem fica ao norte. Derrubei as colunas de gelo para você!' : `Ainda ${3 - n === 1 ? 'falta um mineiro preso' : 'faltam dois mineiros presos'} por aí.`]);
 }
 function viajar(para) {
-  modo = 'cena'; som('porta'); $('#fade').classList.add('on'); const [x, z] = { mina: [24, MY + 74.5], pantano: [24, PY + 5], sul: [24, 86.4], castelo: [24, CY + 74.5], oeste: [12.6, 87.6], vila: [37, 64.6] }[para], onde = para === 'sul' || para === 'oeste' ? 'vila' : para;
+  modo = 'cena'; som('porta'); $('#fade').classList.add('on'); const [x, z] = { mina: [24, MY + 74.5], pantano: [24, PY + 5], sul: [24, 86.4], castelo: [24, CY + 74.5], carruagem: [31, 86.4], vila: [37, 64.6] }[para], onde = para === 'sul' || para === 'carruagem' ? 'vila' : para;
   setTimeout(() => { if (torre) return; P.x = x; P.z = z; P.fx = 0; P.fz = ['mina', 'sul', 'castelo'].includes(para) ? -1 : 1; P.vx = P.vz = 0; foco.x = x; foco.z = z; S.cp = onde; tiros.splice(0).forEach(t => sumir(t.m)); modo = 'jogo'; engole = .2; P.inv = 1; $('#fade').classList.remove('on'); salvar(); aviso({ mina: 'Minas Congeladas', pantano: 'Pântano das Bruxas', castelo: 'Castelo do Rei Sem Rosto', vila: 'Vila do Vale' }[onde]); }, 380);
 }
 

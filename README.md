@@ -45,7 +45,8 @@ Use uma única máquina: as salas ficam na memória dela. Faça cópia da pasta 
 - `jogo/pesadelo.js`: Modo Pesadelo dos quatro chefes da história
 - `jogo/castelo.js`: Castelo do Rei Sem Rosto (mapa, segredos, retratos e o Rei)
 - `jogo/semana.js`: tela do Desafio da semana (chefe, regras e prêmio ficam em `regras.js`; o ranking, em `servidor.js`)
+- `jogo/renascer.js`: Altar da Fênix, onde quem chega ao nível 40 pode pagar moedas para renascer (preços e contas ficam em `regras.js`; no online quem cobra é o servidor)
 - `jogo/duelo.js`: regras da arena (servidor e treino solo usam o mesmo arquivo); `jogo/arena.js`: portão, telas e convite
 - `jogo/torre.js`: desenho da torre
 - `jogo/online.js`: telas e conexão do modo online
-- `teste*.js`, `sim-torre.js`: testes (`teste-mochila.js`: mochila cheia e peso de cada um no Titã; `teste-aviso.js`: o aviso não cobre a luta em nenhuma tela)
+- `teste*.js`, `sim-torre.js`: testes (`teste-mochila.js`: mochila cheia e peso de cada um no Titã; `teste-renascer.js`: preço, contas e confirmação do renascimento; `teste-aviso.js`: o aviso não cobre a luta em nenhuma tela)

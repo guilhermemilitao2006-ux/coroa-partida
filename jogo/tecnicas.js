@@ -13,7 +13,7 @@ for (const [n, l, p] of [
   ['pesadelo', ['.pppppp.', 'pppppppp', 'pkkppkkp', 'pkrppkrp', 'pppkkppp', '.pppppp.', '.p.pp.p.', '.p.pp.p.'], { p: '#8a4ad0', k: '#1d1626', r: '#ff4a6a' }],
 ]) ICONES[n] = [l, p];
 
-const tec = k => !torre?.num && (S.uso.a === k || S.uso.b === k), fichaProva = () => ({ provas: S.provas, feitos: S.feitos, fim4: S.fim4, max: S.torre.max, pts: S.pvp?.pts || 0 });
+const tec = k => !torre?.num && (S.uso.a === k || S.uso.b === k), fichaProva = () => ({ provas: S.provas, feitos: S.feitos, fim4: S.fim4, max: S.torre.max, pts: S.pvp?.pts || 0, ren: S.ren });
 let lentoT = 0; const ritmoMundo = () => lentoT > 0 ? .28 : 1; // Tempo partido: o mundo anda devagar, o herói não
 // a defesa pode ser usada? Com Defesa dupla, vale uma segunda vez antes de recarregar
 function defesaPronta() { if (P.cdDef <= 0) { P.dup = 0; return true; } if (tec('dupla') && !P.dup && P.dash <= 0) { P.dup = 1; return true; } return false; }

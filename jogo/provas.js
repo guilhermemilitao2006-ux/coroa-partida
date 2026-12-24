@@ -27,6 +27,8 @@ const PROVAS = (() => {
     semana: { nome: 'Estrela da Semana', como: LISTA.semana.como, vale: s => tem(s, 'semana') },
     torre: { nome: 'Acima das Nuvens', como: 'Vença o andar 20 da Torre dos Ecos', vale: s => s.max >= 20 },
     arena: { nome: 'Nome da Arena', como: 'Chegue à liga Ouro na Arena', vale: s => s.pts >= 1150 },
+    renascido: { nome: 'Renascido', como: 'Renasça no Altar da Fênix', vale: s => s.ren >= 1 },
+    eterno: { nome: 'Eterno', como: 'Renasça 5 vezes', vale: s => s.ren >= 5 },
   };
   // auras: brilho em volta do herói, que os outros jogadores também veem
   const AURAS = {
@@ -35,6 +37,7 @@ const PROVAS = (() => {
     brejo: { nome: 'Fogo do brejo', cor: ['#9aff5a', '#b45af0', '#e6ffb0'], como: LISTA.pc.como, vale: s => tem(s, 'pc') },
     sombra: { nome: 'Sombra real', cor: ['#6a3aa8', '#d04ae0', '#2a1640'], como: LISTA.pr.como, vale: s => tem(s, 'pr') },
     estrela: { nome: 'Estrelas', cor: ['#ffe27a', '#ffffff', '#ffb43a'], como: LISTA.semana.como, vale: s => tem(s, 'semana') },
+    fenix: { nome: 'Fênix', cor: ['#ff5a2b', '#ff9a3a', '#ffe27a'], como: TITULOS.renascido.como, vale: s => s.ren >= 1 },
     coroa: { nome: 'Coroa inteira', cor: ['#ffc83a', '#fff3a0'], coroa: 1, como: TITULOS.coroa.como, vale: s => s.fim4 },
   };
   const novoUso = () => ({ a: '', b: '', t: '', v: '' }), sabe = (s, k) => Object.hasOwn(TEC, k) && tem(s, TEC[k].prova);
