@@ -100,10 +100,10 @@ const FAZ = {
   st(c, m) { const p = c.p; if (!p || !Object.hasOwn(T.MAXST, m.k)) return; const n = Math.min(m.n | 0, p.pts, T.MAXST[m.k] - p.st[m.k]); if (n > 0) { p.st[m.k] += n; p.pts -= n; mudou(c); } },
   ap(c, m) { const p = c.p, a = AP.limpa(m.ap); if (!p || !a || c.grupo?.luta) return; p.ap = a; mudou(c, 1); },
   elteste(c, m) { const p = c.p, el = m.el, meu = p && (p.elMeu || p.el); if (!p || !testa(p) || c.grupo?.luta || el === p.el || !(el === meu || Object.hasOwn(T.ELEMS, el) && T.ELEMS[el].r === 2)) return; p.elMeu = meu; p.el = el; if (el === meu) delete p.elMeu; mudou(c, 1); },
-  // 50 por vez, a partir de m.d
+  // 50 por vez, a partir de m.d. Com m.s, só a posição da pessoa, para o troféu na tela
   rank(c, m) {
     const p = c.p; if (!p) return; const l = emOrdem(), i = l.findIndex(r => r.id === p.id), d = Math.max(0, Math.min(l.length, m.d | 0)), on = new Set([...conexoes].filter(o => o.sala).map(o => o.p.id)), F = T.forca(p);
-    manda(c, { t: 'rank', n: l.length, d, l: l.slice(d, d + 50).map(r => [r.nome, r.cls, r.el, r.ap, r.nivel, r.ren, r.f, on.has(r.id) ? 1 : 0, r.id === p.id ? 1 : 0]), eu: i + 1, f: F.f, p: F.p, alvo: i > 0 ? [l[i - 1].nome, l[i - 1].f - F.f + 1] : 0, atras: i >= 0 && l[i + 1] ? [l[i + 1].nome, F.f - l[i + 1].f] : 0 });
+    manda(c, { t: 'rank', n: l.length, d, l: m.s ? undefined : l.slice(d, d + 50).map(r => [r.nome, r.cls, r.el, r.ap, r.nivel, r.ren, r.f, on.has(r.id) ? 1 : 0, r.id === p.id ? 1 : 0]), eu: i + 1, f: F.f, p: F.p, alvo: i > 0 ? [l[i - 1].nome, l[i - 1].f - F.f + 1] : 0, atras: i >= 0 && l[i + 1] ? [l[i + 1].nome, F.f - l[i + 1].f] : 0 });
   },
   // só a pedido da pessoa: cobra as moedas e volta ao nível 1. A história, os itens e o andar da torre ficam
   renascer(c) { const p = c.p; if (!p || c.grupo?.luta) return; const m = T.impedeRen(p); if (m) return erro(c, m); const n = T.ptsRen(p); p.moedas = Math.round((p.moedas - T.REN.custo[p.ren | 0]) * 100) / 100; for (const k in p.st) p.st[k] = 0; Object.assign(p, { nivel: 1, xp: 0, ren: (p.ren | 0) + 1, pts: n }); mudou(c, 1); if (c.grupo && c.sala) avisaGrupos(c.sala); },

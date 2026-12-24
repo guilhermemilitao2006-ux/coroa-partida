@@ -6,14 +6,20 @@ const botaoRank = () => { if (!rede) return ''; return `<button class="b2" data-
 const fotosRank = {}; // o rosto de cada linha: só a figura de frente, com as cores que a pessoa escolheu
 function pintaRank(cx) { for (const c of cx.querySelectorAll('.forcas canvas')) { const r = rankF.l[+c.dataset.i], k = [r[1], r[2], r[3]].join('|'); c.getContext('2d').drawImage(fotosRank[k] ||= boneco(vestir(r[1], r[2], {}, r[3]), 'd', 0), 0, 0); } }
 function htmlRank(volta) {
-  const R = rankF, cab = `<div class="tacas">${img('trofeu', 'g')}</div><h2>Os mais fortes</h2>`; if (!R) return `${cab}<p>Buscando o ranking...</p>${volta}`;
+  const R = rankF, cab = `<div class="tacas">${img('trofeu', 'g')}</div><h2>Os mais fortes</h2>`; if (!R?.l.length) return `${cab}<p>Buscando o ranking...</p>${volta}`;
   const meta = !R.eu ? '' : R.eu === 1 ? (R.atras ? `Você é o mais forte do reino! ${limpo(R.atras[0])} vem logo atrás, a ${R.atras[1]} de Força.` : 'Você é o mais forte do reino!') : `${R.alvo[1] === 1 ? 'Falta' : 'Faltam'} ${R.alvo[1]} de Força para passar ${limpo(R.alvo[0])}.`;
   return `${cab}${R.eu ? `<p class="num">Posição ${R.eu} de ${R.n}, com ${R.f} de Força</p><p>${meta}</p><div class="somas">${['Nível', 'Equipamento', 'Torre', 'Missões'].map((t, i) => `<div>${t}<b>${R.p[i]}</b></div>`).join('')}</div>` : ''}
 <ol class="forcas">${R.l.map((r, i) => `<li class="${i < 3 ? `p${i + 1}` : ''}${r[8] ? ' eu' : ''}"><span class="pos">${i + 1}</span><canvas width="26" height="34" data-i="${i}" aria-hidden="true"></canvas><span><b>${limpo(r[0])}</b> ${estrelasRen(r[5])}<small>${nomeCls(r[1], r[3])} de ${deEl(r[2])}, <i>nível ${r[4]}</i>${r[7] ? ' <span class="on">jogando</span>' : ''}</small></span><strong>${r[6]}</strong></li>`).join('')}</ol>${R.l.length < R.n ? '<button class="b1" id="rk-mais" data-a="rankmais">Ver mais</button>' : ''}
 <p>Força soma nível, renascimentos, equipamento em uso, andar da torre e missões. O elemento não conta.</p>${volta}`;
 }
 const VOLTA_RANK = '<button class="b1" data-a="fechar">Voltar ao jogo</button>';
-function abrirRank() { painel('rank', htmlRank(VOLTA_RANK)); if (rankF) pintaRank($('#painel')); $('#painel').scrollTop = 0; pedeRank(0); }
+function abrirRank() { if (torre || chefe.ativo) return aviso('Veja o ranking fora da luta'); painel('rank', htmlRank(VOLTA_RANK)); if (rankF?.l.length) pintaRank($('#painel')); $('#painel').scrollTop = 0; pedeRank(0); }
 function chegaRank(m) {
+  if (!m.l) { rankF = { ...m, l: rankF?.l || [] }; return mostraTrofeu(); }
   rankF = { ...m, l: m.d && rankF ? [...rankF.l.slice(0, m.d), ...m.l] : m.l }; if (rankAberto()) { const p = $('#painel'), y = p.scrollTop, i = document.activeElement?.id; p.querySelector('.cx').innerHTML = htmlRank(VOLTA_RANK); pintaRank(p); p.scrollTop = y; if (i) document.getElementById(i)?.focus({ preventScroll: true }); }
+  mostraTrofeu();
 }
+// o troféu na tela, com a posição de agora. Uma olhada a cada 20 segundos basta: quem é passado recebe o aviso na hora
+function mostraTrofeu() { const b = $('#btrof'); b.hidden = !rede; b.querySelector('b').textContent = rankF?.eu || '?'; b.setAttribute('aria-label', `Ranking dos mais fortes${rankF?.eu ? `, você está na posição ${rankF.eu}` : ''}`); }
+$('#btrof').onclick = e => { e.currentTarget.blur(); if (rede && modo === 'jogo') { ligarSom(); som('clique'); abrirRank(); } };
+setInterval(() => { if (rede && modo === 'jogo' && !torre && !document.hidden) rede.envia({ t: 'rank', s: 1 }); }, 20000);
