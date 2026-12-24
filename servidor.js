@@ -11,14 +11,17 @@ function carregar(id) { if (!/^[A-Z2-9]{8}$/.test(id)) return null; if (memoria.
 function gravar() { for (const id of sujos) { const p = memoria.get(id); try { fs.writeFileSync(arq(id) + '.tmp', JSON.stringify(p)); fs.renameSync(arq(id) + '.tmp', arq(id)); sujos.delete(id); if (![...conexoes].some(c => c.p === p)) memoria.delete(id); } catch (e) { console.error('não gravei', id, e.message); } } }
 // quem pode provar os elementos lendários na mochila e voltar ao seu: só o personagem do dono do jogo (guardado embaralhado)
 const TESTADORES = (process.env.TESTADORES || '2586a7b48e660c78ea66798d').split(','), testa = p => TESTADORES.includes(hash('teste:' + p.id).slice(0, 24));
-const suja = p => sujos.add(p.id), publico = p => { const { hash, ...o } = p; if (testa(p)) o.testa = 1; if (o.pvp) o.pvp = { ...o.pvp, r: {} }; return o; };
+const suja = p => { sujos.add(p.id); if (p.av) medeForca(p); }, publico = p => { const { hash, ...o } = p; if (testa(p)) o.testa = 1; if (o.pvp) o.pvp = { ...o.pvp, r: {} }; return o; };
 // recomeço geral, pedido pelo dono do jogo em dezembro de 2026: os personagens de antes saem UMA vez, e cada pessoa cria o seu de novo.
 // Quem nasce depois leva a marca "recomeco" e nunca é tocado. O arquivo antigo é copiado e conferido na pasta da reserva; sem cópia, não sai
 const RECOMECO = 2, RESERVA = path.join(DADOS, 'reserva-antes-do-recomeco-' + RECOMECO), saiu = id => /^[A-Z2-9]{8}$/.test(id) && fs.existsSync(path.join(RESERVA, id + '.json'));
 const nascer = ({ id, hash, nome, cls, el, ap, criado }) => ({ id, hash, nome, cls, el, ap, nivel: 1, xp: 0, moedas: 0, pts: 0, max: 0, st: { forca: 0, vital: 0, espirito: 0, elem: 0, agil: 0, sorte: 0 }, itens: [], eq: { arma: '', corpo: '', anel: '' }, av: T.novaAv(), criado, recomeco: RECOMECO });
 (() => { let n = 0; for (const f of fs.readdirSync(DADOS)) if (f.endsWith('.json')) try { const a = path.join(DADOS, f), txt = fs.readFileSync(a, 'utf8'), p = JSON.parse(txt), r = path.join(RESERVA, f); if (p.recomeco === RECOMECO || !p.id || !p.hash) continue; fs.mkdirSync(RESERVA, { recursive: true }); fs.writeFileSync(r + '.tmp', txt); fs.renameSync(r + '.tmp', r); if (fs.readFileSync(r, 'utf8') !== txt) throw Error('a cópia ficou diferente'); fs.unlinkSync(a); n++; } catch (e) { console.error('não tirei', f, e.message); } if (n) console.log(`recomeço geral: ${n} personagens saíram, cópia em ${RESERVA}`); })();
 const quantos = {}; // quantos personagens existem de cada elemento: os menos comuns ganham mais chance na roleta
-let ranking = [], rankArena = [], rankSem = []; for (const f of fs.readdirSync(DADOS)) if (f.endsWith('.json')) try { const p = JSON.parse(fs.readFileSync(path.join(DADOS, f), 'utf8')); if (p.el) { const e = p.elMeu || p.el; quantos[e] = (quantos[e] || 0) + 1; } if (p.max) ranking.push({ id: p.id, nome: p.nome, max: p.max }); if (p.pvp?.v) rankArena.push({ id: p.id, nome: p.nome, pts: p.pvp.pts }); if (p.sem?.t) rankSem.push({ id: p.id, nome: p.nome, cls: p.cls, ...p.sem }); } catch { }
+// ranking de Força: todos os personagens, do mais forte ao mais fraco. FORA são os meus, de conferência, que ninguém joga
+const FORA = (process.env.FORA || '27e2ce7d90ae05a5c1b2dfb5').split(','), fortes = new Map(); let ordem = null, lider = '', tLider = 0;
+const anota = p => { if (FORA.includes(hash('teste:' + p.id).slice(0, 24))) return; fortes.set(p.id, { id: p.id, nome: p.nome, cls: p.cls, el: p.el, ap: p.ap || null, nivel: p.nivel, ren: p.ren | 0, f: T.forca(p).f, d: p.criado || 0 }); ordem = null; }, emOrdem = () => ordem ||= [...fortes.values()].sort((a, b) => b.f - a.f || a.d - b.d);
+let ranking = [], rankArena = [], rankSem = []; for (const f of fs.readdirSync(DADOS)) if (f.endsWith('.json')) try { const p = JSON.parse(fs.readFileSync(path.join(DADOS, f), 'utf8')); if (p.el) { const e = p.elMeu || p.el; quantos[e] = (quantos[e] || 0) + 1; } if (p.id && p.hash) anota({ ...p, av: { ...T.novaAv(), ...p.av } }); if (p.max) ranking.push({ id: p.id, nome: p.nome, max: p.max }); if (p.pvp?.v) rankArena.push({ id: p.id, nome: p.nome, pts: p.pvp.pts }); if (p.sem?.t) rankSem.push({ id: p.id, nome: p.nome, cls: p.cls, ...p.sem }); } catch { }
 function pontua(p) { ranking = ranking.filter(r => r.id !== p.id); ranking.push({ id: p.id, nome: p.nome, max: p.max }); ranking.sort((a, b) => b.max - a.max); ranking.length = Math.min(ranking.length, 200); } ranking.sort((a, b) => b.max - a.max);
 const pontuaArena = p => { rankArena = rankArena.filter(r => r.id !== p.id); if (p.pvp.v) rankArena.push({ id: p.id, nome: p.nome, pts: p.pvp.pts }); rankArena.sort((a, b) => b.pts - a.pts); rankArena.length = Math.min(rankArena.length, 200); }; rankArena.sort((a, b) => b.pts - a.pts);
 const top5 = () => ranking.slice(0, 5).map(r => [r.nome, r.max]);
@@ -29,6 +32,12 @@ function nomeLimpo(n) { n = String(n || '').normalize('NFC').replace(/[^\p{L}\p{
 const conexoes = new Set(), manda = (c, m) => { if (c.ws.readyState === 1 && c.ws.bufferedAmount < 4e5) c.ws.send(typeof m === 'string' ? m : JSON.stringify(m)); }, todos = (s, m, menos) => { const t = JSON.stringify(m); for (const c of s.gente.values()) if (c !== menos) manda(c, t); };
 const erro = (c, m) => manda(c, { t: 'erro', m }), vis = p => ['arma', 'corpo'].map(t => { const i = p.itens.find(i => i.i === p.eq[t]); return i ? [i.m ? 'm' : i.a, i.r] : String(p.eq[t] || '')[0] === '$' ? p.eq[t] : 0; }), cartao = c => ({ id: c.p.id, nome: c.p.nome, cls: c.p.cls, el: c.p.el, ap: c.p.ap || null, nivel: c.p.nivel, ren: c.p.ren | 0, vis: vis(c.p), u: [c.p.av.uso.t, c.p.av.uso.v], x: c.x, z: c.z }), resumoSalas = () => SALAS.map(s => [s.id, s.nome, s.gente.size, LOTACAO]);
 function mudou(c, novoVisual) { suja(c.p); manda(c, { t: 'perfil', p: publico(c.p), n: c.nAv | 0 }); if (novoVisual && c.sala) todos(c.sala, { t: 'entrou', g: cartao(c) }, c); }
+// chamada a cada mudança do personagem. Quem é passado fica sabendo (no máximo um aviso por minuto), e o reino todo sabe quando muda o primeiro lugar
+function medeForca(p) {
+  const a = fortes.get(p.id); if (a && a.nivel === p.nivel && a.ren === (p.ren | 0) && a.el === p.el && a.ap === (p.ap || null) && a.f === T.forca(p).f) return; if (a && !lider) lider = emOrdem()[0].id;
+  anota(p); const n = fortes.get(p.id), t = Date.now(); if (!a || !n || n.f <= a.f) return; const topo = emOrdem()[0].id === p.id && lider !== p.id && t - tLider > 60000; if (topo) { lider = p.id; tLider = t; }
+  for (const o of conexoes) { if (!o.sala || o.p === p || o.grupo?.luta) continue; const x = fortes.get(o.p.id); if (x && x.f >= a.f && x.f < n.f && !(o.tPassou > t)) { o.tPassou = t + 60000; manda(o, { t: 'recado', m: `${p.nome} passou você no ranking!` }); } else if (topo) manda(o, { t: 'recado', m: `${p.nome} é agora o mais forte do reino!` }); }
+}
 const resumoGrupos = s => [...s.grupos.values()].map(g => ({ id: g.id, andar: g.andar, e: g.estado, l: g.lider.p.id, m: g.m.map(c => [c.p.id, c.p.nome, c.p.nivel, c.p.cls]) })), avisaGrupos = s => todos(s, { t: 'grupos', g: resumoGrupos(s) });
 const teto = g => Math.min(...g.m.map(c => c.p.max)) + 1;
 
@@ -89,6 +98,11 @@ const FAZ = {
   st(c, m) { const p = c.p; if (!p || !Object.hasOwn(T.MAXST, m.k)) return; const n = Math.min(m.n | 0, p.pts, T.MAXST[m.k] - p.st[m.k]); if (n > 0) { p.st[m.k] += n; p.pts -= n; mudou(c); } },
   ap(c, m) { const p = c.p, a = AP.limpa(m.ap); if (!p || !a || c.grupo?.luta) return; p.ap = a; mudou(c, 1); },
   elteste(c, m) { const p = c.p, el = m.el, meu = p && (p.elMeu || p.el); if (!p || !testa(p) || c.grupo?.luta || el === p.el || !(el === meu || Object.hasOwn(T.ELEMS, el) && T.ELEMS[el].r === 2)) return; p.elMeu = meu; p.el = el; if (el === meu) delete p.elMeu; mudou(c, 1); },
+  // 50 por vez, a partir de m.d
+  rank(c, m) {
+    const p = c.p; if (!p) return; const l = emOrdem(), i = l.findIndex(r => r.id === p.id), d = Math.max(0, Math.min(l.length, m.d | 0)), on = new Set([...conexoes].filter(o => o.sala).map(o => o.p.id)), F = T.forca(p);
+    manda(c, { t: 'rank', n: l.length, d, l: l.slice(d, d + 50).map(r => [r.nome, r.cls, r.el, r.ap, r.nivel, r.ren, r.f, on.has(r.id) ? 1 : 0, r.id === p.id ? 1 : 0]), eu: i + 1, f: F.f, p: F.p, alvo: i > 0 ? [l[i - 1].nome, l[i - 1].f - F.f + 1] : 0, atras: i >= 0 && l[i + 1] ? [l[i + 1].nome, F.f - l[i + 1].f] : 0 });
+  },
   // só a pedido da pessoa: cobra as moedas e volta ao nível 1. A história, os itens e o andar da torre ficam
   renascer(c) { const p = c.p; if (!p || c.grupo?.luta) return; const m = T.impedeRen(p); if (m) return erro(c, m); const n = T.ptsRen(p); p.moedas = Math.round((p.moedas - T.REN.custo[p.ren | 0]) * 100) / 100; for (const k in p.st) p.st[k] = 0; Object.assign(p, { nivel: 1, xp: 0, ren: (p.ren | 0) + 1, pts: n }); mudou(c, 1); if (c.grupo && c.sala) avisaGrupos(c.sala); },
   refaz(c) { const p = c.p; if (!p || c.grupo?.luta) return; const n = Object.values(p.st).reduce((a, b) => a + b, 0), q = T.custoRefaz(p.nivel); if (!n || p.moedas < q) return; p.moedas = Math.round((p.moedas - q) * 100) / 100; p.pts += n; for (const k in p.st) p.st[k] = 0; manda(c, { t: 'comprou', k: 'refaz' }); mudou(c); },
@@ -129,7 +143,7 @@ const FAZ = {
   semana(c) { const s = c.sala; if (!s || c.grupo?.luta) return; sairGrupo(c); if (saiFila(c)) avisaArena(s); const g = { semana: 1, sala: s, m: [c], estado: 'luta', luta: null, votos: new Set(), resto: [], tique: 0 }; s.duelos.add(g); c.grupo = g; comecarSemana(g); },
   voto(c) { const g = c.grupo; if (!g?.mundo && g?.estado === 'fim') { g.votos.add(c); contaVotos(g); } },
 };
-function entra(c, p, chave, sorte) { for (const o of conexoes) if (o !== c && o.p?.id === p.id) { manda(o, { t: 'fora', m: 'Seu personagem entrou em outro lugar.' }); sai(o); o.ws.close(); } c.p = p; p.av = { ...T.novaAv(), ...p.av }; memoria.set(p.id, p); manda(c, { t: 'oi', agora: relogio(), id: p.id, chave, p: publico(p), salas: resumoSalas(), sorte }); }
+function entra(c, p, chave, sorte) { for (const o of conexoes) if (o !== c && o.p?.id === p.id) { manda(o, { t: 'fora', m: 'Seu personagem entrou em outro lugar.' }); sai(o); o.ws.close(); } c.p = p; p.av = { ...T.novaAv(), ...p.av }; memoria.set(p.id, p); medeForca(p); manda(c, { t: 'oi', agora: relogio(), id: p.id, chave, p: publico(p), salas: resumoSalas(), sorte }); }
 function sai(c) { if (c.sala) { sairGrupo(c); if (saiFila(c)) avisaArena(c.sala); c.sala.gente.delete(c.p.id); todos(c.sala, { t: 'saiu', id: c.p.id }); c.sala = null; } if (c.p) suja(c.p); c.p = null; conexoes.delete(c); }
 const criacoes = new Map(); setInterval(() => criacoes.clear(), 36e5).unref();
 

@@ -147,6 +147,13 @@ const TORRE = (() => {
     return { cls: p.cls, el: p.el, nivel: p.nivel, hp: C.hp + Math.round(d.vidaMax) + (p.nivel - 1) * 6 + B('vida'), atk: C.atk * (1 + (p.nivel - 1) * .08) * d.atk * (1 + (p.av?.arma || 0) * .22) * (1 + B('dano')), def: Math.min(.75, B('def')), poder: d.poder + B('poder') + (p.ren | 0) * REN.poder, crit: d.crit + B('crit') + (C.crit || 0), rit: (1 + valePts('agil', p.st.agil) * .02) * (1 + B('rit')), vel: C.vel * (d.vel + B('vel')), energia: d.energia, regen: d.regen + B('regen'), cura: B('cura'), tec: [p.av?.uso?.a, p.av?.uso?.b].filter(Boolean) };
   }
 
+  // ---------- Força: o número do ranking. O elemento não conta (ele vem por sorteio) e renascer nunca faz cair: cada renascimento vale os 40 níveis já feitos
+  const forcaItem = it => (10 + 6 * it.a) * RAR[it.r].q * (1 + .08 * it.u), forcaLoja = k => { const L = LOJA[k]; return !L ? 0 : L.caca ? 25 : 5 + L.p / 6; };
+  function forca(p) {
+    const ren = p.ren | 0, nivel = 25 * (p.nivel - 1 + NIVEL_MAX * ren), eq = Math.round(['arma', 'corpo', 'anel'].reduce((s, t) => { const v = String(p.eq?.[t] || ''), it = v && p.itens.find(i => i.i === v); return s + (it ? forcaItem(it) : v[0] === '$' ? forcaLoja(v.slice(1)) : 0); }, 15 * (p.av?.arma | 0)));
+    const torre = 15 * (p.max | 0), mis = 8 * Math.max(0, p.pts + Object.values(p.st).reduce((a, b) => a + b, 0) - 3 * (p.nivel - 1) - REN.pts * ren); return { f: 100 + nivel + eq + torre + mis, p: [nivel, eq, torre, mis] };
+  }
+
   // ---------- a luta. Centro da sala = (0, 0)
   const sabe = (j, k) => !!j.n.tec && j.n.tec.includes(k); // técnicas: ver provas.js
   class Luta {
@@ -323,6 +330,6 @@ const TORRE = (() => {
   }
   // o que cada jogador ganha ao vencer. inedito: primeira vez neste andar
   function recompensa(andar, cls, inedito, sorte = Math.random) { const p = premio(andar); return { xp: Math.round(p.xp * (inedito ? 1.5 : 1)), moedas: Math.round(p.moedas * (inedito ? 1.5 : 1)), item: sortearItem(andar, cls, sorte, andar % 10 === 0 ? 2 : inedito ? 1 : 0) }; }
-  return { RAIO, CLS, CURA, ELS, ELEMS, RAROS, CURA_EL, chancesEl, sortearEl, diaDe, fimDoDia, missoesDia, cacasDia, premioMissao, premioCaca, ANEL_CACA, PEIXES, PX, PTS_FEITO, sortearPeixe, POR, MAXST, MEIO, valePts, custoRefaz, REN, impedeRen, ptsRen, NIVEL_MAX, xpProx, CHEFES, chefeDe, RAR, sortearItem, bonusItem, custoMelhoria, valorVenda, MAX_U, MAX_ITENS, FOLGA_ITENS, guardarItem, numeros, LOJA, FORJA, FEITO, novaAv, extrasAv, juntarAv, serveLoja, MUNDO, CICLO, cicloMundo, pesoMundo, LutaMundo, premioMundo, REGRAS, semanaDe, fimDaSemana, desafioDe, LutaSemana, premioSemana, Luta, recompensa, forcaChefe };
+  return { RAIO, CLS, CURA, ELS, ELEMS, RAROS, CURA_EL, chancesEl, sortearEl, diaDe, fimDoDia, missoesDia, cacasDia, premioMissao, premioCaca, ANEL_CACA, PEIXES, PX, PTS_FEITO, sortearPeixe, POR, MAXST, MEIO, valePts, custoRefaz, REN, impedeRen, ptsRen, NIVEL_MAX, xpProx, CHEFES, chefeDe, RAR, sortearItem, bonusItem, custoMelhoria, valorVenda, MAX_U, MAX_ITENS, FOLGA_ITENS, guardarItem, numeros, forca, LOJA, FORJA, FEITO, novaAv, extrasAv, juntarAv, serveLoja, MUNDO, CICLO, cicloMundo, pesoMundo, LutaMundo, premioMundo, REGRAS, semanaDe, fimDaSemana, desafioDe, LutaSemana, premioSemana, Luta, recompensa, forcaChefe };
 })();
 if (typeof module !== 'undefined') module.exports = TORRE;
