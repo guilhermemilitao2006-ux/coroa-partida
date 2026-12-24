@@ -308,7 +308,7 @@ function falaTico() {
 let fala = null;
 function falar(nome, linhas, fim) { modo = 'fala'; fala = { nome, linhas, i: 0, c: 0, fim }; P.bloq = 0; $('#fala').hidden = false; $('#fala b').textContent = nome || ''; $('#fala b').hidden = !nome; $('#fala p').textContent = ''; }
 function avancarFala() { if (!fala) return; const l = fala.linhas[fala.i]; if (fala.c < l.length) { fala.c = l.length; $('#fala p').textContent = l; return; } if (++fala.i < fala.linhas.length) { fala.c = 0; return; } const f = fala.fim; fala = null; $('#fala').hidden = true; modo = 'jogo'; engole = .2; if (f) f(); }
-let tAviso; function aviso(t) { const a = $('#aviso'); a.textContent = t; a.classList.toggle('baixo', !!torre); a.classList.add('on'); clearTimeout(tAviso); tAviso = setTimeout(() => a.classList.remove('on'), 3400); }
+let tAviso; function aviso(t) { const a = $('#aviso'); a.textContent = t; a.classList.add('on'); clearTimeout(tAviso); tAviso = setTimeout(() => a.classList.remove('on'), 3400); }
 
 // ---------- níveis, loja, painéis ----------
 // LOJA. tipo 'uso' acumula na mochila; os outros são equipados (um por espaço). so: classe que pode usar
