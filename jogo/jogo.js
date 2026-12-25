@@ -353,7 +353,7 @@ function htmlLoja(aba) {
 }
 let abaLoja = 'uso';
 function abrirLoja() { painel('loja', htmlLoja(abaLoja)); }
-function refazLoja(i) { if (mochilaAberta()) return refazMochila(i); $('#painel .cx').innerHTML = htmlLoja(abaLoja); const e = document.getElementById(i); (e && !e.disabled ? e : $('#painel .itens button:not([disabled])') || $('#painel [data-a=fechar]')).focus({ preventScroll: true }); }
+function refazLoja(i) { if (mochilaAberta()) return refazMochila(i); if ($('#hforja')) { const p = $('#painel'), y = p.scrollTop, x = p.querySelector('.cx'), z = x.scrollTop; x.innerHTML = htmlForja(); p.scrollTop = y; x.scrollTop = z; const e = i && document.getElementById(i); return void (e && !e.disabled ? e : p.querySelector('[data-a=fechar]')).focus({ preventScroll: true }); } $('#painel .cx').innerHTML = htmlLoja(abaLoja); const e = document.getElementById(i); (e && !e.disabled ? e : $('#painel .itens button:not([disabled])') || $('#painel [data-a=fechar]')).focus({ preventScroll: true }); }
 function comprar(k) {
   if (rede) return rede.compra(k);
   const I = ITENS[k], i = 'i-' + k;
@@ -400,8 +400,15 @@ function htmlStats() {
 }
 function abrirStats() { pend = {}; painel('stats', htmlStats()); }
 function mexer(b) { const k = b.dataset.s, i = b.id; pend[k] = (pend[k] || 0) + +b.dataset.d; $('#painel .cx').innerHTML = htmlStats(); const e = document.getElementById(i); (e.disabled ? $('#conf') || $('#painel button:not([disabled])') : e).focus({ preventScroll: true }); }
+// forja: a melhoria geral, que vale para qualquer arma, e a de cada item da mochila
+const itensForja = () => S.tItens.filter(it => !it.c || it.c === S.cls).sort((a, b) => valeItem('t-' + b.i) - valeItem('t-' + a.i));
+function linhaForja(it) { const I = ITENS['t-' + it.i], q = TORRE.custoMelhoria(it), max = it.u >= TORRE.MAX_U, falta = Math.ceil(q - S.moedas), em = usando(it.t) === 't-' + it.i; return `<div class="${em ? 'mudou' : ''}">${img(I.ico, 'g')}<span><b style="color:${corItem(I)}">${I.nome}</b><small>${em ? 'Em uso. ' : ''}${I.txt}</small>${!max && falta > 0 ? `<em>Faltam ${falta} moedas</em>` : ''}</span><button id="u-${it.i}" data-r="melhora" data-v="${it.i}" aria-label="Melhorar ${I.nome}" ${max || falta > 0 ? 'disabled' : ''}>${max ? 'No máximo' : `Melhorar<br>${img('moeda')} ${q}`}</button></div>`; }
+function htmlForja() {
+  const n = S.arma, c = TORRE.FORJA[n], f = Math.ceil(c - S.moedas), l = itensForja(); return `<h2 id="hforja">Forja do Bento</h2><p class="bol">${img('moeda')} ${Math.floor(S.moedas)} moedas</p><div class="itens"><div>${img(base(), 'g')}<span><b>Todas as armas, nível ${n + 1}</b><small>${c ? 'Dano +22% com qualquer arma' : 'Obra-prima!'}</small>${f > 0 ? `<em>Faltam ${f} moedas</em>` : ''}</span><button id="forjar" data-a="forjar" aria-label="Melhorar todas as armas" ${!c || f > 0 ? 'disabled' : ''}>${c ? `Melhorar<br>${img('moeda')} ${c}` : 'No máximo'}</button></div>${l.map(linhaForja).join('')}</div>
+<p>${l.length ? `Cada melhoria deixa o item 8% mais forte, até +${TORRE.MAX_U}. Itens` : 'Você ainda não tem itens da Torre dos Ecos ou do Titã. Só eles aparecem aqui. Itens'} da lojinha não têm melhoria própria.</p><button class="b2" data-a="fechar">Sair</button>`;
+}
 function loja(t) {
-  if (t === 'arma') { const n = S.arma, c = [30, 70, 130][n]; painel('loja', `<h2>Forja do Bento</h2><p>${eu().arma} ${eu().armas ? 'estão' : 'está'} no nível ${n + 1}. Você tem ${Math.floor(S.moedas)} moedas.</p>${c ? `<button class="card larga" data-a="forjar" ${S.moedas < c ? 'disabled' : ''}>${img(base(), 'g')}<b>Melhorar arma</b><span>Dano +22%. Custa ${c} moedas${S.moedas < c ? ' (faltam ' + Math.ceil(c - S.moedas) + ')' : ''}</span></button>` : '<p>Não dá para melhorar mais. Obra-prima!</p>'}<p>A melhoria vale para qualquer arma que você usar.</p><button class="b2" data-a="fechar">Sair</button>`); }
+  if (t === 'arma') painel('loja', htmlForja());
 }
 function painel(tipo, html) { modo = 'painel'; P.bloq = 0; const p = $('#painel'); p.hidden = false; p.dataset.t = tipo; p.innerHTML = `<div class="cx">${html}</div>`; painelT = performance.now(); setTimeout(() => p.querySelector('button:not([disabled])')?.focus({ preventScroll: true }), 260); } let painelT = 0;
 function fechar() { $('#painel').hidden = true; modo = 'jogo'; engole = .2; salvar(); }
@@ -414,7 +421,7 @@ $('#painel').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || performance.now() - painelT < 250) return; som('clique');
   if (b.dataset.s) return mexer(b); if (b.dataset.b) return comprar(b.dataset.b); if (b.dataset.t) { abaLoja = b.dataset.t; return refazLoja(b.id); }
   const a = b.dataset.a; if (a === 'fechar') fechar(); if (a === 'stats') abrirStats(); if (a === 'refazer') { const c = TORRE.custoRefaz(S.nivel); painel('stats', `<h2>Redistribuir pontos?</h2><p>Você recebe de volta ${postos()} pontos por ${c} moedas. Os bônus de baús e missões continuam.</p><button class="b1" data-a="refaz-sim">Pagar ${c} moedas</button><button class="b2" data-a="stats">Cancelar</button>`); } if (a === 'refaz-sim') { refazer(); abrirStats(); } if (a === 'mochila') abrirMochila(); if (a === 'rank') abrirRank(); if (a === 'rankmais') pedeRank(rankF?.l.length); if (a === 'pausa') { modo = 'jogo'; pausar(); } if (b.dataset.g) abrirMapa(b.dataset.g); if (b.dataset.pesa) return comecaPesadelo(b.dataset.pesa); if (a === 'sairpesa') return saiPesadelo(); if (a === 'vertec') { saiPesadelo(); return abrirMochila('tec'); } if (a === 'confirmar') { for (const k in pend) gastar(k, pend[k]); som('cura'); hudA = ''; fechar(); } if (a === 'sair') { salvar(); menu(); } if (a === 'voltar') { $('#painel').hidden = true; chefeSai(); tiros.splice(0).forEach(t => sumir(t.m)); heroi.visible = true; renascer(); modo = 'jogo'; engole = .2; salvar(); }
-  if (a === 'forjar' && rede) { rede.guarda(); rede.envia({ t: 'forja' }); } else if (a === 'forjar') { S.moedas -= [30, 70, 130][S.arma]; S.arma++; som('bloqueio'); salvar(); loja('arma'); } 
+  if (a === 'forjar' && rede) { rede.guarda(); rede.envia({ t: 'forja' }); } else if (a === 'forjar') { S.moedas -= [30, 70, 130][S.arma]; S.arma++; som('bloqueio'); salvar(); refazLoja('forjar'); } 
 });
 
 // ---------- controles ----------
