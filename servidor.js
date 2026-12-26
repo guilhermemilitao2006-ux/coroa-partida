@@ -1,7 +1,7 @@
 // SERVIDOR do Coroa Partida: entrega o jogo e cuida das salas, grupos, lutas da torre e personagens salvos.
 // Uso: npm start   |   PORT = porta (3000)   |   DADOS = pasta onde os personagens ficam guardados (./dados)
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto'), { WebSocketServer } = require('ws'), T = require('./jogo/regras.js'), D = require('./jogo/duelo.js'), AP = require('./jogo/aparencia.js'), PA = require('./jogo/passe.js'), C = require('./conta.js');
-const PORTA = process.env.PORT || 3000, DADOS = path.resolve(process.env.DADOS || path.join(__dirname, 'dados')), JOGO = path.join(__dirname, 'jogo'), TIPO = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const PORTA = process.env.PORT || 3000, DADOS = path.resolve(process.env.DADOS || path.join(__dirname, 'dados')), JOGO = path.join(__dirname, 'jogo'), TIPO = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 const LOTACAO = 24, MAX_CONEXOES = 300, GRUPO = 4, SALAS = ['Carvalho', 'Cristal', 'Brasa', 'Maré', 'Trovão', 'Névoa'].map((nome, i) => ({ id: i, nome, gente: new Map(), grupos: new Map(), duelos: new Set(), fila: [] }));
 fs.mkdirSync(DADOS, { recursive: true }); const lista = [...'ABCDEFGHJKMNPQRSTUVWXYZ23456789'], codigo = n => Array.from(crypto.randomBytes(n), b => lista[b % lista.length]).join(''), hash = s => crypto.createHash('sha256').update(s).digest('hex');
 
@@ -96,21 +96,19 @@ const FAZ = {
     let id; do id = codigo(8); while (carregar(id)); const ch = T.chancesEl(quantos), el = T.sortearEl(ch, () => crypto.randomInt(2 ** 32) / 2 ** 32); quantos[el] = (quantos[el] || 0) + 1; const seg = codigo(16), p = nascer({ id, hash: hash(seg), nome, cls: m.cls, el, ap: AP.limpa(m.ap), criado: Date.now() }); memoria.set(id, p); suja(p); entra(c, p, id + '-' + seg, ch);
   },
   // a chave é o código do personagem (16 letras) ou a entrada deste aparelho, feita com e-mail e senha (24)
-  entrar(c, m) { if (c.p) return; const [id, seg] = String(m.chave || '').trim().toUpperCase().split('-'), p = seg && carregar(id), h = hash(seg || ''), igual = o => crypto.timingSafeEqual(Buffer.from(h), Buffer.from(o)), s = p?.sess?.find(s => igual(s.h)); if (s) { c.sess = s.h; return entra(c, p); } if (seg?.length === SESSAO) { manda(c, { t: 'semchave', login: 1 }); return erro(c, 'Entre de novo com seu e-mail e sua senha.'); } if (!p || !igual(p.hash)) { c.falhas = (c.falhas || 0) + 1; erro(c, saiu(id) ? 'O servidor recomeçou do zero. Crie o seu personagem novo!' : 'Não achei esse personagem. Confira o código.'); if (c.falhas > 5) c.ws.close(); return manda(c, { t: 'semchave' }); } entra(c, p); },
-  // conta: e-mail e senha presos ao personagem. O código continua valendo e serve para trocar a senha esquecida
-  async login(c, m) {
-    if (c.p || c.pensa) return; const e = C.email(m.e), s = C.texto(m.s); if (!e || !s) return erro(c, 'Preencha o e-mail e a senha.');
-    if (!C.pode('ip ' + c.ip, 30) || !C.pode('par ' + c.ip + ' ' + e, 8) || !C.pode('conta ' + e, 40)) return erro(c, 'Muitas tentativas. Espere 15 minutos e tente de novo.');
-    const p0 = contas.has(e) ? carregar(contas.get(e)) : null; c.pensa = 1; let ok; try { ok = await C.confere(s, p0?.conta?.m === e ? p0.conta.h : null); } finally { c.pensa = 0; } if (ok === null) return erro(c, 'Muita gente entrando agora. Tente de novo em alguns segundos.');
-    const p = p0 && carregar(p0.id); if (!conexoes.has(c) || c.p) return; if (!ok || !p || p.conta?.m !== e) return erro(c, 'E-mail ou senha errados.'); C.acertou('par ' + c.ip + ' ' + e);
-    const seg = codigo(SESSAO); c.sess = hash(seg); p.sess = [...(p.sess || []), { h: c.sess, d: Date.now() }].slice(-6); suja(p); entra(c, p, p.id + '-' + seg);
+  // entra pelo cookie deste aparelho (sessao) ou pelo código do personagem (chave)
+  entrar(c, m) {
+    if (c.p) return; const [id, seg] = String(m.chave || '').trim().toUpperCase().split('-'), dono = i => { const p = seg && carregar(i); return p && crypto.timingSafeEqual(Buffer.from(hash(seg)), Buffer.from(p.hash)) ? p : null; };
+    if (m.sessao) { const s = sessaoDe(c.ck); if (!s) { manda(c, { t: 'semchave', login: 1 }); return erro(c, 'Entre de novo com seu e-mail e sua senha.'); } c.sess = s.h; return entra(c, s.p, undefined, undefined, dono(id) === s.p ? 1 : 0); }
+    const p = dono(id); if (!p) { c.falhas = (c.falhas || 0) + 1; erro(c, saiu(id) ? 'O servidor recomeçou do zero. Crie o seu personagem novo!' : 'Não achei esse personagem. Confira o código.'); if (c.falhas > 5) c.ws.close(); return manda(c, { t: 'semchave' }); } entra(c, p);
   },
+  // conta: e-mail e senha presos ao personagem. O código continua valendo e serve para trocar a senha esquecida
   async conta(c, m) {
     const p = c.p; if (!p || c.sala || c.pensa) return; const e = C.email(m.e) || (p.conta && !m.e ? p.conta.m : ''), s = C.texto(m.s), ruim = !e ? 'Confira o e-mail.' : C.fraca(s, e, p.nome); if (ruim) return erro(c, ruim);
     if (!C.pode('faz ' + c.ip, 20)) return erro(c, 'Muitas tentativas. Espere 15 minutos e tente de novo.'); const minha = () => !contas.has(e) || contas.get(e) === p.id; if (!minha()) return erro(c, 'Esse e-mail já é de outro personagem.');
     // quem entrou com e-mail e senha precisa da senha de agora; quem entrou com o código pode criar outra
     c.pensa = 1; let h; try { if (p.conta && c.sess) { if (!C.pode('troca ' + p.id, 10)) return erro(c, 'Muitas tentativas. Espere 15 minutos e tente de novo.'); const ok = await C.confere(C.texto(m.a), p.conta.h); if (!ok) return erro(c, ok === null ? 'Tente de novo em alguns segundos.' : 'A senha de agora está errada.'); } h = await C.guarda(s); } finally { c.pensa = 0; }
-    if (!h) return erro(c, 'Tente de novo em alguns segundos.'); if (c.p !== p) return; if (!minha()) return erro(c, 'Esse e-mail já é de outro personagem.'); const nova = !p.conta; if (p.conta) contas.delete(p.conta.m); p.conta = { m: e, h, d: Date.now() }; p.sess = (p.sess || []).filter(x => x.h === c.sess); contas.set(e, p.id); suja(p); gravar(); manda(c, { t: 'conta', e: C.disfarca(e), nova });
+    if (!h) return erro(c, 'Tente de novo em alguns segundos.'); if (c.p !== p) return; if (!minha()) return erro(c, 'Esse e-mail já é de outro personagem.'); const nova = !p.conta; if (p.conta) contas.delete(p.conta.m); p.conta = { m: e, h, d: Date.now() }; p.sess = (p.sess || []).filter(x => x.h === c.sess); contas.set(e, p.id); suja(p); gravar(); let b; if (!c.sess) { b = codigo(24); bilhetes.set(b, { c, id: p.id, ate: Date.now() + 60e3 }); } manda(c, { t: 'conta', e: C.disfarca(e), nova, b });
   },
   // código novo: o antigo para de valer. Serve para quem perdeu o código ou mostrou para alguém
   async codigonovo(c, m) {
@@ -118,8 +116,12 @@ const FAZ = {
     c.pensa = 1; let ok; try { ok = await C.confere(C.texto(m.a), p.conta.h); } finally { c.pensa = 0; } if (c.p !== p) return; if (!ok) return erro(c, ok === null ? 'Tente de novo em alguns segundos.' : 'A senha está errada.');
     const seg = codigo(16); p.hash = hash(seg); suja(p); gravar(); manda(c, { t: 'codigo', chave: p.id + '-' + seg });
   },
-  // sai só deste aparelho. Sem conta não sai: o personagem se perderia
-  sairconta(c) { const p = c.p; if (!p?.conta || c.sala) return; if (c.sess) p.sess = (p.sess || []).filter(x => x.h !== c.sess); suja(p); manda(c, { t: 'saiuconta' }); },
+  // apaga o e-mail e a senha. O personagem fica e volta a depender só do código, que é trocado e mostrado
+  async tiraconta(c, m) {
+    const p = c.p; if (!p?.conta || c.sala || c.pensa) return; if (!C.pode('troca ' + p.id, 10)) return erro(c, 'Muitas tentativas. Espere 15 minutos e tente de novo.');
+    c.pensa = 1; let ok; try { ok = await C.confere(C.texto(m.a), p.conta.h); } finally { c.pensa = 0; } if (c.p !== p || !p.conta) return; if (!ok) return erro(c, ok === null ? 'Tente de novo em alguns segundos.' : 'A senha está errada.');
+    const seg = codigo(16); contas.delete(p.conta.m); delete p.conta; delete p.sess; p.hash = hash(seg); c.sess = null; suja(p); gravar(); manda(c, { t: 'semconta', chave: p.id + '-' + seg });
+  },
   sala(c, m) { if (!c.p || c.sala) return; const s = SALAS[m.id | 0]; if (!s) return; if (s.gente.size >= LOTACAO) return erro(c, 'Este servidor está cheio. Escolha outro.'); c.sala = s; c.x = 24; c.z = 78; s.gente.set(c.p.id, c); manda(c, { t: 'sala', nome: s.nome, gente: [...s.gente.values()].filter(o => o !== c).map(cartao), g: resumoGrupos(s), top: top5() }); manda(c, estadoMundo(s)); manda(c, estadoArena(s)); manda(c, estadoSemana()); if (m.v !== VERSAO) setTimeout(() => manda(c, { t: 'recado', m: 'O jogo tem versão nova! Recarregue a página para ver as novidades.' }), 4500); todos(s, { t: 'entrou', g: cartao(c) }, c); },
   p(c, m) { if (!c.sala || ![m.x, m.z, m.fx, m.fz].every(Number.isFinite)) return; if (c.grupo?.luta && m.l) return c.grupo.luta.mover(c.p.id, m); if (m.l) return; c.x = Math.max(0, Math.min(48, m.x)); c.z = Math.max(0, Math.min(410, m.z)); c.fx = Math.max(-1, Math.min(1, m.fx)); c.fz = Math.max(-1, Math.min(1, m.fz)); c.q = m.q | 0; c.andou = 1; },
   a(c, m) { if (c.grupo?.luta && ['def', 'pod', 'esp', 'poc', ...(c.grupo.duelo ? ['atq'] : [])].includes(m.a)) c.grupo.luta.acao(c.p.id, m.a, Number.isFinite(m.fx) && Number.isFinite(m.fz) ? { fx: m.fx, fz: m.fz } : {}); },
@@ -174,19 +176,46 @@ const FAZ = {
   semana(c) { const s = c.sala; if (!s || c.grupo?.luta) return; sairGrupo(c); if (saiFila(c)) avisaArena(s); const g = { semana: 1, sala: s, m: [c], estado: 'luta', luta: null, votos: new Set(), resto: [], tique: 0 }; s.duelos.add(g); c.grupo = g; comecarSemana(g); },
   voto(c) { const g = c.grupo; if (!g?.mundo && g?.estado === 'fim') { g.votos.add(c); contaVotos(g); } },
 };
-function entra(c, p, chave, sorte) { for (const o of conexoes) if (o !== c && o.p?.id === p.id) { manda(o, { t: 'fora', m: 'Seu personagem entrou em outro lugar.' }); sai(o); o.ws.close(); } c.p = p; p.av = { ...T.novaAv(), ...p.av }; PA.vira(p.av.passe, T.diaDe(Date.now())); memoria.set(p.id, p); medeForca(p); manda(c, { t: 'oi', v: VERSAO, agora: relogio(), id: p.id, chave, p: publico(p), salas: resumoSalas(), sorte }); }
+function entra(c, p, chave, sorte, cod) { for (const o of conexoes) if (o !== c && o.p?.id === p.id) { manda(o, { t: 'fora', m: 'Seu personagem entrou em outro lugar.' }); sai(o); o.ws.close(); } c.p = p; p.av = { ...T.novaAv(), ...p.av }; PA.vira(p.av.passe, T.diaDe(Date.now())); memoria.set(p.id, p); medeForca(p); manda(c, { t: 'oi', v: VERSAO, agora: relogio(), id: p.id, chave, p: publico(p), salas: resumoSalas(), sorte, sess: c.sess ? 1 : 0, cod }); }
 function sai(c) { if (c.sala) { sairGrupo(c); if (saiFila(c)) avisaArena(c.sala); c.sala.gente.delete(c.p.id); todos(c.sala, { t: 'saiu', id: c.p.id }); c.sala = null; } if (c.p) suja(c.p); c.p = null; conexoes.delete(c); }
 const criacoes = new Map(); setInterval(() => criacoes.clear(), 36e5).unref();
 
+// ---------- entrada deste aparelho: um cookie que o código da página não consegue ler (HttpOnly). No arquivo do personagem fica só o embaralhado
+const ANO = 400 * 864e5, bilhetes = new Map(), cookieDe = q => Object.fromEntries(String(q.headers.cookie || '').split(';').map(x => { const i = x.indexOf('='); return [x.slice(0, i).trim(), x.slice(i + 1).trim()]; })), emCasa = q => /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(q.headers.host || ''), nomeCk = q => emCasa(q) ? 'coroa' : '__Host-coroa', ipDe = q => String(q.headers['x-forwarded-for'] || q.socket.remoteAddress).split(',').pop().trim();
+const daqui = q => { try { return new URL(q.headers.origin).host === q.headers.host; } catch { return false; } }, limpaSess = p => (p.sess || []).filter(x => x.d > Date.now() - ANO);
+function sessaoDe(v) { const [id, seg] = String(v || '').split('-'); if (seg?.length !== SESSAO) return null; const p = carregar(id), h = Buffer.from(hash(seg)), s = p?.conta && limpaSess(p).find(s => crypto.timingSafeEqual(h, Buffer.from(s.h))); return s ? { p, h: s.h } : null; }
+function cookies(q, v) { const fim = `; Path=/; SameSite=Strict; Max-Age=${v ? ANO / 1000 : 0}${emCasa(q) ? '' : '; Secure'}`; return [`${nomeCk(q)}=${v}; HttpOnly${fim}`, `coroa-conta=${v ? 1 : ''}${fim}`]; } // o segundo só avisa a página que existe uma entrada, sem dizer qual
+function novaSessao(q, p) { const seg = codigo(SESSAO), h = hash(seg); p.sess = [...limpaSess(p), { h, d: Date.now() }].slice(-6); suja(p); return { h, ck: cookies(q, p.id + '-' + seg) }; }
+setInterval(() => { for (const [k, b] of bilhetes) if (b.ate < Date.now()) bilhetes.delete(k); }, 60e3).unref();
+const corpo = q => new Promise(ok => { const l = []; let n = 0; q.on('data', d => { n += d.length; if (n > 2048) { ok(null); q.pause(); } else l.push(d); }); q.on('error', () => ok(null)); q.on('end', () => { try { const o = JSON.parse(Buffer.concat(l)); ok(o && typeof o === 'object' ? o : null); } catch { ok(null); } }); });
+const WEB = {
+  async '/conta/entrar'(q, m) {
+    const ip = ipDe(q), e = C.email(m.e), s = C.texto(m.s); if (!e || !s) return { m: 'Preencha o e-mail e a senha.' };
+    if (!C.pode('ip ' + ip, 30) || !C.pode('par ' + ip + ' ' + e, 8) || !C.pode('conta ' + e, 40)) return { m: 'Muitas tentativas. Espere 15 minutos e tente de novo.' };
+    const id = contas.get(e), g = id && carregar(id)?.conta, ok = await C.confere(s, g?.m === e ? g.h : null); if (ok === null) return { m: 'Muita gente entrando agora. Tente de novo em alguns segundos.' };
+    const p = id && carregar(id); if (!ok || p?.conta?.h !== g.h) return { m: 'E-mail ou senha errados.' }; C.acertou('par ' + ip + ' ' + e); WEB['/conta/sair'](q); return { ck: novaSessao(q, p).ck };
+  },
+  // quem acabou de criar o login já está dentro: troca um bilhete de uso único pelo cookie
+  '/conta/bilhete'(q, m) { const b = bilhetes.get(String(m.b)); bilhetes.delete(String(m.b)); if (!b || b.ate < Date.now() || b.c.p?.id !== b.id || !b.c.p.conta) return { m: 'Entre de novo com seu e-mail e sua senha.' }; const s = novaSessao(q, b.c.p); b.c.sess = s.h; return { ck: s.ck }; },
+  '/conta/sair'(q) { const s = sessaoDe(cookieDe(q)[nomeCk(q)]); if (s) { s.p.sess = s.p.sess.filter(x => x.h !== s.h); suja(s.p); } return { ck: cookies(q, '') }; },
+};
+async function api(q, r, f) {
+  const fim = (st, o, ck) => { r.writeHead(st, { 'content-type': 'application/json', 'cache-control': 'no-store', ...(st === 200 ? {} : { connection: 'close' }), ...(ck ? { 'set-cookie': ck } : {}) }); r.end(JSON.stringify(o)); };
+  if (!daqui(q) || !/^application\/json/.test(q.headers['content-type'] || '')) return fim(403, { m: 'Não deu certo.' }); const m = await corpo(q); if (!m) return fim(400, { m: 'Não deu certo.' });
+  try { const o = await f(q, m); fim(200, o.m ? { m: o.m } : { ok: 1 }, o.ck); } catch (e) { console.error('falha em', q.url, e); fim(500, { m: 'Não deu certo. Tente de novo.' }); }
+}
+// a página só aceita código, imagens e conversa deste mesmo servidor, e não abre dentro de outro site
+function cabecas(q) { const h = /^[\w.:-]+$/.test(q.headers.host || '') ? q.headers.host : '', casa = emCasa(q); return { 'x-content-type-options': 'nosniff', 'referrer-policy': 'same-origin', 'x-frame-options': 'DENY', 'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=()', 'content-security-policy': `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' ${h ? (casa ? 'ws://' : 'wss://') + h : ''}; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`, ...(casa ? {} : { 'strict-transport-security': 'max-age=31536000' }) }; }
+let motor = null; // o motor 3D vai comprimido e fica guardado no navegador
 // ---------- web
 const servidor = http.createServer((q, r) => {
-  const u = decodeURIComponentSeguro(q.url.split('?')[0]); if (q.method !== 'GET' && q.method !== 'HEAD') { r.writeHead(405); return r.end(); } if (u === '/online') { r.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }); return r.end(JSON.stringify({ coroa: 1, v: VERSAO, salas: resumoSalas() })); }
-  const f = path.join(JOGO, u === '/' ? 'index.html' : u); if (!f.startsWith(JOGO + path.sep) || !TIPO[path.extname(f)]) { r.writeHead(404); return r.end('Não encontrado'); } fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); return r.end('Não encontrado'); } r.writeHead(200, { 'content-type': TIPO[path.extname(f)], 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' }); r.end(d); });
+  for (const [k, v] of Object.entries(cabecas(q))) r.setHeader(k, v); const u = decodeURIComponentSeguro(q.url.split('?')[0]); if (q.method === 'POST' && Object.hasOwn(WEB, u)) return api(q, r, WEB[u]); if (q.method !== 'GET' && q.method !== 'HEAD') { r.writeHead(405); return r.end(); } if (u === '/online') { r.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }); return r.end(JSON.stringify({ coroa: 1, v: VERSAO, salas: resumoSalas() })); }
+  const f = path.join(JOGO, u === '/' ? 'index.html' : u); if (!f.startsWith(JOGO + path.sep) || !TIPO[path.extname(f)]) { r.writeHead(404); return r.end('Não encontrado'); } fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); return r.end('Não encontrado'); } const fixo = /[\\/](three\.min\.js|jersey15\.woff2)$/.test(f), gz = /three\.min\.js$/.test(f) && /\bgzip\b/.test(q.headers['accept-encoding'] || ''); if (gz) d = motor ||= require('zlib').gzipSync(d); r.writeHead(200, { 'content-type': TIPO[path.extname(f)], 'cache-control': fixo ? 'public, max-age=2592000' : 'no-cache', ...(gz ? { 'content-encoding': 'gzip', vary: 'accept-encoding' } : {}) }); r.end(d); });
 });
 function decodeURIComponentSeguro(u) { try { return decodeURIComponent(u); } catch { return '/404'; } }
 const wss = new WebSocketServer({ server: servidor, path: '/ws', maxPayload: 4096 });
 wss.on('connection', (ws, q) => {
-  const o = q.headers.origin; let host = ''; try { host = new URL(o).host; } catch { } if ((o && host !== q.headers.host) || conexoes.size >= MAX_CONEXOES) return ws.close(1013); const c = { ws, ip: String(q.headers['x-forwarded-for'] || q.socket.remoteAddress).split(',').pop().trim(), n: 0, vivo: 1 }; conexoes.add(c);
+  const o = q.headers.origin; let host = ''; try { host = new URL(o).host; } catch { } if ((o && host !== q.headers.host) || conexoes.size >= MAX_CONEXOES) return ws.close(1013); const c = { ws, ck: o ? cookieDe(q)[nomeCk(q)] : '', ip: ipDe(q), n: 0, vivo: 1 }; conexoes.add(c);
   ws.on('message', d => { if (++c.n > 120) { if (c.n > 400) ws.terminate(); return; } let m; try { m = JSON.parse(d); } catch { return; } if (m && typeof m === 'object' && Object.hasOwn(FAZ, m.t)) { const f = e => console.error('falha em', m.t, e); try { FAZ[m.t](c, m)?.catch?.(f); } catch (e) { f(e); } } });
   ws.on('pong', () => { c.vivo = 1; }); ws.on('close', () => sai(c)); ws.on('error', () => { });
 });
