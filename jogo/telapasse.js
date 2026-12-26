@@ -23,7 +23,7 @@ function sairPasse() { $('#passe').hidden = true; if (pv.modo === 'on') passeRed
 function pegaPasse(i) { if (pv.modo === 'on') return passeRede.pega(i); const R = PASSE.pega(S.passe, S, S, i); if (R) { salvar(); festaPasse(R); desenhaPasse(); } }
 function festaPasse(R) {
   som(R.t === 'moedas' ? 'moeda' : 'nivel'); const [, f] = PREMIO_PASSE[R.t];
-  pv.msg = R.k ? `${R.t === 'titulo' ? `Título ${PROVAS.TITULOS[R.k].nome}` : f(R.k)} é seu para sempre. Use na mochila, na aba Visual.` : R.troco ? `${R.n ? `Você ganhou ${f(R.n)}. ` : ''}Não coube tudo na bolsa: o resto virou ${R.troco} moedas.` : `Você ganhou ${f(R.n).toLowerCase()}.`; const m = $('#passe .pmsg'); if (m) m.textContent = pv.msg;
+  pv.msg = R.k ? `${R.t === 'titulo' ? `Título ${PROVAS.TITULOS[R.k].nome}` : f(R.k)} é ${R.t === 'aura' ? 'sua' : 'seu'} para sempre. Use na mochila, na aba Visual.` : R.troco ? `${R.n ? `Você ganhou ${f(R.n)}. ` : ''}Não coube tudo na bolsa: o resto virou ${R.troco} moedas.` : `Você ganhou ${f(R.n).toLowerCase()}.`; const m = $('#passe .pmsg'); if (m) m.textContent = pv.msg;
 }
 function desenhaPasse() {
   const cx = $('#passe'); if (cx.hidden) return; const on = pv.modo === 'on', D = on ? passeRede.dados() : S, d = on ? passeRede.dia() : hoje(), P = PASSE.vira(JSON.parse(JSON.stringify(on ? D.P : D.passe)), d), nv = PASSE.nivel(P), max = nv >= PASSE.NIVEIS, ab = PASSE.aberta(d), f = PASSE.faltam(d), dentro = P.l % PASSE.POR_NIVEL, n = PASSE.livres(P), y = cx.querySelector('.pmeio')?.scrollTop || 0;
