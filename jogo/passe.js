@@ -40,6 +40,6 @@ const PASSE = (() => {
   const novoLuxo = () => ({ tem: [], usa: [] });
   function vesteLuxo(L, k, liga = !L.usa.includes(k)) { if (!Object.hasOwn(LUXO, k) || !L.tem.includes(k)) return false; const g = LUXO[k].grupo; L.usa = L.usa.filter(q => q !== k && !(liga && g && LUXO[q].grupo === g)); if (liga) L.usa.push(k); return true; }
   function pegaLuxo(L, P, pago, k) { if (!pago || !daVez.includes(k) || LUXO[k].i > nivel(P) || L.tem.includes(k)) return false; L.tem.push(k); return vesteLuxo(L, k, true); }
-  return { vende: false, LUXO, PASSES, daVez, novoLuxo, vesteLuxo, pegaLuxo, NOME, TEMPORADA, INICIO, FIM, POR_NIVEL, NIVEIS, TETO_LUTA, LUAS_DIA, LUAS_SEMANA, LUTA, PREMIOS, novo, aberta, faltam, missoes, semanais, nivel, falta, livres, vira, junta, anota, pega };
+  return { vende: false, PRECO: 1490, LUXO, PASSES, daVez, novoLuxo, vesteLuxo, pegaLuxo, NOME, TEMPORADA, INICIO, FIM, POR_NIVEL, NIVEIS, TETO_LUTA, LUAS_DIA, LUAS_SEMANA, LUTA, PREMIOS, novo, aberta, faltam, missoes, semanais, nivel, falta, livres, vira, junta, anota, pega };
 })();
 if (typeof module !== 'undefined') module.exports = PASSE;

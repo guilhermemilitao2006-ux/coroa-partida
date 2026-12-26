@@ -39,7 +39,8 @@ Use uma única máquina: as salas ficam na memória dela. Faça cópia da pasta 
 
 - `servidor.js`: salas, grupos, lutas e personagens salvos
 - `jogo/three.min.js`: motor 3D Three.js r128 (licença MIT); `jogo/jersey15.woff2`: letra Jersey 15 (licença em `licencas/`). Nada é carregado de outros sites, e o servidor manda o navegador recusar o que vier de fora
-- `jogo/luxo.js`: visuais pagos do passe (só desenho) e a coleção da mochila, com uma capa por temporada (`PASSE.PASSES` em `jogo/passe.js`). O que é de cada um fica no servidor (`p.pago` e `p.luxo`); ainda não há venda. Para testar no computador: `PAGO_TESTE=1 npm start`, que nunca funciona na Railway
+- `loja.js`: venda do passe pago por Pix, pelo Mercado Pago. Fica fechada até existirem três variáveis na Railway: `MP_CHAVE` (chave secreta, nunca no código nem no GitHub), `CONTATO` (e-mail para dúvidas e devoluções, aparece na tela) e `LOJA` (`1` abre para todos; o nome de um personagem abre só para ele, para testar). O preço é `PRECO`, em centavos, em `jogo/passe.js`. O servidor pergunta ao Mercado Pago se o Pix caiu; devolver o dinheiro por lá tira os visuais sozinho em até 12 horas. Teste com um banco de mentira: `node teste-loja.js . servidor`
+- `jogo/luxo.js`: visuais pagos do passe (só desenho) e a coleção da mochila, com uma capa por temporada (`PASSE.PASSES` em `jogo/passe.js`). O que é de cada um fica no servidor (`p.pago` e `p.luxo`); a venda é do `loja.js`. Para testar no computador: `PAGO_TESTE=1 npm start`, que nunca funciona na Railway
 - `conta.js`: e-mail e senha do personagem online (scrypt, tentativas limitadas; a senha nunca é guardada). A pasta `DADOS` passa a ter e-mails: não deixe cópia dela em lugar público
 - `jogo/regras.js`: chefes, itens e luta (o servidor e o modo solo usam o mesmo arquivo)
 - `jogo/desafio.js`: dificuldade de cada região da história

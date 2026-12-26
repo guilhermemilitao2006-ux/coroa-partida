@@ -1,6 +1,6 @@
 // SERVIDOR do Coroa Partida: entrega o jogo e cuida das salas, grupos, lutas da torre e personagens salvos.
 // Uso: npm start   |   PORT = porta (3000)   |   DADOS = pasta onde os personagens ficam guardados (./dados)
-const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto'), { WebSocketServer } = require('ws'), T = require('./jogo/regras.js'), D = require('./jogo/duelo.js'), AP = require('./jogo/aparencia.js'), PA = require('./jogo/passe.js'), C = require('./conta.js');
+const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto'), { WebSocketServer } = require('ws'), T = require('./jogo/regras.js'), D = require('./jogo/duelo.js'), AP = require('./jogo/aparencia.js'), PA = require('./jogo/passe.js'), C = require('./conta.js'), abreLoja = require('./loja.js');
 const PORTA = process.env.PORT || 3000, DADOS = path.resolve(process.env.DADOS || path.join(__dirname, 'dados')), JOGO = path.join(__dirname, 'jogo'), TIPO = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 const LOTACAO = 24, MAX_CONEXOES = 300, GRUPO = 4, SALAS = ['Carvalho', 'Cristal', 'Brasa', 'Maré', 'Trovão', 'Névoa'].map((nome, i) => ({ id: i, nome, gente: new Map(), grupos: new Map(), duelos: new Set(), fila: [] }));
 fs.mkdirSync(DADOS, { recursive: true }); const lista = [...'ABCDEFGHJKMNPQRSTUVWXYZ23456789'], codigo = n => Array.from(crypto.randomBytes(n), b => lista[b % lista.length]).join(''), hash = s => crypto.createHash('sha256').update(s).digest('hex');
@@ -142,6 +142,13 @@ const FAZ = {
     if (m.o === 'ativar') { if (!PAGO_TESTE || p.pago === PA.TEMPORADA) return; p.pago = PA.TEMPORADA; } else if (m.o === 'pega') { if (!PA.pegaLuxo(L, p.av.passe, p.pago === PA.TEMPORADA, k)) return; } else if (m.o !== 'usa' || !PA.vesteLuxo(L, k)) return;
     p.luxo = L; mudou(c, 1); if (m.o !== 'usa') manda(c, { t: 'luxo', k: m.o === 'pega' ? k : '' });
   },
+  // compra do passe pago. "abre" gera o Pix (ou mostra o que ainda vale), "ve" pergunta agora ao Mercado Pago
+  async pix(c, m) {
+    const p = c.p; if (!p || c.grupo?.luta || c.pix) return; c.pix = 1; try {
+      if (m.o === 'abre') { if (m.ok !== 1) return manda(c, { t: 'pix', m: 'Marque a caixinha para continuar.' }); if (!C.pode('pix ' + p.id, 12)) return manda(c, { t: 'pix', m: 'Muitas tentativas. Espere 15 minutos.' }); const r = await LOJA.compra(p); if (c.p === p && (r.cod || r.m)) manda(c, { t: 'pix', ...r }); }
+      else if (m.o === 've') { if (c.tPix > Date.now()) return manda(c, { t: 'pix', m: 'Ainda não chegou. Costuma levar alguns segundos.' }); c.tPix = Date.now() + 4000; if (!await LOJA.confere(p) && c.p === p) manda(c, { t: 'pix', m: 'Ainda não chegou. Costuma levar alguns segundos.' }); }
+    } finally { c.pix = 0; }
+  },
   // só a pedido da pessoa: cobra as moedas e volta ao nível 1. A história, os itens e o andar da torre ficam
   renascer(c) { const p = c.p; if (!p || c.grupo?.luta) return; const m = T.impedeRen(p); if (m) return erro(c, m); const n = T.ptsRen(p); p.moedas = Math.round((p.moedas - T.REN.custo[p.ren | 0]) * 100) / 100; for (const k in p.st) p.st[k] = 0; Object.assign(p, { nivel: 1, xp: 0, ren: (p.ren | 0) + 1, pts: n }); mudou(c, 1); if (c.grupo && c.sala) avisaGrupos(c.sala); },
   refaz(c) { const p = c.p; if (!p || c.grupo?.luta) return; const n = Object.values(p.st).reduce((a, b) => a + b, 0), q = T.custoRefaz(p.nivel); if (!n || p.moedas < q) return; p.moedas = Math.round((p.moedas - q) * 100) / 100; p.pts += n; for (const k in p.st) p.st[k] = 0; manda(c, { t: 'comprou', k: 'refaz' }); mudou(c); },
@@ -184,8 +191,13 @@ const FAZ = {
   semana(c) { const s = c.sala; if (!s || c.grupo?.luta) return; sairGrupo(c); if (saiFila(c)) avisaArena(s); const g = { semana: 1, sala: s, m: [c], estado: 'luta', luta: null, votos: new Set(), resto: [], tique: 0 }; s.duelos.add(g); c.grupo = g; comecarSemana(g); },
   voto(c) { const g = c.grupo; if (!g?.mundo && g?.estado === 'fim') { g.votos.add(c); contaVotos(g); } },
 };
-function entra(c, p, chave, sorte, cod) { for (const o of conexoes) if (o !== c && o.p?.id === p.id) { manda(o, { t: 'fora', m: 'Seu personagem entrou em outro lugar.' }); sai(o); o.ws.close(); } c.p = p; p.av = { ...T.novaAv(), ...p.av }; PA.vira(p.av.passe, T.diaDe(Date.now())); memoria.set(p.id, p); medeForca(p); manda(c, { t: 'oi', v: VERSAO, agora: relogio(), id: p.id, chave, p: publico(p), salas: resumoSalas(), sorte, sess: c.sess ? 1 : 0, cod, vende: PAGO_TESTE ? 1 : 0 }); }
+function entra(c, p, chave, sorte, cod) { for (const o of conexoes) if (o !== c && o.p?.id === p.id) { manda(o, { t: 'fora', m: 'Seu personagem entrou em outro lugar.' }); sai(o); o.ws.close(); } c.p = p; p.av = { ...T.novaAv(), ...p.av }; PA.vira(p.av.passe, T.diaDe(Date.now())); memoria.set(p.id, p); medeForca(p); manda(c, { t: 'oi', v: VERSAO, agora: relogio(), id: p.id, chave, p: publico(p), salas: resumoSalas(), sorte, sess: c.sess ? 1 : 0, cod, vende: PAGO_TESTE ? 1 : LOJA.vende(p) ? 2 : 0, contato: LOJA.contato || undefined, pix: LOJA.pendente(p) }); }
 function sai(c) { if (c.sala) { sairGrupo(c); if (saiFila(c)) avisaArena(c.sala); c.sala.gente.delete(c.p.id); todos(c.sala, { t: 'saiu', id: c.p.id }); c.sala = null; } if (c.p) suja(c.p); c.p = null; conexoes.delete(c); }
+// a loja avisa que o dinheiro chegou (ou voltou). Vale mesmo com a pessoa fora do jogo
+const dentro = id => [...conexoes].find(c => c.p?.id === id), poePago = (id, f) => { const c = dentro(id), p = c?.p || carregar(id); if (!p) return false; f(p); suja(p); gravar(); if (sujos.has(id)) return false; if (c) mudou(c, !c.grupo?.luta); return c || true; };
+const LOJA = abreLoja({ dados: DADOS, preco: PA.PRECO, temporada: PA.TEMPORADA, nome: PA.NOME, liso: chaveNome, aberta: () => PA.aberta(T.diaDe(Date.now())),
+  libera(id, t) { const c = poePago(id, p => { p.pago = t; p.luxo ||= PA.novoLuxo(); }); if (c?.ws) manda(c, { t: 'luxo', k: '', pago: 1 }); return !!c; },
+  tira(id, t) { return !!poePago(id, p => { if (p.pago === t) p.pago = 0; const fica = k => PA.LUXO[k]?.t !== t; if (p.luxo) p.luxo = { tem: p.luxo.tem.filter(fica), usa: p.luxo.usa.filter(fica) }; }); } });
 const criacoes = new Map(); setInterval(() => criacoes.clear(), 36e5).unref();
 
 // ---------- entrada deste aparelho: um cookie que o código da página não consegue ler (HttpOnly). No arquivo do personagem fica só o embaralhado
