@@ -1,7 +1,7 @@
 // REGRAS DA TORRE: chefes, golpes, dano e itens. Não desenha nada.
 // O mesmo arquivo roda no navegador (modo solo) e no servidor (modo online), para a luta ser igual nos dois.
 const TORRE = (() => {
-  const PV = typeof PROVAS !== 'undefined' ? PROVAS : require('./provas.js');
+  const PV = typeof PROVAS !== 'undefined' ? PROVAS : require('./provas.js'), PA = typeof PASSE !== 'undefined' ? PASSE : require('./passe.js');
   const RAIO = 9.2;
   // ---------- elementos. r: raridade; f: família, que decide contra qual fraqueza ele vale; b: bônus sempre ligado
   const RAROS = [{ nome: 'Raro', p: .66, cor: '#2f7fe0' }, { nome: 'Épico', p: .26, cor: '#a03fd0' }, { nome: 'Lendário', p: .08, cor: '#f0a020' }];
@@ -123,7 +123,7 @@ const TORRE = (() => {
   const parteXp = (nivel, f) => Math.min(600, Math.round(xpProx(nivel) * f)), premioMissao = (i, nivel) => ({ m: [35, 40, 60, 80][i], x: parteXp(nivel, i === 3 ? .25 : .15), f: i === 3 ? 1 : 0 }), premioCaca = (nivel, tem) => ({ m: tem ? 120 : 60, x: parteXp(nivel, .35), novo: tem ? 0 : 1 });
   const PEIXES = { lambari: { p: 3, r: 0, b: { cura: 1.5 } }, tilapia: { p: 5, r: 0, b: { def: .1 } }, tucunare: { p: 8, r: 1, b: { dano: .12 } }, enguia: { p: 10, r: 1, b: { rit: .12 } }, carpa: { p: 18, r: 2, b: { moeda: .5 } }, lua: { p: 35, r: 2, b: { dano: .15, poder: .2, crit: .1 } } }, PX = Object.keys(PEIXES), AGUAS = { vila: { lambari: 55, tilapia: 35, carpa: 10 }, rio: { lambari: 35, tucunare: 35, enguia: 22, carpa: 8 }, lago: { tilapia: 30, tucunare: 30, enguia: 23, carpa: 10, lua: 7 } };
   const sortearPeixe = l => { let q = Math.random() * 100; for (const k in AGUAS[l]) if ((q -= AGUAS[l][k]) < 0) return k; return Object.keys(AGUAS[l])[0]; };
-  const novaAv = () => ({ selos: [], feitos: [], presos: [], itens: [], falou: 0, gato: 0, chefe: 0, fim: 0, golem: 0, fim2: 0, caldeiroes: [], cuca: 0, fim3: 0, retratos: [], rei: 0, fim4: 0, provas: [], uso: PV.novoUso(), arma: 0, pocoes: 1, azuis: 0, furias: 0, penas: 0, cp: 'vila', tempo: 0, mortes: 0, peixes: {}, dia: { d: 0, q: [0, 0, 0], c: [0, 0], ok: [0, 0, 0, 0] } });
+  const novaAv = () => ({ selos: [], feitos: [], presos: [], itens: [], falou: 0, gato: 0, chefe: 0, fim: 0, golem: 0, fim2: 0, caldeiroes: [], cuca: 0, fim3: 0, retratos: [], rei: 0, fim4: 0, provas: [], uso: PV.novoUso(), arma: 0, pocoes: 1, azuis: 0, furias: 0, penas: 0, cp: 'vila', tempo: 0, mortes: 0, peixes: {}, dia: { d: 0, q: [0, 0, 0], c: [0, 0], ok: [0, 0, 0, 0] }, passe: PA.novo() });
   const PESAD = ['pa', 'pg', 'pc', 'pr'], temFeito = f => Object.hasOwn(FEITO, f), extrasAv = av => { const o = {}; for (const f of av?.feitos || []) for (const c in FEITO[f]) o[c] = (o[c] || 0) + FEITO[f][c]; if (av?.gato >= 3) o.crit = (o.crit || 0) + .1; return o; };
   // junta o que o jogador mandou ao que já estava salvo: a história só anda para a frente, na ordem certa. Devolve os pontos ganhos
   function juntarAv(av, n, hoje = diaDe(Date.now()), ex = {}) {
@@ -135,6 +135,7 @@ const TORRE = (() => {
     // provas: as do pesadelo pedem o chefe já vencido na história; a da semana só o servidor dá
     lista('provas', v => Object.hasOwn(PV.LISTA, v) && !PV.LISTA[v].servidor && (PV.LISTA[v].antes ? PV.LISTA[v].antes(av) : PESAD.some(k => av.provas.includes(k)))); if (n.uso) av.uso = PV.limpaUso(n.uso, { ...av, ...ex });
     if (n.peixes && typeof n.peixes === 'object') for (const k of PX) av.peixes[k] = num(n.peixes[k], 30);
+    PA.junta(av.passe, hoje, n.passe); // passe: só as contagens; prêmio pego quem marca é o servidor
     // mural: o progresso vem do jogador e só cresce; quem marca prêmio pego (ok) e caçada vencida (c = 2) é o servidor
     const D = n.dia; if (av.dia.d !== hoje) av.dia = { d: hoje, q: [0, 0, 0], c: [0, 0], ok: [0, 0, 0, 0] }; if (D && D.d === hoje && Array.isArray(D.q) && Array.isArray(D.c)) { missoesDia(hoje).forEach((m, i) => { av.dia.q[i] = Math.max(av.dia.q[i], num(D.q[i], m.n)); }); for (const i of [0, 1]) if (!i || av.chefe) av.dia.c[i] = Math.max(av.dia.c[i], num(D.c[i], 1)); } return pts;
   }

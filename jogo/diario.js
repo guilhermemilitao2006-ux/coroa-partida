@@ -19,14 +19,14 @@ const NOME_PX = { lambari: 'Lambari', tilapia: 'Tilápia', tucunare: 'Tucunaré'
 const TX_MISSAO = { mata: n => `Vença ${n} monstros`, gosma: n => `Vença ${n} gosmas`, goblin: n => `Vença ${n} goblins da brasa`, esqueleto: n => `Vença ${n} esqueletos musgosos`, poder: n => `Use seu poder elemental ${n} vezes`, moedas: n => `Pegue ${n} moedas do chão`, critico: n => `Acerte ${n} golpes críticos`, pesca: n => `Pesque ${n} peixes`, torre: () => 'Vença um andar da Torre dos Ecos', caca: () => 'Complete uma caçada' };
 const ICO_MISSAO = { mata: 'espada', gosma: 'agua', goblin: 'fogo', esqueleto: 'caveira', poder: 'estrela', moedas: 'moeda', critico: 'alvo', pesca: 'px-lambari', torre: 'coroa', caca: 'caveira' };
 function conta(k, n = 1) { // soma no mural o que acabou de acontecer
-  if (!S.falou) return; const D = doDia(); TORRE.missoesDia(D.d).forEach((m, i) => { if (m.k !== k || D.q[i] >= m.n) return; D.q[i] = Math.min(m.n, D.q[i] + n); if (D.q[i] >= m.n) { aviso('Missão pronta! Pegue o prêmio no mural da vila'); som('nivel'); salvar(); } });
+  contaPasse(k, n); if (!S.falou) return; const D = doDia(); TORRE.missoesDia(D.d).forEach((m, i) => { if (m.k !== k || D.q[i] >= m.n) return; D.q[i] = Math.min(m.n, D.q[i] + n); if (D.q[i] >= m.n) { aviso('Missão pronta! Pegue o prêmio no mural da vila'); som('nivel'); salvar(); } });
 }
 const pronta = (D, i) => i < 3 ? D.q[i] >= TORRE.missoesDia(D.d)[i].n : D.ok[0] && D.ok[1] && D.ok[2];
 function pegarMissao(i) {
   const D = doDia(); if (!pronta(D, i) || D.ok[i]) return; if (rede) { rede.guarda(); return rede.envia({ t: 'mural', i }); }
   const R = TORRE.premioMissao(i, S.nivel); D.ok[i] = 1; S.moedas += R.m; if (R.f) S.furias = Math.min(5, S.furias + R.f); festaMissao(i, R); ganharXp(R.x); salvar(); abrirMural();
 }
-function festaMissao(i, R) { som('moeda'); aviso(`Prêmio: ${R.m} moedas e ${R.x} de experiência${R.f ? ' e um elixir da fúria' : ''}`); hudA = ''; }
+function festaMissao(i, R) { contaPasse('mural'); som('moeda'); aviso(`Prêmio: ${R.m} moedas e ${R.x} de experiência${R.f ? ' e um elixir da fúria' : ''}`); hudA = ''; }
 function falta() { const s = Math.max(0, TORRE.fimDoDia(hoje()) - Date.now() - (rede ? desvioDia : 0)) / 1000, h = Math.floor(s / 3600); return h ? `${h} h` : `${Math.ceil(s / 60)} min`; }
 function abrirMural() {
   if (!S.falou) return falar('Mural da vila', ['O mural está cheio de pedidos. Fale primeiro com a Anciã Mirta, na praça.']); const D = doDia(); D.v = 1;

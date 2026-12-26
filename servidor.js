@@ -1,6 +1,6 @@
 // SERVIDOR do Coroa Partida: entrega o jogo e cuida das salas, grupos, lutas da torre e personagens salvos.
 // Uso: npm start   |   PORT = porta (3000)   |   DADOS = pasta onde os personagens ficam guardados (./dados)
-const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto'), { WebSocketServer } = require('ws'), T = require('./jogo/regras.js'), D = require('./jogo/duelo.js'), AP = require('./jogo/aparencia.js');
+const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto'), { WebSocketServer } = require('ws'), T = require('./jogo/regras.js'), D = require('./jogo/duelo.js'), AP = require('./jogo/aparencia.js'), PA = require('./jogo/passe.js');
 const PORTA = process.env.PORT || 3000, DADOS = path.resolve(process.env.DADOS || path.join(__dirname, 'dados')), JOGO = path.join(__dirname, 'jogo'), TIPO = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const LOTACAO = 24, MAX_CONEXOES = 300, GRUPO = 4, SALAS = ['Carvalho', 'Cristal', 'Brasa', 'Maré', 'Trovão', 'Névoa'].map((nome, i) => ({ id: i, nome, gente: new Map(), grupos: new Map(), duelos: new Set(), fila: [] }));
 fs.mkdirSync(DADOS, { recursive: true }); const lista = [...'ABCDEFGHJKMNPQRSTUVWXYZ23456789'], codigo = n => Array.from(crypto.randomBytes(n), b => lista[b % lista.length]).join(''), hash = s => crypto.createHash('sha256').update(s).digest('hex');
@@ -100,7 +100,7 @@ const FAZ = {
   a(c, m) { if (c.grupo?.luta && ['def', 'pod', 'esp', 'poc', ...(c.grupo.duelo ? ['atq'] : [])].includes(m.a)) c.grupo.luta.acao(c.p.id, m.a, Number.isFinite(m.fx) && Number.isFinite(m.fz) ? { fx: m.fx, fz: m.fz } : {}); },
   g(c, m) { if (c.grupo?.luta && Number.isFinite(m.d)) c.grupo.luta.golpe(c.p.id, String(m.a), m.d, { el: m.el, queima: !!m.q, molha: !!m.m }); },
   st(c, m) { const p = c.p; if (!p || !Object.hasOwn(T.MAXST, m.k)) return; const n = Math.min(m.n | 0, p.pts, T.MAXST[m.k] - p.st[m.k]); if (n > 0) { p.st[m.k] += n; p.pts -= n; mudou(c); } },
-  ap(c, m) { const p = c.p, a = AP.limpa(m.ap); if (!p || !a || c.grupo?.luta) return; p.ap = a; mudou(c, 1); },
+  ap(c, m) { const p = c.p, a = AP.limpa(m.ap, p?.av.provas); if (!p || !a || c.grupo?.luta) return; p.ap = a; mudou(c, 1); },
   elteste(c, m) { const p = c.p, el = m.el, meu = p && (p.elMeu || p.el); if (!p || !testa(p) || c.grupo?.luta || el === p.el || !(el === meu || Object.hasOwn(T.ELEMS, el) && T.ELEMS[el].r === 2)) return; p.elMeu = meu; p.el = el; if (el === meu) delete p.elMeu; mudou(c, 1); },
   // 50 por vez, a partir de m.d. Com m.s, só a posição da pessoa, para o troféu na tela
   rank(c, m) {
@@ -118,6 +118,8 @@ const FAZ = {
     const p = c.p; if (!p || !Number.isInteger(m.n) || m.n <= (c.nAv | 0)) return; c.nAv = m.n; const agora = Date.now(), v = c.verba ||= { t: agora, x: 500, m: 300 }, s = (agora - v.t) / 1000; v.t = agora; v.x = Math.min(500, v.x + s * 8); v.m = Math.min(300, v.m + s * 4);
     const u0 = p.av.uso.t + p.av.uso.v; p.pts += T.juntarAv(p.av, m.av, undefined, { max: p.max, pts: p.pvp?.pts || 0, ren: p.ren | 0 }); const x = Number.isFinite(m.x) ? Math.max(0, Math.min(v.x, Math.floor(m.x))) : 0, d = Number.isFinite(m.m) ? Math.min(v.m, m.m) : 0; if (x) { v.x -= x; daXp(p, x); } if (d) { if (d > 0) v.m -= d; p.moedas = Math.max(0, Math.round((p.moedas + d) * 100) / 100); } mudou(c, p.av.uso.t + p.av.uso.v !== u0);
   },
+  // prêmio do passe: pego fora do reino, na tela inicial
+  passe(c, m) { const p = c.p; if (!p || c.grupo?.luta || !Number.isInteger(m.i)) return; const R = PA.pega(p.av.passe, p, p.av, m.i); if (!R) return; mudou(c); manda(c, { t: 'passe', r: R }); },
   compra(c, m) {
     const p = c.p, k = String(m.k); if (!p || !T.serveLoja(k, p.cls) || T.LOJA[k].caca) return; const L = T.LOJA[k], av = p.av; if (p.moedas < L.p) return; if (L.t === 'uso') { if (av[L.c] >= L.m) return; av[L.c]++; } else { if (av.itens.includes(k) || (L.q && (!av.chefe || av.presos.length < L.q))) return; av.itens.push(k); p.eq[L.t] = '$' + k; }
     p.moedas = Math.round((p.moedas - L.p) * 100) / 100; manda(c, { t: 'comprou', k }); mudou(c, L.t !== 'uso');
@@ -147,7 +149,7 @@ const FAZ = {
   semana(c) { const s = c.sala; if (!s || c.grupo?.luta) return; sairGrupo(c); if (saiFila(c)) avisaArena(s); const g = { semana: 1, sala: s, m: [c], estado: 'luta', luta: null, votos: new Set(), resto: [], tique: 0 }; s.duelos.add(g); c.grupo = g; comecarSemana(g); },
   voto(c) { const g = c.grupo; if (!g?.mundo && g?.estado === 'fim') { g.votos.add(c); contaVotos(g); } },
 };
-function entra(c, p, chave, sorte) { for (const o of conexoes) if (o !== c && o.p?.id === p.id) { manda(o, { t: 'fora', m: 'Seu personagem entrou em outro lugar.' }); sai(o); o.ws.close(); } c.p = p; p.av = { ...T.novaAv(), ...p.av }; memoria.set(p.id, p); medeForca(p); manda(c, { t: 'oi', v: VERSAO, agora: relogio(), id: p.id, chave, p: publico(p), salas: resumoSalas(), sorte }); }
+function entra(c, p, chave, sorte) { for (const o of conexoes) if (o !== c && o.p?.id === p.id) { manda(o, { t: 'fora', m: 'Seu personagem entrou em outro lugar.' }); sai(o); o.ws.close(); } c.p = p; p.av = { ...T.novaAv(), ...p.av }; PA.vira(p.av.passe, T.diaDe(Date.now())); memoria.set(p.id, p); medeForca(p); manda(c, { t: 'oi', v: VERSAO, agora: relogio(), id: p.id, chave, p: publico(p), salas: resumoSalas(), sorte }); }
 function sai(c) { if (c.sala) { sairGrupo(c); if (saiFila(c)) avisaArena(c.sala); c.sala.gente.delete(c.p.id); todos(c.sala, { t: 'saiu', id: c.p.id }); c.sala = null; } if (c.p) suja(c.p); c.p = null; conexoes.delete(c); }
 const criacoes = new Map(); setInterval(() => criacoes.clear(), 36e5).unref();
 

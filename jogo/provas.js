@@ -16,6 +16,8 @@ const PROVAS = (() => {
     pa: { como: 'Vença a Árvore no Modo Pesadelo', antes: av => av.chefe }, pg: { como: 'Vença o Golem no Modo Pesadelo', antes: av => av.golem }, pc: { como: 'Vença a Cuca no Modo Pesadelo', antes: av => av.cuca }, pr: { como: 'Vença o Rei Sem Rosto no Modo Pesadelo', antes: av => av.rei },
     seco: { como: 'Vença um chefe do Pesadelo sem usar frasco' }, leve: { como: 'Vença um chefe do Pesadelo levando no máximo 5 golpes' }, limpo: { como: 'Vença um chefe do Pesadelo sem levar nenhum golpe' },
     semana: { como: 'Vença o Desafio da semana', servidor: 1 },
+    // do passe: cada uma é um visual que fica para sempre
+    vigia: { como: 'Chegue ao nível 5 do Passe do Eclipse', servidor: 1 }, noite: { como: 'Chegue ao nível 15 do Passe do Eclipse', servidor: 1 }, violeta: { como: 'Chegue ao nível 10 do Passe do Eclipse', servidor: 1 }, eclipse: { como: 'Chegue ao nível 20 do Passe do Eclipse', servidor: 1 },
   };
   const P4 = ['pa', 'pg', 'pc', 'pr'], tem = (s, k) => s.provas.includes(k);
   const TITULOS = {
@@ -28,6 +30,8 @@ const PROVAS = (() => {
     torre: { nome: 'Acima das Nuvens', como: 'Vença o andar 20 da Torre dos Ecos', vale: s => s.max >= 20 },
     arena: { nome: 'Nome da Arena', como: 'Chegue à liga Ouro na Arena', vale: s => s.pts >= 1150 },
     renascido: { nome: 'Alma Renascida', como: 'Renasça no Altar da Fênix', vale: s => s.ren >= 1 },
+    vigia: { nome: 'Vigia do Eclipse', como: LISTA.vigia.como, vale: s => tem(s, 'vigia') },
+    noite: { nome: 'Alma da Noite', como: LISTA.noite.como, vale: s => tem(s, 'noite') },
     eterno: { nome: 'Chama Eterna', como: 'Renasça 5 vezes', vale: s => s.ren >= 5 },
   };
   // auras: brilho em volta do herói, que os outros jogadores também veem
@@ -38,6 +42,7 @@ const PROVAS = (() => {
     sombra: { nome: 'Sombra real', cor: ['#6a3aa8', '#d04ae0', '#2a1640'], como: LISTA.pr.como, vale: s => tem(s, 'pr') },
     estrela: { nome: 'Estrelas', cor: ['#ffe27a', '#ffffff', '#ffb43a'], como: LISTA.semana.como, vale: s => tem(s, 'semana') },
     fenix: { nome: 'Fênix', cor: ['#ff5a2b', '#ff9a3a', '#ffe27a'], como: TITULOS.renascido.como, vale: s => s.ren >= 1 },
+    eclipse: { nome: 'Luz do eclipse', cor: ['#ffb43a', '#8a4ad0', '#fff3a0'], como: LISTA.eclipse.como, vale: s => tem(s, 'eclipse') },
     coroa: { nome: 'Coroa inteira', cor: ['#ffc83a', '#fff3a0'], coroa: 1, como: TITULOS.coroa.como, vale: s => s.fim4 },
   };
   const novoUso = () => ({ a: '', b: '', t: '', v: '' }), sabe = (s, k) => Object.hasOwn(TEC, k) && tem(s, TEC[k].prova);
