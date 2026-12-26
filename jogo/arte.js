@@ -1,4 +1,5 @@
 // ARTE: sprites, ícones e texturas, tudo desenhado por código em pixels.
+if (!window.THREE) document.getElementById('carrega').textContent = 'Não foi possível carregar o jogo. Verifique a internet e recarregue.';
 const ELEM = {
   raio: { nome: 'Raio', cor: '#ffd83d', cor2: '#c98a12', claro: '#fff6b8', dica: 'Rápido e certeiro. Liga mecanismos antigos.' },
   agua: { nome: 'Água', cor: '#3fa9f5', cor2: '#1f5fb8', claro: '#c4ecff', dica: 'Cura e controla. Apaga chamas mágicas.' },
