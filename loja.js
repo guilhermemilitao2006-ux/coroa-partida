@@ -1,10 +1,10 @@
-// LOJA: vende o passe pago por Pix, pelo Mercado Pago. Nasce desligada: só abre com as três variáveis na Railway, nunca no código
+// LOJA: vende o passe pago por Pix, pelo Mercado Pago (API de Orders; a de Payments vai ser aposentada). Nasce desligada: só abre com as três variáveis na Railway, nunca no código
 //   MP_CHAVE = chave secreta (Access Token)   |   CONTATO = e-mail que atende quem comprou   |   LOJA = 1 abre para todos; um nome de personagem abre só para ele
 // O aparelho nunca diz que pagou. Quem confirma é o próprio Mercado Pago, perguntado por este servidor com a chave secreta.
 // Cada compra é um arquivo em DADOS/compras: { id, p: personagem, t: temporada, v: centavos, s: cria|espera|pago|devolvido|fim|conferir, mp: número no Mercado Pago, de, ate, visto }
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const PRAZO = 60 * 60e3, DIA = 864e5, NA_RAILWAY = Object.keys(process.env).some(k => k.startsWith('RAILWAY_'));
-const horaBR = t => new Date(t - 3 * 36e5).toISOString().replace('Z', '-03:00');
+const reais = v => (v / 100).toFixed(2), centavos = s => Math.round(Number(s) * 100);
 module.exports = ({ dados, preco, temporada, nome, liso, aberta, libera, tira, env = process.env }) => {
   const chave = String(env.MP_CHAVE || '').trim(), contato = /^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i.test(env.CONTATO || '') ? env.CONTATO : '', quem = String(env.LOJA || '').trim(), API = !NA_RAILWAY && env.MP_API || 'https://api.mercadopago.com'; // MP_API: só nos testes
   const pasta = path.join(dados, 'compras'), compras = new Map(), ocupado = new Set();
@@ -15,20 +15,20 @@ module.exports = ({ dados, preco, temporada, nome, liso, aberta, libera, tira, e
   const mostra = c => ({ cod: c.cod, img: c.img, ate: c.ate, v: c.v });
   // o que o Mercado Pago respondeu vira o estado da compra. Só libera se for esta compra, este valor e dinheiro de verdade
   function aplica(c, j) {
-    if (!j || String(j.id) !== String(c.mp)) return; const st = j.status, antes = c.s; c.visto = Date.now();
-    if (st === 'approved' && antes === 'espera') { const certo = j.external_reference === c.id && Math.round(j.transaction_amount * 100) === c.v && j.currency_id === 'BRL' && !(j.live_mode === false && NA_RAILWAY && quem === '1'); if (!certo) { c.s = 'conferir'; console.error('compra para conferir à mão', c.id); } else if (libera(c.p, c.t)) { c.s = 'pago'; c.pagoEm = Date.now(); console.log('compra confirmada', c.id); } else return console.error('compra paga sem personagem', c.id); }
-    else if ((st === 'refunded' || st === 'charged_back') && antes === 'pago') { tira(c.p, c.t); c.s = 'devolvido'; console.log('compra devolvida', c.id); } else if (['cancelled', 'rejected', 'refunded', 'charged_back'].includes(st) && antes === 'espera') c.s = 'fim';
+    if (!j || String(j.id) !== String(c.mp)) return; const st = j.status, det = j.status_detail, antes = c.s, voltou = st === 'refunded' || st === 'charged_back' || st === 'processed' && det === 'refunded'; c.visto = Date.now();
+    if (st === 'processed' && det === 'accredited' && antes === 'espera') { const certo = j.external_reference === c.id && centavos(j.total_amount) === c.v && (j.total_paid_amount === undefined || centavos(j.total_paid_amount) >= c.v) && (!j.currency || j.currency === 'BRL') && !((/^ORDTST/.test(j.id) || j.live_mode === false) && NA_RAILWAY && quem === '1'); if (!certo) { c.s = 'conferir'; console.error('compra para conferir à mão', c.id); } else if (libera(c.p, c.t)) { c.s = 'pago'; c.pagoEm = Date.now(); console.log('compra confirmada', c.id); } else return console.error('compra paga sem personagem', c.id); }
+    else if (voltou && antes === 'pago') { tira(c.p, c.t); c.s = 'devolvido'; console.log('compra devolvida', c.id); } else if ((voltou || ['canceled', 'cancelled', 'expired', 'failed'].includes(st)) && antes === 'espera') c.s = 'fim';
     if (c.s !== 'espera') { delete c.cod; delete c.img; } if (c.s !== antes || antes === 'pago') guarda(c);
   }
-  async function olha(c) { if (!c.mp || ocupado.has(c.id)) return; ocupado.add(c.id); try { const { st, j } = await mp('GET', '/v1/payments/' + c.mp); if (st === 200) aplica(c, j); else console.error('Mercado Pago respondeu', st, 'na compra', c.id); } finally { ocupado.delete(c.id); } }
+  async function olha(c) { if (!c.mp || ocupado.has(c.id)) return; ocupado.add(c.id); try { const { st, j } = await mp('GET', '/v1/orders/' + c.mp); if (st === 200) aplica(c, j); else console.error('Mercado Pago respondeu', st, 'na compra', c.id); } finally { ocupado.delete(c.id); } }
   async function compra(p) {
     if (!vende(p)) return { m: 'A venda está fechada agora.' }; if (!p.conta) return { m: 'Crie o login com e-mail e senha antes de comprar.' }; if (ocupado.has(p.id)) return { m: 'Espere um instante.' }; ocupado.add(p.id);
     try {
-      let c = minha(p); if (c?.s === 'espera' && c.ate - Date.now() < 5 * 60e3) { await olha(c); if (c.s === 'pago') return {}; if (c.s === 'espera') { const { st, j } = await mp('PUT', '/v1/payments/' + c.mp, { status: 'cancelled' }); if (st === 200) aplica(c, j); if (c.s === 'espera') await olha(c); if (c.s === 'pago') return {}; if (c.s === 'espera') return { m: 'O código antigo ainda está vencendo. Tente de novo em alguns minutos.' }; } c = null; }
+      let c = minha(p); if (c?.s === 'espera' && c.ate - Date.now() < 5 * 60e3) { await olha(c); if (c.s === 'pago') return {}; if (c.s === 'espera') { const { st, j } = await mp('POST', `/v1/orders/${c.mp}/cancel`, undefined, c.id + '-cancela'); if (st === 200) aplica(c, j); if (c.s === 'espera') await olha(c); if (c.s === 'pago') return {}; if (c.s === 'espera') return { m: 'O código antigo ainda está vencendo. Tente de novo em alguns minutos.' }; } c = null; }
       if (c?.s === 'cria' && c.ate - Date.now() < 35 * 60e3) { c.s = 'fim'; guarda(c); c = null; } if (c?.s === 'espera') return mostra(c);
       if (!c) { const de = Date.now(); c = { id: crypto.randomBytes(12).toString('hex'), p: p.id, t: temporada, v: preco, s: 'cria', de, ate: de + PRAZO }; guarda(c); } // guardada antes de pedir: se a resposta se perder, o mesmo pedido volta com o mesmo Pix
-      const { st, j } = await mp('POST', '/v1/payments', { transaction_amount: c.v / 100, description: `${nome}, temporada ${c.t}`, payment_method_id: 'pix', external_reference: c.id, date_of_expiration: horaBR(c.ate), payer: { email: p.conta.m } }, c.id), d = j?.point_of_interaction?.transaction_data;
-      if (st >= 400 && st < 500 && st !== 429) { c.s = 'fim'; guarda(c); } if ((st !== 200 && st !== 201) || !/^\d{1,20}$/.test(j?.id) || typeof d?.qr_code !== 'string' || d.qr_code.length > 1000) { console.error('Mercado Pago não criou o Pix', st, String(j?.message || '').slice(0, 120)); return { m: 'Não consegui gerar o Pix agora. Nada foi cobrado. Tente de novo daqui a pouco.' }; }
+      const { st, j } = await mp('POST', '/v1/orders', { type: 'online', processing_mode: 'automatic', external_reference: c.id, description: `${nome}, temporada ${c.t}`, total_amount: reais(c.v), payer: { email: p.conta.m }, transactions: { payments: [{ amount: reais(c.v), payment_method: { id: 'pix', type: 'bank_transfer' }, expiration_time: `PT${PRAZO / 60e3}M` }] } }, c.id), d = j?.transactions?.payments?.[0]?.payment_method;
+      if (st >= 400 && st < 500 && st !== 429) { c.s = 'fim'; guarda(c); } if ((st !== 200 && st !== 201) || !/^[A-Za-z0-9_-]{6,64}$/.test(j?.id) || typeof d?.qr_code !== 'string' || d.qr_code.length > 1000) { console.error('Mercado Pago não criou o Pix', st, String(j?.errors?.[0]?.code || j?.message || '').slice(0, 120)); return { m: 'Não consegui gerar o Pix agora. Nada foi cobrado. Tente de novo daqui a pouco.' }; }
       c.mp = String(j.id); c.s = 'espera'; c.cod = d.qr_code; if (/^[A-Za-z0-9+/=]{20,60000}$/.test(d.qr_code_base64 || '')) c.img = d.qr_code_base64; guarda(c); return mostra(c);
     } catch (e) { console.error('falha na compra', e.name); return { m: 'Não consegui falar com o banco agora. Nada foi cobrado. Tente de novo daqui a pouco.' }; } finally { ocupado.delete(p.id); }
   }
