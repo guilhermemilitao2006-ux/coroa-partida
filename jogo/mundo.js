@@ -150,17 +150,20 @@ function montarMundo() {
   // ponte
   for (let y = 53; y <= 58; y++) { const t = caixa(3.2, .14, .92, MAT.tabua); t.position.set(24, .02, y); cena.add(t); }
   for (const x of [22.45, 25.55]) { const c = caixa(.12, .12, 6, MAT.madeira); c.position.set(x, .65, 55.5); cena.add(c); for (let y = 53; y <= 58; y += 2.5) { const p = caixa(.2, .9, .2, MAT.madeira); p.position.set(x, .35, y); cena.add(p); } }
-  // casas
-  const casa = (x, z, telha, parede, placa) => {
-    const g = new THREE.Group(), lat = lam(tex(ruido(16, 16, [parede, parede, '#e6d3b0'], 3))), fr = lam(tex(TX.frente(parede, placa)));
-    const c = new THREE.Mesh(new THREE.BoxGeometry(5, 2.25, 3.4), [lat, lat, lat, lat, fr, lat]); c.position.y = 1.12; c.castShadow = c.receiveShadow = true; g.add(c);
-    const mt = lam(tex(TX.telha(telha), 5, 2)); const A = 2.15, inc = .72;
-    for (const s of [1, -1]) { const t = caixa(5.7, .2, A * 1.24, mt); t.rotation.x = s * inc; t.position.set(0, 2.98, s * .98); g.add(t); }
-    const tri = new THREE.Shape(); tri.moveTo(-1.7, 0); tri.lineTo(1.7, 0); tri.lineTo(0, 1.45); const tg = new THREE.ExtrudeGeometry(tri, { depth: 4.9, bevelEnabled: false }); const t = new THREE.Mesh(tg, lam(null, 0xd8bd92)); t.rotation.y = Math.PI / 2; t.position.set(-2.45, 2.2, 0); g.add(t);
-    const ch = caixa(.6, 1.4, .6, MAT.pedra); ch.position.set(1.6, 3.7, -.6); g.add(ch);
-    g.position.set(x, 0, z); cena.add(g); ret(x - 2, z - 1, x + 2, z + 1, 'casa', SOLIDO); animados.push({ fumaca: [x + 1.6, 4.5, z - .6], t: 0 });
-  };
-  casa(15, 70, ['#e8604a', '#b03a30', '#ff8f70'], '#f7e8c8', 'espada'); // a forja do Bento. No lugar das outras casas ficam o Altar da Fênix, a Arena e a carruagem do castelo
+  // oficina do Bento: aberta na frente, com fornalha acesa, bigorna, armas na parede e tina de água. Ocupa o lugar da antiga casa
+  { const X = 15, Z = 70, g = new THREE.Group(), fogo = c => new THREE.MeshBasicMaterial({ color: c }), b = (w, h, d, m, x, y, z) => { const o = caixa(w, h, d, m); o.position.set(x, y, z); g.add(o); return o; };
+    const muro = lam(tex(TX.pedra(), 3, 1)), viga = lam(null, 0x5a3420), escuro = lam(null, 0x3a3f56), agua = lam(null, 0x3f9be0), brasa = fogo(0xff8a2a), quente = fogo(0xffd86a);
+    const icone = (n, e, x, y, z, giro = 0) => { const t = deTexto(...ICONES[n]), o = new THREE.Mesh(new THREE.PlaneGeometry(e * t.width / t.height, e), new THREE.MeshBasicMaterial({ map: tex(t), alphaTest: .5, side: THREE.DoubleSide })); o.position.set(x, y, z); o.rotation.set(-.35, 0, giro); g.add(o); return o; };
+    b(5.4, .1, 3.5, lam(tex(TX.pedra(), 5, 3), 0xb8b4c8), 0, .05, 0); b(5, 2.3, .25, muro, 0, 1.15, -1.5); for (const s of [-1, 1]) { b(.25, 1.1, 1.9, muro, s * 2.4, .55, -.6); b(.22, 2.6, .22, viga, s * 2.4, 1.3, .3); } b(5.1, .2, .22, viga, 0, 2.5, .3);
+    const t = b(5.7, .2, 2.5, lam(tex(TX.telha(['#5f6c96', '#3c4468', '#8290ba']), 5, 2)), 0, 3.02, -.68); t.rotation.x = .36;
+    b(1.9, 1.5, 1.3, MAT.pedra, -1.25, .75, -.05); b(1.5, .5, 1, MAT.pedra, -1.25, 1.75, -.15); b(.85, 3.3, .8, MAT.pedra, -1.25, 3.2, -.5); b(1.05, .22, 1, escuro, -1.25, 4.85, -.5);
+    b(1.2, .95, .1, fogo(0x2a141c), -1.25, .72, .6); b(1.05, .38, .12, brasa, -1.25, .47, .62); b(.6, .22, .14, quente, -1.25, .42, .63); for (const x of [-1.6, -.95]) b(.1, .85, .16, escuro, x, .72, .64); b(1.7, .16, .5, escuro, -1.25, .1, .85);
+    const toco = new THREE.Mesh(new THREE.CylinderGeometry(.34, .38, .42, 8), MAT.casca); toco.position.set(.65, .3, .95); toco.castShadow = true; g.add(toco); b(.5, .16, .36, escuro, .65, .58, .95); b(.3, .16, .24, escuro, .65, .72, .95); b(.95, .2, .42, MAT.ferro, .65, .88, .95); b(.34, .12, .22, MAT.ferro, 1.2, .9, .95);
+    const lamina = b(.75, .06, .14, brasa, .55, 1.01, .95); lamina.castShadow = false; b(.14, .08, .16, viga, 1, 1.02, .95);
+    b(1.9, 1.35, .1, MAT.tabua, 1.25, 1.5, -.05); icone('espada', .85, .75, 1.6, .1); icone('escudo', .8, 1.65, 1.6, .1); b(1.9, .5, .55, MAT.tabua, 1.25, .35, -.05);
+    const tina = new THREE.Mesh(new THREE.CylinderGeometry(.42, .36, .6, 8), MAT.tabua); tina.position.set(2.05, .38, .95); tina.castShadow = true; g.add(tina); const tq = new THREE.Mesh(new THREE.CylinderGeometry(.34, .34, .04, 8), agua); tq.position.set(2.05, .69, .95); g.add(tq);
+    b(1.5, 1, .12, viga, .9, 3.2, .62).rotation.x = -.35; b(1.32, .82, .14, lam(null, 0xe0b070), .9, 3.2, .64).rotation.x = -.35; icone('martelo', .72, .9, 3.23, .76);
+    g.position.set(X, 0, Z); cena.add(g); ret(X - 2, Z - 1, X + 2, Z + 1, 'casa', SOLIDO); animados.push({ fumaca: [X - 1.25, 5.1, Z - .5], t: 0 }, { brasa: [brasa, X, Z], t: 0 }); }
   // fonte da praça
   const f = new THREE.Group(), cil = (a, b, h, m, y) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(a, b, h, 10), m); o.position.y = y; o.castShadow = o.receiveShadow = true; f.add(o); return o; };
   cil(1.5, 1.6, .5, MAT.pedra, .25); cil(1.25, 1.25, .06, matAgua, .5); cil(.25, .35, 1.3, MAT.pedra, .8); cil(.7, .3, .2, MAT.pedra, 1.4); cil(.55, .55, .06, matAgua, 1.5);

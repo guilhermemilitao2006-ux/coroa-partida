@@ -173,6 +173,7 @@ const ICONES = {
   pocao: [['..bbb...', '...w....', '..w.w...', '.wrrrw..', 'wrrrrrw.', 'wrorrrw.', 'wrrrrrw.', '.wwwww..'], { b: '#a86d3b', w: '#e8eef8', r: '#e8415a', o: '#ffc0c8' }],
   moeda: [['..####..', '.#oo###.', '#oo##k##', '#o##k###', '#o##k###', '###kk###', '.######.', '..####..'], { '#': '#f4b62c', o: '#fff0a8', k: '#a86a12' }],
   espada: [['......ww', '.....www', '....www.', 'k..www..', '.kwww...', '..kw....', '.b.kk...', 'b.......'], { w: '#e8eef8', k: '#d8a03a', b: '#8a5a2b' }],
+  martelo: [['.kkkkk..', 'kwwwwkk.', 'kkkkkkk.', '.kkkkk..', '...bk...', '...bk...', '...bk...', '...bk...'], { w: '#dfe7f2', k: '#5a6078', b: '#8a5a2b' }],
   escudo: [['wwwwwww.', 'waabaaw.', 'waabaaw.', 'wbbbbbw.', 'waabaaw.', '.wabaw..', '..wbw...', '...w....'], { w: '#dfe7f2', a: '#5b78b8', b: '#f4c542' }],
   cajado: [['.....pp.', '....pwpp', '....pppp', '....bpp.', '...b....', '..b.....', '.b......', 'b.......'], { p: '#c06af0', w: '#fff', b: '#a86d3b' }],
   salto: [['......p.', '..p..pp.', '.p.pppp.', '..pwwpp.', '.ppwwp..', '.pppp.p.', '.pp..p..', '.p......'], { p: '#8fd3ff', w: '#fff' }],
@@ -229,12 +230,4 @@ const TX = {
   telha: cor => { const c = tela(16, 16), g = c.getContext('2d'); g.fillStyle = cor[1]; g.fillRect(0, 0, 16, 16); for (let y = 0; y < 4; y++) for (let x = -1; x < 3; x++) { const X = x * 8 + (y % 2) * 4; g.fillStyle = cor[0]; g.fillRect(X, y * 4, 7, 3); g.fillStyle = cor[2]; g.fillRect(X + 1, y * 4, 4, 1); } return c; },
   agua: () => { const c = tela(32, 32), g = c.getContext('2d'), r = semente(8); g.fillStyle = '#3f9be0'; g.fillRect(0, 0, 32, 32); for (let i = 0; i < 16; i++) { const x = r() * 28 | 0, y = r() * 32 | 0; g.fillStyle = r() < .4 ? '#a9e2ff' : '#66bdf2'; g.fillRect(x, y, 4 + (r() * 4 | 0), 1); } for (let i = 0; i < 9; i++) { g.fillStyle = '#3186cc'; g.fillRect(r() * 26 | 0, r() * 32 | 0, 6, 1); } return c; },
   mato: () => { const c = tela(16, 16), g = c.getContext('2d'); for (let i = 0; i < 7; i++) { const x = 1 + i * 2, h = [9, 13, 10, 15, 11, 14, 9][i]; g.fillStyle = i % 2 ? '#3f9a45' : '#2f7d40'; g.fillRect(x, 16 - h, 2, h); g.fillStyle = '#8edc5c'; g.fillRect(x, 16 - h, 1, 3); } return c; },
-  frente: (cor, placa) => { // fachada 80x36
-    const c = ruido(80, 36, [cor, cor, cor, '#e6d3b0'], 9), g = c.getContext('2d'), R = (x, y, w, h, k) => { g.fillStyle = k; g.fillRect(x, y, w, h); };
-    R(0, 0, 80, 3, '#7a4d2c'); R(0, 0, 3, 36, '#7a4d2c'); R(77, 0, 3, 36, '#7a4d2c'); R(0, 30, 80, 6, '#8d8aa0'); for (let x = 0; x < 80; x += 9) R(x, 30, 1, 6, '#6c6982');
-    R(33, 11, 14, 25, '#5a3420'); R(35, 13, 10, 23, '#9a5f34'); R(39, 13, 1, 23, '#7a4727'); R(43, 24, 1, 2, '#f4c542');
-    for (const x of [11, 56]) { R(x - 1, 10, 15, 14, '#5a3420'); R(x, 11, 13, 12, '#ffe08a'); R(x, 11, 13, 4, '#fff3c4'); R(x + 6, 11, 1, 12, '#5a3420'); R(x, 17, 13, 1, '#5a3420'); R(x - 2, 24, 17, 3, '#8a5a34'); for (let i = 0; i < 5; i++) R(x + i * 3 - 1, 22, 2, 2, ['#e8415a', '#ffd83d', '#fff'][i % 3]); }
-    if (placa) { R(31, 2, 18, 8, '#5a3420'); R(32, 3, 16, 6, '#d8a868'); const i = deTexto(...ICONES[placa]); g.drawImage(i, 37, 2, 7, 7); }
-    return c;
-  },
 };

@@ -5,7 +5,7 @@ function prepararMapa() {
   telaMapa = tela(W * PX, H * PX); const g = telaMapa.getContext('2d'), r = semente(12); g.imageSmoothingEnabled = true; g.drawImage(telaChao, 0, 0, W * PX, H * PX);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const p = piso[id(x, y)], X = x * PX, Y = y * PX, R = (c, a = 0, b = 0, w = PX, h = PX) => { g.fillStyle = c; g.fillRect(X + a, Y + b, w, h); };
     if (p === 'agua') R('#3f9be0'); if (p === 'arvore') { const c = y < 21 ? ['#4a3d70', '#5f5088'] : y > 58 ? ['#3f9440', '#58b04a'] : ['#1f5c44', '#2f7a54']; R(c[0]); R(c[1], r() * 2 | 0, 0, 2, 2); } if (p === 'mangue') R(['#223a30', '#294538'][r() * 2 | 0]); if (p === 'brejo') R('#2f6f66'); if (p === 'parede') R('#171026'); if (p === 'marmore') R('#6a648e'); if (p === 'tapete') R('#a03a52'); if (p === 'mato') R('#3a8a40', 1, 1, 2, 2); if (p === 'rocha') R(y < 98 ? '#141a36' : r() < .2 ? '#39456f' : '#303b62'); if (p === 'abismo') R('#0b0f24'); if (p === 'rochaV') R('#9fb0d8'); }
-  for (const [x, z, c] of [[15, 70, '#e8604a']]) { g.fillStyle = TINTA; g.fillRect((x - 2.5) * PX, (z - 1.5) * PX, 6 * PX, 4 * PX); g.fillStyle = c; g.fillRect((x - 2.5) * PX + 1, (z - 1.5) * PX + 1, 6 * PX - 2, 4 * PX - 2); }
+  for (const [x, z, c] of [[15, 70, '#5f6c96']]) { g.fillStyle = TINTA; g.fillRect((x - 2.5) * PX, (z - 1.5) * PX, 6 * PX, 4 * PX); g.fillStyle = c; g.fillRect((x - 2.5) * PX + 1, (z - 1.5) * PX + 1, 6 * PX - 2, 4 * PX - 2); }
   g.fillStyle = '#e8506a'; g.fillRect(29 * PX, 75 * PX, 5 * PX, 2 * PX); g.fillStyle = '#7fd0ff'; g.fillRect(23 * PX, 73 * PX, 3 * PX, 3 * PX);
 }
 // para onde o objetivo atual aponta, já considerando se é preciso entrar ou sair da mina
