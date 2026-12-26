@@ -24,7 +24,7 @@ const VERSAO = (h => { const p = path.join(__dirname, 'jogo'); for (const f of f
 const FORA = (process.env.FORA || '27e2ce7d90ae05a5c1b2dfb5').split(','), fortes = new Map(); let ordem = null, lider = '', tLider = 0;
 // cada nome é de um personagem só. "José", "jose" e "Jo-se" contam como o mesmo
 const chaveNome = n => String(n).normalize('NFD').replace(/[\u0300-\u036f \-_]/g, '').toLowerCase(), nomes = new Set();
-const anota = p => { nomes.add(chaveNome(p.nome)); if (FORA.includes(hash('teste:' + p.id).slice(0, 24))) return; fortes.set(p.id, { id: p.id, nome: p.nome, cls: p.cls, el: p.el, ap: p.ap || null, nivel: p.nivel, ren: p.ren | 0, f: T.forca(p).f, d: p.criado || 0 }); ordem = null; }, emOrdem = () => { if (ordem) return ordem; const l = [...fortes.values()].sort((a, b) => b.f - a.f || a.d - b.d), ja = new Set(); return ordem = l.filter(r => { const k = chaveNome(r.nome), dobro = r.f === 100 && ja.has(k); ja.add(k); return !dobro; }); }; // repetido de antes da trava e que nunca jogou não aparece; ninguém é apagado
+const anota = p => { nomes.add(chaveNome(p.nome)); if (FORA.includes(hash('teste:' + p.id).slice(0, 24))) return; fortes.set(p.id, { id: p.id, nome: p.nome, cls: p.cls, el: p.el, ap: p.ap || null, nivel: p.nivel, ren: p.ren | 0, f: T.forca(p).f, d: p.criado || 0, l: p.luxo?.usa?.length ? p.luxo.usa : 0 }); ordem = null; }, emOrdem = () => { if (ordem) return ordem; const l = [...fortes.values()].sort((a, b) => b.f - a.f || a.d - b.d), ja = new Set(); return ordem = l.filter(r => { const k = chaveNome(r.nome), dobro = r.f === 100 && ja.has(k); ja.add(k); return !dobro; }); }; // repetido de antes da trava e que nunca jogou não aparece; ninguém é apagado
 const contas = new Map(); // e-mail: personagem. A conta fica dentro do arquivo do próprio personagem
 let ranking = [], rankArena = [], rankSem = []; for (const f of fs.readdirSync(DADOS)) if (f.endsWith('.json')) try { const p = JSON.parse(fs.readFileSync(path.join(DADOS, f), 'utf8')); if (p.el) { const e = p.elMeu || p.el; quantos[e] = (quantos[e] || 0) + 1; } if (p.id && p.conta) contas.set(p.conta.m, p.id); if (p.id && p.hash) anota({ ...p, av: { ...T.novaAv(), ...p.av } }); if (p.max) ranking.push({ id: p.id, nome: p.nome, max: p.max }); if (p.pvp?.v) rankArena.push({ id: p.id, nome: p.nome, pts: p.pvp.pts }); if (p.sem?.t) rankSem.push({ id: p.id, nome: p.nome, cls: p.cls, ...p.sem }); } catch { }
 function pontua(p) { ranking = ranking.filter(r => r.id !== p.id); ranking.push({ id: p.id, nome: p.nome, max: p.max }); ranking.sort((a, b) => b.max - a.max); ranking.length = Math.min(ranking.length, 200); } ranking.sort((a, b) => b.max - a.max);
@@ -35,7 +35,9 @@ function nomeLimpo(n) { n = String(n || '').normalize('NFC').replace(/[^\p{L}\p{
 
 // ---------- conexões
 const conexoes = new Set(), manda = (c, m) => { if (c.ws.readyState === 1 && c.ws.bufferedAmount < 4e5) c.ws.send(typeof m === 'string' ? m : JSON.stringify(m)); }, todos = (s, m, menos) => { const t = JSON.stringify(m); for (const c of s.gente.values()) if (c !== menos) manda(c, t); };
-const SESSAO = 24, erro = (c, m) => manda(c, { t: 'erro', m }), vis = p => ['arma', 'corpo'].map(t => { const i = p.itens.find(i => i.i === p.eq[t]); return i ? [i.m ? 'm' : i.a, i.r] : String(p.eq[t] || '')[0] === '$' ? p.eq[t] : 0; }), cartao = c => ({ id: c.p.id, nome: c.p.nome, cls: c.p.cls, el: c.p.el, ap: c.p.ap || null, nivel: c.p.nivel, ren: c.p.ren | 0, vis: vis(c.p), u: [c.p.av.uso.t, c.p.av.uso.v], x: c.x, z: c.z }), resumoSalas = () => SALAS.map(s => [s.id, s.nome, s.gente.size, LOTACAO]);
+// liga o passe pago sem cobrar. Só para testes: na Railway não funciona nem que alguém ligue
+const PAGO_TESTE = process.env.PAGO_TESTE === '1' && !Object.keys(process.env).some(k => k.startsWith('RAILWAY_'));
+const SESSAO = 24, erro = (c, m) => manda(c, { t: 'erro', m }), vis = p => ['arma', 'corpo'].map(t => { const i = p.itens.find(i => i.i === p.eq[t]); return i ? [i.m ? 'm' : i.a, i.r] : String(p.eq[t] || '')[0] === '$' ? p.eq[t] : 0; }), cartao = c => ({ id: c.p.id, nome: c.p.nome, cls: c.p.cls, el: c.p.el, ap: c.p.ap || null, nivel: c.p.nivel, ren: c.p.ren | 0, vis: vis(c.p), u: [c.p.av.uso.t, c.p.av.uso.v], l: c.p.luxo?.usa, x: c.x, z: c.z }), resumoSalas = () => SALAS.map(s => [s.id, s.nome, s.gente.size, LOTACAO]);
 function mudou(c, novoVisual) { suja(c.p); manda(c, { t: 'perfil', p: publico(c.p), n: c.nAv | 0 }); if (novoVisual && c.sala) todos(c.sala, { t: 'entrou', g: cartao(c) }, c); }
 // chamada a cada mudança do personagem. Quem é passado fica sabendo (no máximo um aviso por minuto), e o reino todo sabe quando muda o primeiro lugar
 function medeForca(p) {
@@ -132,7 +134,13 @@ const FAZ = {
   // 50 por vez, a partir de m.d. Com m.s, só a posição da pessoa, para o troféu na tela
   rank(c, m) {
     const p = c.p; if (!p) return; const l = emOrdem(), i = l.findIndex(r => r.id === p.id), d = Math.max(0, Math.min(l.length, m.d | 0)), on = new Set([...conexoes].filter(o => o.sala).map(o => o.p.id)), F = T.forca(p);
-    manda(c, { t: 'rank', n: l.length, d, l: m.s ? undefined : l.slice(d, d + 50).map(r => [r.nome, r.cls, r.el, r.ap, r.nivel, r.ren, r.f, on.has(r.id) ? 1 : 0, r.id === p.id ? 1 : 0]), eu: i + 1, f: F.f, p: F.p, alvo: i > 0 ? [l[i - 1].nome, l[i - 1].f - F.f + 1] : 0, atras: i >= 0 && l[i + 1] ? [l[i + 1].nome, F.f - l[i + 1].f] : 0 });
+    manda(c, { t: 'rank', n: l.length, d, l: m.s ? undefined : l.slice(d, d + 50).map(r => [r.nome, r.cls, r.el, r.ap, r.nivel, r.ren, r.f, on.has(r.id) ? 1 : 0, r.id === p.id ? 1 : 0, r.l]), eu: i + 1, f: F.f, p: F.p, alvo: i > 0 ? [l[i - 1].nome, l[i - 1].f - F.f + 1] : 0, atras: i >= 0 && l[i + 1] ? [l[i + 1].nome, F.f - l[i + 1].f] : 0 });
+  },
+  // visuais pagos: p.pago é a temporada comprada, p.luxo o que é da pessoa e o que está vestido. O aparelho nunca escreve nisso, só pede
+  luxo(c, m) {
+    const p = c.p, k = String(m.k); if (!p || c.grupo?.luta) return; const L = p.luxo || PA.novoLuxo();
+    if (m.o === 'ativar') { if (!PAGO_TESTE || p.pago === PA.TEMPORADA) return; p.pago = PA.TEMPORADA; } else if (m.o === 'pega') { if (!PA.pegaLuxo(L, p.av.passe, p.pago === PA.TEMPORADA, k)) return; } else if (m.o !== 'usa' || !PA.vesteLuxo(L, k)) return;
+    p.luxo = L; mudou(c, 1); if (m.o !== 'usa') manda(c, { t: 'luxo', k: m.o === 'pega' ? k : '' });
   },
   // só a pedido da pessoa: cobra as moedas e volta ao nível 1. A história, os itens e o andar da torre ficam
   renascer(c) { const p = c.p; if (!p || c.grupo?.luta) return; const m = T.impedeRen(p); if (m) return erro(c, m); const n = T.ptsRen(p); p.moedas = Math.round((p.moedas - T.REN.custo[p.ren | 0]) * 100) / 100; for (const k in p.st) p.st[k] = 0; Object.assign(p, { nivel: 1, xp: 0, ren: (p.ren | 0) + 1, pts: n }); mudou(c, 1); if (c.grupo && c.sala) avisaGrupos(c.sala); },
@@ -176,7 +184,7 @@ const FAZ = {
   semana(c) { const s = c.sala; if (!s || c.grupo?.luta) return; sairGrupo(c); if (saiFila(c)) avisaArena(s); const g = { semana: 1, sala: s, m: [c], estado: 'luta', luta: null, votos: new Set(), resto: [], tique: 0 }; s.duelos.add(g); c.grupo = g; comecarSemana(g); },
   voto(c) { const g = c.grupo; if (!g?.mundo && g?.estado === 'fim') { g.votos.add(c); contaVotos(g); } },
 };
-function entra(c, p, chave, sorte, cod) { for (const o of conexoes) if (o !== c && o.p?.id === p.id) { manda(o, { t: 'fora', m: 'Seu personagem entrou em outro lugar.' }); sai(o); o.ws.close(); } c.p = p; p.av = { ...T.novaAv(), ...p.av }; PA.vira(p.av.passe, T.diaDe(Date.now())); memoria.set(p.id, p); medeForca(p); manda(c, { t: 'oi', v: VERSAO, agora: relogio(), id: p.id, chave, p: publico(p), salas: resumoSalas(), sorte, sess: c.sess ? 1 : 0, cod }); }
+function entra(c, p, chave, sorte, cod) { for (const o of conexoes) if (o !== c && o.p?.id === p.id) { manda(o, { t: 'fora', m: 'Seu personagem entrou em outro lugar.' }); sai(o); o.ws.close(); } c.p = p; p.av = { ...T.novaAv(), ...p.av }; PA.vira(p.av.passe, T.diaDe(Date.now())); memoria.set(p.id, p); medeForca(p); manda(c, { t: 'oi', v: VERSAO, agora: relogio(), id: p.id, chave, p: publico(p), salas: resumoSalas(), sorte, sess: c.sess ? 1 : 0, cod, vende: PAGO_TESTE ? 1 : 0 }); }
 function sai(c) { if (c.sala) { sairGrupo(c); if (saiFila(c)) avisaArena(c.sala); c.sala.gente.delete(c.p.id); todos(c.sala, { t: 'saiu', id: c.p.id }); c.sala = null; } if (c.p) suja(c.p); c.p = null; conexoes.delete(c); }
 const criacoes = new Map(); setInterval(() => criacoes.clear(), 36e5).unref();
 

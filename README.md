@@ -39,6 +39,7 @@ Use uma única máquina: as salas ficam na memória dela. Faça cópia da pasta 
 
 - `servidor.js`: salas, grupos, lutas e personagens salvos
 - `jogo/three.min.js`: motor 3D Three.js r128 (licença MIT); `jogo/jersey15.woff2`: letra Jersey 15 (licença em `licencas/`). Nada é carregado de outros sites, e o servidor manda o navegador recusar o que vier de fora
+- `jogo/luxo.js`: visuais pagos do passe (só desenho). O que é de cada um fica no servidor (`p.pago` e `p.luxo`); ainda não há venda. Para testar no computador: `PAGO_TESTE=1 npm start`, que nunca funciona na Railway
 - `conta.js`: e-mail e senha do personagem online (scrypt, tentativas limitadas; a senha nunca é guardada). A pasta `DADOS` passa a ter e-mails: não deixe cópia dela em lugar público
 - `jogo/regras.js`: chefes, itens e luta (o servidor e o modo solo usam o mesmo arquivo)
 - `jogo/desafio.js`: dificuldade de cada região da história
