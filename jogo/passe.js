@@ -30,6 +30,6 @@ const PASSE = (() => {
     if (R.t === 'moedas') m = R.n; else if (BOLSA[R.t]) { const [max, preco] = BOLSA[R.t], cabe = Math.max(0, Math.min(R.n, max - bolsa[R.t])); bolsa[R.t] += cabe; o.n = cabe; m = o.troco = (R.n - cabe) * preco; } else if (!bolsa.provas.includes(R.k)) bolsa.provas.push(R.k);
     if (m) p.moedas = Math.round((p.moedas + m) * 100) / 100; return o;
   }
-  return { NOME, TEMPORADA, INICIO, FIM, POR_NIVEL, NIVEIS, TETO_LUTA, LUAS_DIA, LUAS_SEMANA, LUTA, PREMIOS, novo, aberta, faltam, missoes, semanais, nivel, falta, livres, vira, junta, anota, pega };
+  return { vende: false, NOME, TEMPORADA, INICIO, FIM, POR_NIVEL, NIVEIS, TETO_LUTA, LUAS_DIA, LUAS_SEMANA, LUTA, PREMIOS, novo, aberta, faltam, missoes, semanais, nivel, falta, livres, vira, junta, anota, pega };
 })();
 if (typeof module !== 'undefined') module.exports = PASSE;

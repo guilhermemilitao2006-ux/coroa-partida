@@ -25,12 +25,12 @@ const GOLPES = {
 function golpear() {
   const g = GOLPES[S.cls], n = g.t.length; mirar(g.al[0] + .4, -.2); P.combo = P.tCombo > 0 ? (P.combo + 1) % n : 0; const i = P.combo, fim = i === n - 1; P.atq = g.t[i] / ritmo(); P.tCombo = .4 + g.t[i];
   const fg = P.chamas > 0, al = g.al[i] + (fg ? .7 : 0) + bonus('alc'), roda = fim && g.volta;
-  anel(P.x + P.fx * .2, P.z + P.fz * .2, al, fg ? '#ff8a3a' : fim ? ELEM[S.el].claro : '#ffffff', .18, roda ? { y: .5 } : { arco: g.largo, ang: Math.atan2(-P.fz, P.fx), y: .7 }); mover(P, P.fx * g.av, P.fz * g.av); som('golpe'); if (roda) { tremor = Math.max(tremor, .12); part(P.x, .2, P.z, ['#d8c8a8', '#fff'], 12, { vel: 5 }); }
+  anel(P.x + P.fx * .2, P.z + P.fz * .2, al, corGolpe(fg ? '#ff8a3a' : fim ? ELEM[S.el].claro : '#ffffff'), .18, roda ? { y: .5 } : { arco: g.largo, ang: Math.atan2(-P.fz, P.fx), y: .7 }); mover(P, P.fx * g.av, P.fz * g.av); som('golpe'); brasas(al); if (roda) { tremor = Math.max(tremor, .12); part(P.x, .2, P.z, ['#d8c8a8', '#fff'], 12, { vel: 5 }); }
   area(P.x, P.z, al, ataque() * g.m[i] * (fg ? 1.3 : 1), { arco: roda ? undefined : -.1, el: S.el, kb: g.kb[i], corte: 1, poder: fg, queima: fg });
 }
 function flechar() {
   mirar(10, .55); P.combo = ((P.combo || 0) + 1) % 4; P.atq = .36 / ritmo(); const E = ELEM[S.el], a = Math.atan2(P.fx, P.fz), l = P.combo ? [0] : [-.16, 0, .16];
-  for (const d of l) tiro(P.x + P.fx * .5, P.z + P.fz * .5, Math.sin(a + d), Math.cos(a + d), 16, { dono: 'p', dano: ataque() * (l.length > 1 ? .62 : 1), cor: E.cor, cor2: '#fff6e0', el: S.el, r: .4, vida: .65, flecha: 1, fura: bonus('fura'), ja: new Set() }); som('flecha');
+  for (const d of l) tiro(P.x + P.fx * .5, P.z + P.fz * .5, Math.sin(a + d), Math.cos(a + d), 16, { dono: 'p', dano: ataque() * (l.length > 1 ? .62 : 1), cor: corGolpe(E.cor), cor2: '#fff6e0', el: S.el, r: .4, vida: .65, flecha: 1, fura: bonus('fura'), ja: new Set() }); som('flecha'); brasas(1);
 }
 
 // some e reaparece: devolve até onde dá para ir naquela direção

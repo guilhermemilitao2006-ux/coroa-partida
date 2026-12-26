@@ -1,7 +1,7 @@
 // REGRAS: controles, combate, inimigos, chefe, missões, interface e salvamento.
 const $ = s => document.querySelector(s), PI = Math.PI, rnd = (a = 1, b = 0) => b + Math.random() * (a - b), dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), lim = (v, a, b) => Math.max(a, Math.min(b, v));
 const CHAVE = 'coroa-partida-v1';
-const NOVO = () => ({ ap: null, cls: 'cavaleiro', el: 'raio', nivel: 1, ren: 0, xp: 0, hp: 0, moedas: 0, pocoes: 1, arma: 0, vidaMax: 0, atk: 1, energia: 100, regen: 7, vel: 1, poder: 1, crit: .08, selos: [], feitos: [], falou: 0, gato: 0, chefe: 0, fim: 0, presos: [], golem: 0, fim2: 0, caldeiroes: [], cuca: 0, fim3: 0, retratos: [], rei: 0, fim4: 0, provas: [], uso: PROVAS.novoUso(), cp: 'vila', tempo: 0, mortes: 0, peixes: {}, dia: { d: 0, q: [0, 0, 0], c: [0, 0], ok: [0, 0, 0, 0] }, passe: PASSE.novo(), torre: { max: 0 }, pvp: null, sem: { n: 0, t: 0 }, tItens: [], azuis: 0, furias: 0, penas: 0, itens: [], eq: { arma: '', corpo: '', anel: '' }, pts: 0, st: { forca: 0, vital: 0, espirito: 0, elem: 0, agil: 0, sorte: 0 } });
+const NOVO = () => ({ ap: null, cls: 'cavaleiro', el: 'raio', nivel: 1, ren: 0, xp: 0, hp: 0, moedas: 0, pocoes: 1, arma: 0, vidaMax: 0, atk: 1, energia: 100, regen: 7, vel: 1, poder: 1, crit: .08, selos: [], feitos: [], falou: 0, gato: 0, chefe: 0, fim: 0, presos: [], golem: 0, fim2: 0, caldeiroes: [], cuca: 0, fim3: 0, retratos: [], rei: 0, fim4: 0, provas: [], uso: PROVAS.novoUso(), cp: 'vila', tempo: 0, mortes: 0, peixes: {}, dia: { d: 0, q: [0, 0, 0], c: [0, 0], ok: [0, 0, 0, 0] }, passe: PASSE.novo(), luxo: novoLuxo(), torre: { max: 0 }, pvp: null, sem: { n: 0, t: 0 }, tItens: [], azuis: 0, furias: 0, penas: 0, itens: [], eq: { arma: '', corpo: '', anel: '' }, pts: 0, st: { forca: 0, vital: 0, espirito: 0, elem: 0, agil: 0, sorte: 0 } });
 const agenda = [], depois = (s, f) => agenda.push({ s, f });   // ações marcadas para daqui a s segundos de jogo
 let torre = null, rede = null;   // torre: luta em andamento; rede: conexão do modo online
 let S = NOVO(), modo = 'titulo', tempo = 0, congelar = 0, tremor = 0, pausaIA = 0;
@@ -85,7 +85,7 @@ const P = { x: 24, z: 80, fx: 0, fz: -1, inv: 0, hp: 1, en: 100, atq: 0, cdDef: 
 let heroi, silhueta;
 const vidaMax = () => torre?.num ? torre.num.hp : CLASSES[S.cls].hp + Math.round(S.vidaMax) + (S.nivel - 1) * 6 + Math.round(bonus('vida')), ataque = () => torre?.num ? torre.num.atk : CLASSES[S.cls].atk * (1 + (S.nivel - 1) * .08) * S.atk * (1 + S.arma * .22) * (1 + bonus('dano')) * (P.furia > 0 ? 1.35 : 1), xpProx = () => Math.round(30 * S.nivel ** 1.35);
 function criarHeroi() {
-  if (heroi) sumir(heroi); heroi = sprite(folha(S.cls, S.el, visual(), usando('arma') + usando('corpo'), S.ap));
+  if (heroi) sumir(heroi); heroi = sprite(folha(S.cls, S.el, { ...visual(), ...visualLuxo(S.luxo.usa, S.cls, S.ap) }, usando('arma') + usando('corpo') + chaveLuxo(S.luxo.usa), S.ap)); poeDisco(heroi);
   silhueta = new THREE.Mesh(heroi.corpo.geometry, new THREE.MeshBasicMaterial({ map: heroi.f.d[0], alphaTest: .5, color: 0x9fb8ff, transparent: true, opacity: .45, depthFunc: THREE.GreaterDepth, depthWrite: false })); silhueta.rotation.copy(heroi.corpo.rotation); silhueta.scale.copy(heroi.corpo.scale); silhueta.renderOrder = 5; heroi.add(silhueta); poeAura(heroi, S.uso.v);
 }
 const PONTOS = { castelo: [25.6, CY + 72.6], mina: [24, MY + 74], pantano: [27, PY + 28.6], vila: [24, 78], mata: [24, 37] };
@@ -98,7 +98,7 @@ function atacar() {
   if (P.atq > 0 || P.dash > 0) return; P.bloq = 0; if (tec('onda')) { mirar(eu().perto ? 6 : 9, .2); soltaOnda(); } if (torre?.duelo) { if (!mira && !eu().perto && antecipa()) { try { torreAcao('atq'); return S.cls === 'arqueira' ? flechar() : magia(); } finally { mira = null; } } mirar(eu().perto ? 3 : 10, .4); torreAcao('atq'); } if (eu().perto) return golpear(); if (S.cls === 'arqueira') return flechar(); magia();
 }
 function magia() {
-  mirar(8, .55); P.atq = .34 / ritmo(); tiro(P.x + P.fx * .5, P.z + P.fz * .5, P.fx, P.fz, 11.5, { dono: 'p', dano: ataque(), cor: ELEM[S.el].cor, cor2: ELEM[S.el].claro, el: S.el, r: .45, vida: .75, fura: bonus('fura'), ja: new Set() }); som('magia');
+  mirar(8, .55); P.atq = .34 / ritmo(); tiro(P.x + P.fx * .5, P.z + P.fz * .5, P.fx, P.fz, 11.5, { dono: 'p', dano: ataque(), cor: corGolpe(ELEM[S.el].cor), cor2: ELEM[S.el].claro, el: S.el, r: .45, vida: .75, fura: bonus('fura'), ja: new Set() }); som('magia'); brasas(1);
 }
 function defender() {
   if (S.cls === 'cavaleiro') { if (P.bloq <= 0 && P.dash <= 0 && defesaPronta()) { P.bloq = .001; anel(P.x, P.z, .9, '#ffffff', .2, { y: .5, seg: P }); } }
@@ -499,7 +499,7 @@ function atualizarJogador(dt) {
 function desenharHeroi() { if (!heroi) return; const d = dirDe(P.fx, P.fz), q = P.atq > .08 || P.bloq > 0 || P.dash > 0 ? 4 : P.anda ? Math.floor(P.anda) % 4 : 0; pose(heroi, P.x, P.z, d, q); silhueta.material.map = heroi.corpo.material.map; const M = heroi.corpo.material.color; P.flash > 0 ? M.setRGB(3, 1.2, 1.2) : P.dura > 0 ? M.setRGB(1.5, 1.25, .9) : P.bolha > 0 ? M.setRGB(.8, 1.05, 1.35) : P.chamas > 0 ? M.setRGB(1.35, 1.05, .8) : M.setRGB(1, 1, 1); if (modo === 'jogo') heroi.visible = !(P.inv > 0 && !P.dash && Math.floor(tempo * 18) % 3 === 0); }
 function texto2(t, x, y, cor, g) { G2.font = `${Math.round(g * 1.25)}px "Jersey 15",monospace`; G2.textAlign = 'center'; G2.lineWidth = Math.max(3, g / 4); G2.lineJoin = 'round'; G2.strokeStyle = TINTA; G2.strokeText(t, x, y); G2.fillStyle = cor; G2.fillText(t, x, y); }
 function desenharFx(dt) {
-  G2.clearRect(0, 0, vw, vh); if (modo === 'titulo' || modo === 'criar') return; escurecer(dt);
+  G2.clearRect(0, 0, vw, vh); if (modo === 'titulo' || modo === 'criar') return; escurecer(dt); nomeLuxo();
   desenhaMira(); if (rede) rede.desenha(); const barra = (e, alt) => { const [x, y] = naTela(e.x, alt, e.z), w = 38; G2.fillStyle = TINTA; G2.fillRect(x - w / 2 - 2, y - 2, w + 4, 8); G2.fillStyle = '#5a3148'; G2.fillRect(x - w / 2, y, w, 4); G2.fillStyle = e.selo ? '#c06af0' : '#ff5a6a'; G2.fillRect(x - w / 2, y, Math.round(w * Math.max(0, e.hp / e.max)), 4); };
   for (const e of inimigos) if (e.mostra > 0 && e.g.visible) { barra(e, e.caca ? 3 : 2.1); if (e.caca) { const [x, y] = naTela(e.x, 3, e.z); texto2(e.caca.nome, x, y - 8, '#ffb0d8', 17); } } for (const s of selos) if (!s.off && s.mostra > 0) barra(s, 2.7); fxTorre(barra);
   for (const o of objs) if (o.marca && Math.abs(o.z - P.z) < 14) { const m = o.marca(); if (m && o !== perto) { const [x, y] = naTela(o.x, 2.5 + Math.sin(tempo * 4) * .1, o.z); texto2(m, x, y, '#ffe14a', 30); } }
@@ -524,7 +524,7 @@ function passo(dt) { // um passo da simulação (também usado nos testes)
   if (modo !== 'painel' || rede) { atualizarChefe(dL); atualizarEfeitos(dL); atualizarPart(dt); } for (const o of objs) if (o.anima && !o.off) o.anima(tempo);
   for (const s of selos) if (!s.off) { s.mostra -= dt; s.flash -= dt; if (!s.parado) s.c.rotation.y = tempo; s.c.material.emissive.set(s.flash > 0 ? 0xffffff : s.em || 0x5a1f8a); s.bo.visible = s.guardas.some(g => g.hp > 0); s.bo.rotation.y = -tempo * .5; }
   for (const a of animados) { if (a.fumaca && Math.abs(a.fumaca[2] - foco.z) < 14 && (a.t -= dt) <= 0) { a.t = .5; part(...a.fumaca, ['#fff', '#e6e2ee'], 1, { vy: .9, g: -.2, vel: .3, vida: 1.6, tam: .3 }); } if (a.brasa && Math.abs(a.brasa[2] - foco.z) < 14) { const [m, x, z] = a.brasa; m.color.setHSL(.06 + Math.sin(tempo * 7) * .012, 1, .56 + Math.sin(tempo * 5) * .05); if ((a.t -= dt) <= 0) { a.t = rnd(.5, .2); part(x - 1.25, .8, z + .7, ['#ffd86a', '#ff8a2a'], 1, { vel: .5, vy: 2.2, g: 1, vida: .8, tam: .22 }); } } if (a.fonte && Math.abs(74 - foco.z) < 14 && Math.random() < .5) part(24, 1.7, 74, ['#c4ecff', '#8fd3ff'], 1, { vel: 1.3, vy: 2.6 }); }
-  desenharHeroi();
+  desenharHeroi(); passoLuxo(dt);
 }
 function quadro(t) {
   requestAnimationFrame(quadro); // primeiro, para um erro isolado nunca congelar o jogo

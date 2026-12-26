@@ -48,7 +48,7 @@ Use uma única máquina: as salas ficam na memória dela. Faça cópia da pasta 
 - `jogo/semana.js`: tela do Desafio da semana (chefe, regras e prêmio ficam em `regras.js`; o ranking, em `servidor.js`)
 - `jogo/renascer.js`: Altar da Fênix, onde quem chega ao nível 40 pode pagar moedas para renascer (preços e contas ficam em `regras.js`; no online quem cobra é o servidor)
 - `jogo/ranking.js`: tela do ranking dos mais fortes, só no online (a conta da Força fica em `regras.js`; a ordem e os avisos, em `servidor.js`)
-- `jogo/passe.js`: Passe do Eclipse (datas da temporada, luas, missões e prêmios; o servidor usa o mesmo arquivo); `jogo/telapasse.js`: a tela dele, que abre só pela tela inicial. É de graça e não dá força. Para uma temporada nova, mude `INICIO`, `FIM` e os prêmios e zere o que cada personagem guardou
+- `jogo/passe.js`: Passe do Eclipse (datas da temporada, luas, missões e prêmios; o servidor usa o mesmo arquivo); `jogo/luxo.js`: visuais do passe pago, desligados (`vende` em `passe.js`) até existir login, compra e a parte do online; `jogo/telapasse.js`: a tela dele, que abre só pela tela inicial. É de graça e não dá força. Para uma temporada nova, mude `INICIO`, `FIM` e os prêmios e zere o que cada personagem guardou
 - `jogo/duelo.js`: regras da arena (servidor e treino solo usam o mesmo arquivo); `jogo/arena.js`: portão, telas e convite
 - `jogo/torre.js`: desenho da torre
 - `jogo/online.js`: telas e conexão do modo online
