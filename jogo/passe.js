@@ -35,9 +35,11 @@ const PASSE = (() => {
     roupa: { nome: 'Roupa do Eclipse', i: 1, grupo: 'roupa', txt: 'Fica por cima da veste que você usa' }, moldura: { nome: 'Moldura no ranking', i: 3, txt: 'Destaca a sua linha' }, gato: { nome: 'Gato da Noite', i: 5, txt: 'Segue você por todo o reino' }, arma: { nome: 'Brilho na arma', i: 8, txt: 'A arma fica dourada e solta faíscas' },
     disco: { nome: 'Disco do Eclipse', i: 11, txt: 'Um eclipse atrás de você' }, nome: { nome: 'Nome dourado', i: 14, txt: 'O seu nome brilha em cima do herói' }, golpe: { nome: 'Golpe de brasa', i: 17, txt: 'O ataque comum solta brasas' }, sol: { nome: 'Roupa do Sol', i: 20, grupo: 'roupa', txt: 'A roupa clara de quem terminou o passe' },
   };
+  // cada temporada tem a sua coleção na mochila. gratis: os visuais da parte grátis; t: temporada de cada visual pago
+  for (const k in LUXO) LUXO[k].t ||= 1; const PASSES = [{ t: 1, nome: NOME, gratis: PREMIOS.filter(p => p.k) }], daVez = Object.keys(LUXO).filter(k => LUXO[k].t === TEMPORADA);
   const novoLuxo = () => ({ tem: [], usa: [] });
   function vesteLuxo(L, k, liga = !L.usa.includes(k)) { if (!Object.hasOwn(LUXO, k) || !L.tem.includes(k)) return false; const g = LUXO[k].grupo; L.usa = L.usa.filter(q => q !== k && !(liga && g && LUXO[q].grupo === g)); if (liga) L.usa.push(k); return true; }
-  function pegaLuxo(L, P, pago, k) { if (!pago || !Object.hasOwn(LUXO, k) || LUXO[k].i > nivel(P) || L.tem.includes(k)) return false; L.tem.push(k); return vesteLuxo(L, k, true); }
-  return { vende: false, LUXO, novoLuxo, vesteLuxo, pegaLuxo, NOME, TEMPORADA, INICIO, FIM, POR_NIVEL, NIVEIS, TETO_LUTA, LUAS_DIA, LUAS_SEMANA, LUTA, PREMIOS, novo, aberta, faltam, missoes, semanais, nivel, falta, livres, vira, junta, anota, pega };
+  function pegaLuxo(L, P, pago, k) { if (!pago || !daVez.includes(k) || LUXO[k].i > nivel(P) || L.tem.includes(k)) return false; L.tem.push(k); return vesteLuxo(L, k, true); }
+  return { vende: false, LUXO, PASSES, daVez, novoLuxo, vesteLuxo, pegaLuxo, NOME, TEMPORADA, INICIO, FIM, POR_NIVEL, NIVEIS, TETO_LUTA, LUAS_DIA, LUAS_SEMANA, LUTA, PREMIOS, novo, aberta, faltam, missoes, semanais, nivel, falta, livres, vira, junta, anota, pega };
 })();
 if (typeof module !== 'undefined') module.exports = PASSE;
