@@ -38,6 +38,7 @@ Use uma única máquina: as salas ficam na memória dela. Faça cópia da pasta 
 ## Arquivos
 
 - `servidor.js`: salas, grupos, lutas e personagens salvos
+- `conta.js`: e-mail e senha do personagem online (scrypt, tentativas limitadas; a senha nunca é guardada). A pasta `DADOS` passa a ter e-mails: não deixe cópia dela em lugar público
 - `jogo/regras.js`: chefes, itens e luta (o servidor e o modo solo usam o mesmo arquivo)
 - `jogo/desafio.js`: dificuldade de cada região da história
 - `jogo/mochila.js`: mochila com o herói vestido, itens, técnicas, visual e poções
