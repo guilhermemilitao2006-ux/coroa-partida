@@ -5,7 +5,7 @@ const naCastelo = () => P.z > CY - 8, lisoC = p => p === 'marmore' || p === 'tap
   R(18, 64, 30, 75); R(23, 76, 25, 78); R(23, 58, 25, 63); R(16, 44, 32, 57); R(4, 46, 13, 57); R(14, 50, 15, 52); R(35, 46, 44, 57); R(33, 50, 34, 52); R(23, 41, 25, 43); R(16, 30, 32, 40); circulo(24, CY + 13, 9.3, 'marmore'); R(23, 21, 25, 29);
   R(11, 68, 15, 72); R(16, 70, 17, 70); R(33, 68, 37, 72); R(31, 70, 32, 70); R(36, 31, 41, 36); R(33, 33, 35, 33); // salas laterais
   R(4, 38, 8, 43); R(6, 44, 6, 45); R(38, 38, 43, 43); R(40, 44, 40, 45); R(8, 31, 12, 35); R(13, 33, 15, 33); // salas secretas
-  R(24, 14, 24, 78, 'tapete'); R(5, 51, 43, 51, 'tapete'); R(23, 47, 25, 55, 'tapete'); trilha([[24, 85], [17, 86.6], [11, 86.6]], .8, 'terra', 'grama');
+  R(24, 14, 24, 78, 'tapete'); R(5, 51, 43, 51, 'tapete'); R(23, 47, 25, 55, 'tapete');
 })();
 
 // ---------- moradores do castelo
@@ -49,7 +49,7 @@ let portaoC;
 const NOMES_RET = { R1: 'Retrato do Menino', R2: 'Retrato do Soldado', R3: 'Retrato do Rei' }, paginasD = () => [1, 2, 3, 4, 5].filter(i => feito('d' + i)).length;
 const DIARIO = { d1: ['Página 1', '"Hoje me deram uma coroa. É pesada. Minha mãe disse que eu sorri. Preciso me lembrar disso."'], d2: ['Página 2', '"A Espada e a Torre brigam pela minha atenção. Queria que tivessem medo de mim. Assim ficariam quietos."'], d3: ['Página 3', '"Um viajante me ofereceu uma troca: poder para acabar com qualquer guerra, em troca de algo pequeno. Só o meu rosto."'], d4: ['Página 4', '"Mandei tirar os espelhos. O mordomo ainda sabe o meu nome. Pedi que nunca o diga."'], d5: ['Última página', '"Se alguém ler isto: eu não queria a guerra. Eu queria que se lembrassem de mim. Quebrei a coroa para que ninguém mais pagasse esse preço."'] };
 function retratoTex(k) { const c = tela(24, 30), g = c.getContext('2d'), R = (x, y, w, h, q) => { g.fillStyle = q; g.fillRect(x, y, w, h); }; R(0, 0, 24, 30, '#c98a2a'); R(1, 1, 22, 28, '#ffc83a'); R(3, 3, 18, 24, '#2a1c44'); R(4, 4, 16, 22, k === 'R1' ? '#4a7a9a' : k === 'R2' ? '#7a4a3a' : '#5a2a6a'); const y = k === 'R1' ? 13 : 9; R(8, y, 8, 8, '#f0e8f4'); R(7, y - 2, 10, 3, k === 'R2' ? '#aab4cc' : '#5a3a2a'); R(6, y + 8, 12, 27 - y - 9, k === 'R1' ? '#6cbf62' : k === 'R2' ? '#8b98bc' : '#8c2f46'); if (k === 'R3') { R(8, y - 4, 8, 2, '#ffc83a'); for (const x of [8, 11, 14]) R(x, y - 6, 2, 2, '#ffc83a'); } return tex(c); }
-const CARR = { x: 33, z: 84 }; // onde a carruagem espera, na vila
+const CARR = VILA.carruagem; // onde a carruagem espera, na vila
 function montarObjetosCastelo({ grupo, bau, pessoa, placa }) {
   const Y = y => y + CY, abre = (n, txt) => { liberar(n); fazer(n); som('porta'); aviso(txt); }, brilho = c => new THREE.MeshBasicMaterial({ color: c });
   // carruagem, na vila

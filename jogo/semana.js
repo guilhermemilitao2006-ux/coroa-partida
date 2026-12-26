@@ -1,5 +1,5 @@
 // DESAFIO DA SEMANA: um chefe e duas regras que mudam toda segunda-feira. Todos entram com a mesma força e vale o tempo. As regras ficam em regras.js, porque o servidor também usa.
-const AM = { x: 20, z: 84 }; let rankSemana = null;
+const AM = VILA.semana; let rankSemana = null;
 ICONES.semana = [['yyyyyyy.', '.w...w..', '.wsssw..', '..wsw...', '..wsw...', '.w.s.w..', '.wsssw..', 'yyyyyyy.'], { y: '#c98a2a', w: '#9ec4dc', s: '#ffd34a' }];
 const numSemana = () => DUELO.numeros({ cls: S.cls, el: S.el, nivel: 10 }), semanaAgora = () => TORRE.semanaDe(hoje()), meuTempo = () => S.sem?.n === semanaAgora() ? S.sem.t : 0;
 const relogioSem = t => `${Math.floor(t / 60)}:${(Math.floor(t * 10) % 600 / 10).toFixed(1).padStart(4, '0').replace('.', ',')}`;

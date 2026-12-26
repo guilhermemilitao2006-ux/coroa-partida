@@ -1,6 +1,6 @@
 // RENASCIMENTO: no nível máximo, quem quiser paga moedas no Altar da Fênix e recomeça do nível 1, mais forte. Nunca acontece sozinho.
 // Custos e contas ficam em regras.js, porque no online quem confere e cobra é o servidor.
-const FX = { x: 33, z: 69 }, mil = n => Math.floor(n).toLocaleString('pt-BR'), veterano = () => S.nivel >= 3 || S.ren > 0; // quem já renasceu não perde o golpe especial
+const FX = VILA.fenix, mil = n => Math.floor(n).toLocaleString('pt-BR'), veterano = () => S.nivel >= 3 || S.ren > 0; // quem já renasceu não perde o golpe especial
 ICONES.fenix = [['...r....', '..rrr...', 'o.ror.o.', 'oorooroo', '.oryyro.', '..ryyr..', '...yy...', '..y..y..'], { r: '#e8482a', o: '#ff9a3a', y: '#ffe27a' }];
 const estrelasRen = n => n ? `<span class="stars" role="img" aria-label="${n} ${n === 1 ? 'renascimento' : 'renascimentos'}">${img('estrela').repeat(n)}</span>` : '';
 function htmlRenascer() {

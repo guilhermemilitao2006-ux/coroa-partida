@@ -1,5 +1,5 @@
 // ARENA: o portão na vila, a tela do duelo e o convite. As regras da luta ficam em duelo.js; no online quem decide é o servidor.
-const AR = { x: 15, z: 81 }; let filaArena = [], topArena = [], naFila = 0, convite = null, treinoEsc = 0, roboAt = null;
+const AR = VILA.arena; let filaArena = [], topArena = [], naFila = 0, convite = null, treinoEsc = 0, roboAt = null;
 const meuPvp = () => S.pvp ||= DUELO.novo(), selo = pts => { const l = DUELO.liga(pts); return `<em style="color:${l[2]}">${l[1]}</em>`; };
 
 // ---------- portão na vila: dois torreões, arco e bandeiras

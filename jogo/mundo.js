@@ -1,5 +1,14 @@
 // MUNDO: mapa em grade, terreno, árvores, casas e objetos. 1 quadrado = 1 unidade = 16 px.
 const MY = 104, W = 48, TY = MY + 84, PY = TY + 42, CY = PY + 92, H = CY + 82, /* TY: sala da torre; PY: pântano; CY: castelo */ LIVRE = 0, SOLIDO = 1, AGUA = 2;
+// VILA: onde fica cada coisa. Três ruas retas (z 65-66, 73-75 e 82-83), a avenida (x 23-25) e a praça no meio.
+// Todo prédio fica de frente para uma rua e tem um par do outro lado da avenida. Para mudar algo de lugar, mude só aqui.
+const VILA = {
+  oficina: { x: 14, z: 70 }, bento: { x: 17, z: 72 }, mural: { x: 20, z: 69 }, fenix: { x: 28, z: 69 }, loja: { x: 34, z: 70 },
+  arena: { x: 14, z: 80 }, semana: { x: 20, z: 80 }, tico: { x: 29, z: 79 }, gato: { x: 30, z: 80 }, portal: { x: 34, z: 80 },
+  horta: { x: 15, z: 85 }, ravi: { x: 20, z: 86 }, cora: { x: 28, z: 86 }, carruagem: { x: 33, z: 86 }, mineiro: { x: 11, z: 72 },
+  postes: [[22, 60], [26, 60], [22, 69], [26, 69], [20, 77], [28, 77], [22, 85], [26, 85]], arvores: [[10, 69], [38, 69], [10, 77], [38, 77], [18, 78], [31, 78]],
+  canteiros: [[22, 79, 3], [26, 79, 3]], barris: [[17, 70], [31, 71], [37, 72], [11, 81], [17, 81], [31, 81], [37, 81]],
+};
 const chao = new Uint8Array(W * H).fill(1);       // 0 livre, 1 bloqueia tudo, 2 água (o teleporte atravessa)
 const piso = Array.from({ length: W * H }, (_, i) => i < 97 * W ? 'arvore' : 'rocha');         // aparência do quadrado
 const id = (x, y) => y * W + x;
@@ -25,10 +34,10 @@ const LIGAS = ['AB', 'AC', 'AD', 'BD', 'CD', 'DE', 'DF', 'DG', 'EG', 'FG'];
   ret(22, 52, 26, 53, 'mata'); ret(22, 58, 26, 58, 'grama'); ret(23, 53, 25, 58, 'ponte');
   circulo(24, 11, 8.3, 'arena'); ret(23, 18, 25, 21, 'terraM');              // arena do chefe
   // caminhos da vila
-  trilha([[24, 88], [24, 59]], 1.1, 'terra'); trilha([[14, 74], [35, 74]], 1.1, 'terra'); circulo(24, 74, 4, 'pedra');
-  trilha([[15, 74], [15, 72]], .8, 'terra'); trilha([[33, 74], [33, 72]], .8, 'terra'); trilha([[15, 83], [15, 85], [24, 85]], .8, 'terra'); trilha([[33, 86.5], [24, 86.5]], .8, 'terra');
+  ret(23, 59, 25, 89, 'terra'); ret(15, 65, 38, 66, 'terra'); ret(11, 73, 37, 75, 'terra'); ret(11, 82, 37, 83, 'terra');   // avenida e três ruas
+  ret(17, 63, 19, 64, 'terra'); ret(36, 63, 38, 64, 'terra'); { const V = VILA, porta = (o, z0, z1, n = 1) => ret(o.x - n, z0, o.x + n, z1, 'terra'); porta(V.oficina, 72, 72); porta(V.loja, 72, 72); porta(V.mural, 70, 72, 0); porta(V.fenix, 70, 72, 0); porta(V.arena, 81, 81); porta(V.portal, 81, 81); porta(V.semana, 81, 81, 0); ret(31, 85, 35, 87, 'pedra'); ret(32, 84, 34, 84, 'terra'); }
+  for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) if (Math.abs(x) + Math.abs(y) <= 6) por(24 + x, 74 + y, 'pedra');   // praça
   ret(23, 53, 25, 58, 'ponte');
-  ret(28, 77, 34, 79, 'terra'); trilha([[25, 77], [29, 78]], .9, 'terra', 'grama');   // frente da lojinha
   // poças, mato alto, flores
   for (const [x, y, s] of [[9, 43, 1.5], [13, 46, 1.3], [12, 41, 1], [22, 33, 1.2], [36, 42, 1.3], [13, 28, 1.4], [25, 26, 1]]) circulo(x, y, s, 'poca');
   circulo(24, 13, 1.5, 'poca'); circulo(18.5, 10, 1.3, 'poca'); circulo(29.5, 10, 1.3, 'poca');
@@ -42,8 +51,8 @@ const LIGAS = ['AB', 'AC', 'AD', 'BD', 'CD', 'DE', 'DF', 'DG', 'EG', 'FG'];
   recanto(38, 50, [[38, 45], [38, 46], [38, 47], [38, 48]]); // portão rúnico (raio)
   recanto(15, 51, [[19, 51], [18, 51], [17, 51]]); // pedra rachada (cavaleiro)
   circulo(39, 25, 3, 'agua', AGUA); circulo(39, 25, 1.5, 'mata');            // ilhota (mago)
-  // horta e laguinho da vila
-  trilha([[37, 64], [37, 74], [34, 74]], .8, 'terra', 'grama'); trilha([[37, 63], [37, 66]], .8, 'terra'); ret(33, 59, 41, 62, 'rochaV', SOLIDO);
+  // pedra em volta da mina
+  ret(33, 59, 41, 62, 'rochaV', SOLIDO);
   // ---- Minas Congeladas (y somado a MY)
   const SM = { H: [24, 72, 5.3], 1: [12, 62, 6], 2: [36, 60, 6], 3: [24, 50, 5.6], 4: [10, 42, 5.6], 5: [38, 40, 6], 6: [24, 32, 5.2] }, mv = ([x, y, q]) => [x, y + MY, q];
   for (const k in SM) circulo(...mv(SM[k]), 'caverna'); for (const l of ['H1', 'H2', 'H3', '13', '14', '23', '25', '34', '35', '36', '46', '56']) trilha([mv(SM[l[0]]), mv(SM[l[1]])], 1.5, 'caverna');
@@ -55,8 +64,8 @@ const LIGAS = ['AB', 'AC', 'AD', 'BD', 'CD', 'DE', 'DF', 'DG', 'EG', 'FG'];
   const canto = (cx, cy, c) => { circulo(cx, cy + MY, 1.8, 'caverna'); c.forEach(([x, y]) => por(x, y + MY, 'caverna')); };
   canto(12, 73, [[12, 68], [12, 69], [12, 70], [12, 71]]); canto(37, 71, [[37, 66], [37, 67], [37, 68], [37, 69]]); canto(39, 29, [[39, 34], [39, 33], [39, 32], [39, 31]]); canto(10, 27, [[10, 36], [10, 29]]); for (let y = 30; y <= 35; y++) por(10, y + MY, 'abismo', AGUA);
   circulo(7, 60 + MY, 3.3, 'abismo', AGUA); circulo(7, 60 + MY, 1.5, 'caverna');
-  circulo(24, TY + 12, 9.9, 'torre'); ret(15, 58, 21, 62, 'rochaV', SOLIDO); trilha([[18, 63], [18, 66], [24, 66]], .8, 'terra', 'grama');
-  ret(28, 65, 30, 68, 'horta'); circulo(12, 65.5, 1.6, 'agua', AGUA);
+  circulo(24, TY + 12, 9.9, 'torre'); ret(15, 58, 21, 62, 'rochaV', SOLIDO);
+  ret(VILA.horta.x - 2, 85, VILA.horta.x + 2, 86, 'horta'); circulo(12, 65.5, 1.6, 'agua', AGUA);
 })();
 const BLOQ = {}; // bloqueios que podem ser removidos: nome -> lista de quadrados
 function bloquear(n, qs) { BLOQ[n] = qs; qs.forEach(([x, y]) => chao[id(x, y)] = SOLIDO); }
@@ -150,35 +159,42 @@ function montarMundo() {
   // ponte
   for (let y = 53; y <= 58; y++) { const t = caixa(3.2, .14, .92, MAT.tabua); t.position.set(24, .02, y); cena.add(t); }
   for (const x of [22.45, 25.55]) { const c = caixa(.12, .12, 6, MAT.madeira); c.position.set(x, .65, 55.5); cena.add(c); for (let y = 53; y <= 58; y += 2.5) { const p = caixa(.2, .9, .2, MAT.madeira); p.position.set(x, .35, y); cena.add(p); } }
-  // oficina do Bento: aberta na frente, com fornalha acesa, bigorna, armas na parede e tina de água. Ocupa o lugar da antiga casa
-  { const X = 15, Z = 70, g = new THREE.Group(), fogo = c => new THREE.MeshBasicMaterial({ color: c }), b = (w, h, d, m, x, y, z) => { const o = caixa(w, h, d, m); o.position.set(x, y, z); g.add(o); return o; };
-    const muro = lam(tex(TX.pedra(), 3, 1)), viga = lam(null, 0x5a3420), escuro = lam(null, 0x3a3f56), agua = lam(null, 0x3f9be0), brasa = fogo(0xff8a2a), quente = fogo(0xffd86a);
-    const icone = (n, e, x, y, z, giro = 0) => { const t = deTexto(...ICONES[n]), o = new THREE.Mesh(new THREE.PlaneGeometry(e * t.width / t.height, e), new THREE.MeshBasicMaterial({ map: tex(t), alphaTest: .5, side: THREE.DoubleSide })); o.position.set(x, y, z); o.rotation.set(-.35, 0, giro); g.add(o); return o; };
+  // prédios da vila: a oficina e a lojinha usam a mesma construção, aberta na frente. Muda o telhado, a placa e o que tem dentro
+  const predio = (lugar, telhado, placa, xp) => {
+    const { x: X, z: Z } = lugar, g = new THREE.Group(), muro = lam(tex(TX.pedra(), 3, 1)), viga = lam(null, 0x5a3420), b = (w, h, d, m, x, y, z) => { const o = caixa(w, h, d, m); o.position.set(x, y, z); g.add(o); return o; };
+    const icone = (n, e, x, y, z) => { const t = deTexto(...ICONES[n]), o = new THREE.Mesh(new THREE.PlaneGeometry(e * t.width / t.height, e), new THREE.MeshBasicMaterial({ map: tex(t), alphaTest: .5, side: THREE.DoubleSide })); o.position.set(x, y, z); o.rotation.x = -.35; g.add(o); return o; };
     b(5.4, .1, 3.5, lam(tex(TX.pedra(), 5, 3), 0xb8b4c8), 0, .05, 0); b(5, 2.3, .25, muro, 0, 1.15, -1.5); for (const s of [-1, 1]) { b(.25, 1.1, 1.9, muro, s * 2.4, .55, -.6); b(.22, 2.6, .22, viga, s * 2.4, 1.3, .3); } b(5.1, .2, .22, viga, 0, 2.5, .3);
-    const t = b(5.7, .2, 2.5, lam(tex(TX.telha(['#5f6c96', '#3c4468', '#8290ba']), 5, 2)), 0, 3.02, -.68); t.rotation.x = .36;
+    b(5.7, .2, 2.5, telhado, 0, 3.02, -.68).rotation.x = .36; b(1.5, 1, .12, viga, xp, 3.2, .62).rotation.x = -.35; b(1.32, .82, .14, lam(null, 0xe0b070), xp, 3.2, .64).rotation.x = -.35; icone(placa, .66, xp, 3.23, .76);
+    g.position.set(X, 0, Z); cena.add(g); ret(X - 2, Z - 1, X + 2, Z + 1, 'casa', SOLIDO); return { b, icone, viga, g };
+  }, fogo = c => new THREE.MeshBasicMaterial({ color: c });
+  // oficina do Bento: fornalha acesa, bigorna, armas na parede e tina de água
+  { const { x: X, z: Z } = VILA.oficina, { b, icone, viga, g } = predio(VILA.oficina, lam(tex(TX.telha(['#5f6c96', '#3c4468', '#8290ba']), 5, 2)), 'martelo', .9), escuro = lam(null, 0x3a3f56), brasa = fogo(0xff8a2a);
     b(1.9, 1.5, 1.3, MAT.pedra, -1.25, .75, -.05); b(1.5, .5, 1, MAT.pedra, -1.25, 1.75, -.15); b(.85, 3.3, .8, MAT.pedra, -1.25, 3.2, -.5); b(1.05, .22, 1, escuro, -1.25, 4.85, -.5);
-    b(1.2, .95, .1, fogo(0x2a141c), -1.25, .72, .6); b(1.05, .38, .12, brasa, -1.25, .47, .62); b(.6, .22, .14, quente, -1.25, .42, .63); for (const x of [-1.6, -.95]) b(.1, .85, .16, escuro, x, .72, .64); b(1.7, .16, .5, escuro, -1.25, .1, .85);
+    b(1.2, .95, .1, fogo(0x2a141c), -1.25, .72, .6); b(1.05, .38, .12, brasa, -1.25, .47, .62); b(.6, .22, .14, fogo(0xffd86a), -1.25, .42, .63); for (const x of [-1.6, -.95]) b(.1, .85, .16, escuro, x, .72, .64); b(1.7, .16, .5, escuro, -1.25, .1, .85);
     const toco = new THREE.Mesh(new THREE.CylinderGeometry(.34, .38, .42, 8), MAT.casca); toco.position.set(.65, .3, .95); toco.castShadow = true; g.add(toco); b(.5, .16, .36, escuro, .65, .58, .95); b(.3, .16, .24, escuro, .65, .72, .95); b(.95, .2, .42, MAT.ferro, .65, .88, .95); b(.34, .12, .22, MAT.ferro, 1.2, .9, .95);
-    const lamina = b(.75, .06, .14, brasa, .55, 1.01, .95); lamina.castShadow = false; b(.14, .08, .16, viga, 1, 1.02, .95);
+    b(.75, .06, .14, brasa, .55, 1.01, .95).castShadow = false; b(.14, .08, .16, viga, 1, 1.02, .95);
     b(1.9, 1.35, .1, MAT.tabua, 1.25, 1.5, -.05); icone('espada', .85, .75, 1.6, .1); icone('escudo', .8, 1.65, 1.6, .1); b(1.9, .5, .55, MAT.tabua, 1.25, .35, -.05);
-    const tina = new THREE.Mesh(new THREE.CylinderGeometry(.42, .36, .6, 8), MAT.tabua); tina.position.set(2.05, .38, .95); tina.castShadow = true; g.add(tina); const tq = new THREE.Mesh(new THREE.CylinderGeometry(.34, .34, .04, 8), agua); tq.position.set(2.05, .69, .95); g.add(tq);
-    b(1.5, 1, .12, viga, .9, 3.2, .62).rotation.x = -.35; b(1.32, .82, .14, lam(null, 0xe0b070), .9, 3.2, .64).rotation.x = -.35; icone('martelo', .72, .9, 3.23, .76);
-    g.position.set(X, 0, Z); cena.add(g); ret(X - 2, Z - 1, X + 2, Z + 1, 'casa', SOLIDO); animados.push({ fumaca: [X - 1.25, 5.1, Z - .5], t: 0 }, { brasa: [brasa, X, Z], t: 0 }); }
+    const tina = new THREE.Mesh(new THREE.CylinderGeometry(.42, .36, .6, 8), MAT.tabua); tina.position.set(2.05, .38, .95); tina.castShadow = true; g.add(tina); const tq = new THREE.Mesh(new THREE.CylinderGeometry(.34, .34, .04, 8), lam(null, 0x3f9be0)); tq.position.set(2.05, .69, .95); g.add(tq);
+    animados.push({ fumaca: [X - 1.25, 5.1, Z - .5], t: 0 }, { brasa: [brasa, X, Z], t: 0 }); }
+  // lojinha da Dália: toldo listrado, balcão e prateleiras. Ela fica atrás do balcão
+  { const c = tela(48, 8), q = c.getContext('2d'); for (let i = 0; i < 12; i++) { q.fillStyle = i % 2 ? '#fff6e4' : '#e8506a'; q.fillRect(i * 4, 0, 4, 8); } const { b, icone } = predio(VILA.loja, lam(tex(c)), 'moeda', -1.3);
+    const frasco = (x, y, z, k) => { b(.24, .26, .24, fogo(k), x, y, z).castShadow = false; b(.1, .12, .1, MAT.madeira, x, y + .18, z); };
+    b(4, .85, .6, MAT.tabua, 0, .5, 1.05); b(4.2, .1, .8, MAT.madeira, 0, .97, 1.05); [[-1.7, 0xe8415a], [-1.3, 0x3f8ff0], [-.9, 0xf08a2a]].forEach(([x, k]) => frasco(x, 1.15, 1.1, k)); b(.9, .05, .14, lam(null, 0xe8eef8), 1.4, 1.05, 1.1).rotation.y = .3; b(.1, .07, .36, MAT.ouro, 1.02, 1.06, 1.22).rotation.y = .3;
+    for (const s of [-1, 1]) { b(1.3, 2, .3, MAT.madeira, s * 1.55, 1.05, -.35); for (const y of [.75, 1.4]) { b(1.4, .08, .45, MAT.tabua, s * 1.55, y, -.2); if (s < 0) [0xe8415a, 0xb06af0, 0x5cc85a].forEach((k, i) => frasco(-1.95 + i * .4, y + .17, -.12, k)); } } icone('escudo', .55, 1.25, 1.75, .02); icone('espada', .55, 1.85, 1.75, .02); icone('bota', .5, 1.55, 1.1, .02); }
   // fonte da praça
   const f = new THREE.Group(), cil = (a, b, h, m, y) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(a, b, h, 10), m); o.position.y = y; o.castShadow = o.receiveShadow = true; f.add(o); return o; };
   cil(1.5, 1.6, .5, MAT.pedra, .25); cil(1.25, 1.25, .06, matAgua, .5); cil(.25, .35, 1.3, MAT.pedra, .8); cil(.7, .3, .2, MAT.pedra, 1.4); cil(.55, .55, .06, matAgua, 1.5);
   f.position.set(24, 0, 74); cena.add(f); circulo(24, 74, 1.5, 'pedra', SOLIDO); animados.push({ fonte: 1 });
   // cercas, lampiões, barris
   const cerca = (x0, z0, x1, z1) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(z1 - z0)); for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, z = z0 + (z1 - z0) * i / n, p = caixa(.16, .7, .16, MAT.madeira); p.position.set(x, .35, z); cena.add(p); chao[id(Math.round(x), Math.round(z))] = SOLIDO; } const L = caixa(x0 === x1 ? .08 : n, .1, x0 === x1 ? n : .08, MAT.madeira); L.position.set((x0 + x1) / 2, .5, (z0 + z1) / 2); cena.add(L); };
-  cerca(27, 64, 31, 64); cerca(27, 64, 27, 69); cerca(31, 64, 31, 69);
-  for (const [x, z] of [[20, 71], [28, 71], [20, 78], [28, 78], [21, 60], [27, 60]]) { const p = caixa(.14, 1.7, .14, MAT.ferro); p.position.set(x, .85, z); cena.add(p); const l = new THREE.Mesh(new THREE.BoxGeometry(.36, .4, .36), new THREE.MeshBasicMaterial({ color: 0xffe08a })); l.position.set(x, 1.8, z); cena.add(l); const t = caixa(.5, .1, .5, MAT.ferro); t.position.set(x, 2.05, z); cena.add(t); chao[id(x, z)] = SOLIDO; }
-  for (const [x, z] of [[18, 72], [19, 72], [36, 72], [12, 83], [36, 83]]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(.36, .32, .8, 8), MAT.tabua); b.position.set(x, .4, z); b.castShadow = true; cena.add(b); chao[id(x, z)] = SOLIDO; }
-  // lojinha: balcão, toldo listrado e mercadorias. A vendedora fica atrás do balcão
-  { const c = tela(32, 8), g = c.getContext('2d'); for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#fff6e4' : '#e8506a'; g.fillRect(i * 4, 0, 4, 8); } const b = caixa(3.4, .85, .7, MAT.tabua); b.position.set(31, .42, 77); cena.add(b); const tp = caixa(3.6, .1, .85, MAT.madeira); tp.position.set(31, .88, 77); cena.add(tp);
-    const t = caixa(4, .12, 1.5, lam(tex(c))); t.position.set(31, 2.75, 75.2); t.rotation.x = .35; cena.add(t); for (const x of [29.2, 32.8]) { const p = caixa(.14, 2.6, .14, MAT.madeira); p.position.set(x, 1.3, 75.8); cena.add(p); }
-    [['#e8415a', 29.7], ['#3f8ff0', 30.1], ['#f08a2a', 30.5]].forEach(([k, x]) => { const v = new THREE.Mesh(new THREE.CylinderGeometry(.1, .15, .26, 6), new THREE.MeshBasicMaterial({ color: k })); v.position.set(x, 1.06, 77.1); cena.add(v); const r = caixa(.09, .1, .09, MAT.madeira); r.position.set(x, 1.24, 77.1); cena.add(r); });
-    const l = caixa(.9, .05, .14, lam(null, 0xe8eef8)); l.position.set(32.1, .97, 77.1); l.rotation.y = .3; cena.add(l); const h = caixa(.1, .07, .36, MAT.ouro); h.position.set(31.72, .98, 77.22); h.rotation.y = .3; cena.add(h);
-    ret(29, 77, 33, 77, 'terra', SOLIDO); ret(29, 75, 33, 76, 'grama', SOLIDO); for (const [x, z] of [[34, 76], [28, 76]]) { const q = caixa(.7, .7, .7, MAT.tabua); q.position.set(x, .35, z); q.rotation.y = .3; cena.add(q); chao[id(x, z)] = SOLIDO; } }
+  { const { x } = VILA.horta; cerca(x - 3, 84, x - 3, 87); cerca(x + 3, 84, x + 3, 87); cerca(x - 3, 87, x + 3, 87); }
+  for (const [x, z] of VILA.postes) { const p = caixa(.14, 1.7, .14, MAT.ferro); p.position.set(x, .85, z); cena.add(p); const l = new THREE.Mesh(new THREE.BoxGeometry(.36, .4, .36), new THREE.MeshBasicMaterial({ color: 0xffe08a })); l.position.set(x, 1.8, z); cena.add(l); const t = caixa(.5, .1, .5, MAT.ferro); t.position.set(x, 2.05, z); cena.add(t); chao[id(x, z)] = SOLIDO; }
+  VILA.barris.forEach(([x, z], i) => { const b = i % 2 ? caixa(.72, .72, .72, MAT.tabua) : new THREE.Mesh(new THREE.CylinderGeometry(.36, .32, .8, 8), MAT.tabua); b.position.set(x, .4, z); b.castShadow = true; cena.add(b); chao[id(x, z)] = SOLIDO; });
+  // árvores de fruta e canteiros de flores
+  const maca = fogo(0xe8415a), copas = [0x5cb84a, 0x6cc552].map(c => lam(tex(TX.folhas(3), 2, 1), c));
+  for (const [x, z] of VILA.arvores) { const t = new THREE.Mesh(new THREE.CylinderGeometry(.18, .26, 1, 6), MAT.casca); t.position.set(x, .5, z); t.castShadow = true; cena.add(t); [[0, 1.6, 0, .95], [.45, 1.35, .3, .6], [-.5, 1.4, .2, .6]].forEach(([a, h, c, e], i) => { const f = new THREE.Mesh(new THREE.DodecahedronGeometry(e, 0), copas[i ? 1 : 0]); f.position.set(x + a, h, z + c); f.castShadow = true; cena.add(f); }); for (const [a, h, c] of [[-.3, 1.75, .85], [.4, 1.7, .9], [.05, 1.35, .95]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(.18, .18, .18), maca); m.position.set(x + a, h, z + c); cena.add(m); } chao[id(x, z)] = SOLIDO; }
+  const flores = [0xff6f91, 0xffffff, 0xffd83d, 0xb88cff].map(fogo), verde = lam(null, 0x4fa845);
+  for (const [x, z, n] of VILA.canteiros) { const m = z + (n - 1) / 2, c = caixa(.8, .28, n - .1, MAT.pedra), v = caixa(.6, .16, n - .3, verde); c.position.set(x, .14, m); v.position.set(x, .3, m); cena.add(c, v); for (let i = 0; i < n * 4; i++) { const f = new THREE.Mesh(new THREE.BoxGeometry(.16, .16, .16), flores[i % 4]); f.position.set(x + (i % 2 ? .16 : -.16), .45, z - .32 + i * (n - .3) / (n * 4 - 1)); cena.add(f); } for (let i = 0; i < n; i++) chao[id(x, z + i)] = SOLIDO; }
   // ruínas ao norte da floresta e em volta da arena
   for (const [x, z, h] of [[9, 25, 1.6], [15, 29, 1], [10, 30, .7], [21, 22, 1.8], [27, 22, 1.8], [17, 15, 1.4], [31, 15, 1.4], [17, 6, 2], [31, 6, 2]]) { const p = caixa(.8, h, .8, MAT.pedra); p.position.set(x, h / 2, z); cena.add(p); const t = caixa(1, .2, 1, MAT.pedra); t.position.set(x, .1, z); cena.add(t); if (h > 1.3) { const q = caixa(1, .22, 1, MAT.pedra); q.position.set(x, h, z); cena.add(q); } chao[id(x, z)] = SOLIDO; }
 }
