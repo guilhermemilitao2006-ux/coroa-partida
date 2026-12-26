@@ -156,9 +156,9 @@ const TORRE = (() => {
   }
 
   // ---------- chefe da torre contra quem é forte demais para o andar. Ninguém derruba com um golpe só
-  // forte: dano que mataria o chefe em TEMPO segundos. O que passa disso ajuda cada vez menos: 10 vezes mais forte bate por 1,4; 100 vezes, por 2
+  // forte: dano que mataria o chefe em TEMPO segundos. O que passa disso ajuda cada vez menos: 10 vezes mais forte bate por 1,26; 100 vezes, por 1,6
   // teto: o pedaço de um golpe acima de 5% da vida do chefe vale um quarto; piso: golpe do chefe tira pelo menos 7% da vida de quem o leva
-  const DURO = { exp: .15, teto: .05, passa: .25, piso: .07 }, tempoTorre = andar => Math.min(28, 13 + 1.5 * andar), pesoTorre = n => n.atk * (3 * n.rit * (1 + .8 * lim(n.crit, 0, 1)) + 1.2 * n.poder);
+  const DURO = { exp: .1, teto: .05, passa: .25, piso: .07, alto: .11 }, tempoTorre = andar => Math.min(28, 13 + 1.5 * andar), pesoTorre = n => n.atk * (3 * n.rit * (1 + .8 * lim(n.crit, 0, 1)) + 1.2 * n.poder);
 
   // ---------- a luta. Centro da sala = (0, 0)
   const sabe = (j, k) => !!j.n.tec && j.n.tec.includes(k); // técnicas: ver provas.js
@@ -210,8 +210,10 @@ const TORRE = (() => {
     // desvio na hora certa: o golpe chegou logo depois da defesa
     desviou(j) { if (this.t - (j.tEsq ?? -9) > .45 || this.t - (j.tPerf ?? -9) < .6) return; j.tPerf = this.t; this.manda('desviou', { j: j.id }); this.parte(j, 1.7); }
     parte(j, s) { if (sabe(j, 'tempo') && this.b.cdTonto <= 0) { this.b.tonto = Math.max(this.b.tonto, s); this.b.cdTonto = 7; } }
+    // quanto o golpe do chefe pesa nesta pessoa, na torre. Piso: o mais forte também sente. Andares altos: lá o dano cresce muito mais que a vida, então o que passa de 11% da vida por golpe conta só um pedaço, para dar tempo de lutar
+    pancada(j) { const u = this.dano * (1 - j.n.def) / j.max, t = DURO.alto, k = lim((this.andar - 30) / 60, 0, 1) * .93; return Math.max(DURO.piso, u > t ? t + (u - t) * (1 - k) : u) / u; }
     ferirJ(j, d, de, o = {}) {
-      if (j.caido || this.fim) return; if (j.inv > 0 || j.n.cls === 'barbaro') this.desviou(j); if (j.inv > 0) return; let v = this.torre ? Math.max(d, d / this.dano * DURO.piso * j.max / (1 - j.n.def)) : d;
+      if (j.caido || this.fim) return; if (j.inv > 0 || j.n.cls === 'barbaro') this.desviou(j); if (j.inv > 0) return; let v = this.torre ? d * this.pancada(j) : d;
       if (j.bloq && de) { const q = dist(j, de) || 1; if (((de.x - j.x) * j.fx + (de.z - j.z) * j.fz) / q > -.1 || q < .5) { if (this.t - j.bloq < (sabe(j, 'dupla') ? .46 : .3)) { j.inv = .5; this.manda('aparou', { j: j.id }); this.parte(j, 2.2); if (de === this.b && this.b.cdTonto <= 0) { this.b.tonto = 1.4; this.b.cdTonto = 7; } return; } v *= .2; this.manda('bloqueou', { j: j.id }); } }
       if (j.dura > 0) v *= .4; if (j.bolha > 0) { const a = Math.min(j.bolha, v); j.bolha -= a; v -= a; } v = Math.round(v * (1 - j.n.def)); j.inv = .65; if (v < 1) return; j.hp -= v; if (o.lento) j.lento = 1.4; this.manda('ferido', { j: j.id, d: v, l: o.lento ? 1 : 0 });
       if (j.hp <= 0 && sabe(j, 'folego') && !j.fol) { j.fol = 1; j.hp = 1; j.inv = 1.6; this.manda('folego', { j: j.id }); }
