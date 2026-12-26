@@ -42,7 +42,7 @@ const TORRE = (() => {
   ];
   const chefeDe = n => { const c = CHEFES[(n - 1) % 10], v = Math.floor((n - 1) / 10); return { ...c, nome: c.nome + (v ? ' ' + ['II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][v - 1 > 8 ? 8 : v - 1] : ''), tipo: (n - 1) % 10, volta: v }; };
   const LAC = { gosma: { hp: .05, vel: 2.4 }, morcego: { hp: .035, vel: 3.6 }, aranha: { hp: .05, vel: 2.8 }, esqueleto: { hp: .06, vel: 2.3 }, sombra: { hp: .06, vel: 3 } };
-  const forcaChefe = n => { const m = n - 1; return { hp: 2100 * (1 + 1.05 * m + .15 * m * m), dano: 18.5 * (1 + .35 * m + .009 * m * m) }; }, premio = n => ({ xp: Math.round(34 + 20 * n), moedas: Math.round(14 + 7 * n) });
+  const forcaChefe = n => { const m = n - 1; return { hp: 2100 * (1 + 1.05 * m + .15 * m * m) * (1 + Math.max(0, n - 12) * .013), dano: 18.5 * (1 + .35 * m + .009 * m * m) * (1 + Math.min(.12, .01 * m)) }; }, premio = n => ({ xp: Math.round(34 + 20 * n), moedas: Math.round(14 + 7 * n) });
 
   // ---------- itens: { i: identidade, t: tipo, c: classe, a: andar, r: raridade 0..3, b: bônus, n: nome, u: melhorias }
   const RAR = [{ nome: 'Comum', q: 1, cor: '#8a8f9c' }, { nome: 'Raro', q: 1.18, cor: '#2f7fe0' }, { nome: 'Épico', q: 1.4, cor: '#a03fd0' }, { nome: 'Lendário', q: 1.7, cor: '#e08a10' }];
@@ -154,6 +154,11 @@ const TORRE = (() => {
     const torre = 15 * (p.max | 0), mis = 8 * Math.max(0, p.pts + Object.values(p.st).reduce((a, b) => a + b, 0) - 3 * (p.nivel - 1) - REN.pts * ren); return { f: 100 + nivel + eq + torre + mis, p: [nivel, eq, torre, mis] };
   }
 
+  // ---------- chefe da torre contra quem é forte demais para o andar. Ninguém derruba com um golpe só
+  // forte: dano que mataria o chefe em TEMPO segundos. O que passa disso ajuda cada vez menos: 10 vezes mais forte bate por 1,4; 100 vezes, por 2
+  // teto: o pedaço de um golpe acima de 5% da vida do chefe vale um quarto; piso: golpe do chefe tira pelo menos 7% da vida de quem o leva
+  const DURO = { exp: .15, teto: .05, passa: .25, piso: .07 }, tempoTorre = andar => Math.min(28, 13 + 1.5 * andar), pesoTorre = n => n.atk * (3 * n.rit * (1 + .8 * lim(n.crit, 0, 1)) + 1.2 * n.poder);
+
   // ---------- a luta. Centro da sala = (0, 0)
   const sabe = (j, k) => !!j.n.tec && j.n.tec.includes(k); // técnicas: ver provas.js
   class Luta {
@@ -161,8 +166,11 @@ const TORRE = (() => {
       this.andar = andar; this.c = chefeDe(andar); this.sorte = o.sorte || Math.random; this.confia = !!o.confia; this.t = 0; this.ev = []; this.ag = []; this.zonas = []; this.tiros = []; this.pocas = []; this.ondas = []; this.A = []; this.fim = ''; this.prox = 1; this.J = new Map();
       const F = forcaChefe(andar), k = jogs.length; this.dano = F.dano; const hp = Math.round(F.hp * (1 + .75 * (k - 1)));
       this.b = { id: 'b', x: 0, z: -3.5, fx: 0, fz: 1, hp, max: hp, r: this.c.r, fase: 0, t: 2.2, i: 0, q: 0, y: 0, tonto: 0, molha: 0, queima: 0, cdTonto: 0 };
+      if (new.target === Luta) { const forte = F.hp / tempoTorre(andar); this.torre = Object.fromEntries(jogs.map(j => [j.id, Math.min(1, (forte / pesoTorre(j.n)) ** (1 - DURO.exp))])); }
       jogs.forEach((j, i) => this.poe(j, (i - (k - 1) / 2) * 1.6, 6));
     }
+    // quanto da vida do inimigo este golpe tira de verdade, na torre
+    pesa(e, d, id) { if (!this.torre) return d; const m = e === this.b ? e.max * DURO.teto / Math.max(1, Math.sqrt(this.J.size)) : e.max * .6; d *= this.torre[id] ?? 1; return Math.max(1, d <= m ? d : m + (d - m) * (e === this.b ? DURO.passa : 0)); }
     poe(j, x, z) { this.J.set(j.id, { id: j.id, n: j.n, x, z, fx: 0, fz: -1, hp: j.n.hp, max: j.n.hp, q: 0, inv: 1.5, bloq: 0, bolha: 0, tBolha: 0, lento: 0, chuva: 0, caido: 0, rev: 0, frascos: 3, en: j.n.energia, cdPod: 0, cdDef: 0, cdEsp: 0, dura: 0, tSalto: 0, verba: {}, folga: 6 }); }
     vivos() { return [...this.J.values()].filter(j => !j.caido); }
     em(s, f) { this.ag.push({ s, f }); }
@@ -197,12 +205,12 @@ const TORRE = (() => {
       if (o.molha) { e.molha = 5; e.queima = 0; } if (o.queima && QUEIMA.includes(el)) { e.queima = 3.2; e.qd = n.atk * .28; e.qj = id; e.qel = el; }
       if (e !== this.b) { const q = dist(j, e) || 1; e.x += (e.x - j.x) / q * .35; e.z += (e.z - j.z) / q * .35; } this.tira(e, Math.max(1, Math.round(d * (.9 + this.sorte() * .2))), id, k, el);
     }
-    tira(e, d, id, k, el, ve = d) { e.hp -= d; this.manda('dano', { a: e.id, d: ve, k, el, j: id }); if (e.hp > 0) return; if (e !== this.b) { this.A.splice(this.A.indexOf(e), 1); this.manda('morreu', { a: e.id, x: e.x, z: e.z }); return; } e.hp = 0; this.acaba('venceu'); }
+    tira(e, d, id, k, el, ve = d) { e.hp -= this.torre ? Math.round(this.pesa(e, d, id)) : d; this.manda('dano', { a: e.id, d: ve, k, el, j: id }); if (e.hp > 0) return; if (e !== this.b) { this.A.splice(this.A.indexOf(e), 1); this.manda('morreu', { a: e.id, x: e.x, z: e.z }); return; } e.hp = 0; this.acaba('venceu'); }
     // desvio na hora certa: o golpe chegou logo depois da defesa
     desviou(j) { if (this.t - (j.tEsq ?? -9) > .45 || this.t - (j.tPerf ?? -9) < .6) return; j.tPerf = this.t; this.manda('desviou', { j: j.id }); this.parte(j, 1.7); }
     parte(j, s) { if (sabe(j, 'tempo') && this.b.cdTonto <= 0) { this.b.tonto = Math.max(this.b.tonto, s); this.b.cdTonto = 7; } }
     ferirJ(j, d, de, o = {}) {
-      if (j.caido || this.fim) return; if (j.inv > 0 || j.n.cls === 'barbaro') this.desviou(j); if (j.inv > 0) return; let v = d;
+      if (j.caido || this.fim) return; if (j.inv > 0 || j.n.cls === 'barbaro') this.desviou(j); if (j.inv > 0) return; let v = this.torre ? Math.max(d, d / this.dano * DURO.piso * j.max / (1 - j.n.def)) : d;
       if (j.bloq && de) { const q = dist(j, de) || 1; if (((de.x - j.x) * j.fx + (de.z - j.z) * j.fz) / q > -.1 || q < .5) { if (this.t - j.bloq < (sabe(j, 'dupla') ? .46 : .3)) { j.inv = .5; this.manda('aparou', { j: j.id }); this.parte(j, 2.2); if (de === this.b && this.b.cdTonto <= 0) { this.b.tonto = 1.4; this.b.cdTonto = 7; } return; } v *= .2; this.manda('bloqueou', { j: j.id }); } }
       if (j.dura > 0) v *= .4; if (j.bolha > 0) { const a = Math.min(j.bolha, v); j.bolha -= a; v -= a; } v = Math.round(v * (1 - j.n.def)); j.inv = .65; if (v < 1) return; j.hp -= v; if (o.lento) j.lento = 1.4; this.manda('ferido', { j: j.id, d: v, l: o.lento ? 1 : 0 });
       if (j.hp <= 0 && sabe(j, 'folego') && !j.fol) { j.fol = 1; j.hp = 1; j.inv = 1.6; this.manda('folego', { j: j.id }); }
