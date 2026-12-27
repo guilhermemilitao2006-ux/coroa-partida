@@ -1,5 +1,6 @@
 // RANKING: todos os personagens do servidor, do mais forte ao mais fraco. A conta da Força fica em regras.js e quem faz é o servidor.
 ICONES.trofeu = [['.yyyyyy.', 'yywwyyay', 'y.wyya.y', 'y.wyya.y', '.yyyyay.', '...yy...', '...aa...', '..kkkk..'], { y: '#ffc83a', w: '#fff3a0', a: '#d08a1a', k: '#6b4a34' }];
+ICONES.fecha = [['kk....kk', 'kkk..kkk', '.kkkkkk.', '..kkkk..', '..kkkk..', '.kkkkkk.', 'kkk..kkk', 'kk....kk'], { k: '#1d1626' }];
 let rankF = null; // { n: quantos são, l: linhas que já chegaram, eu: minha posição, f: minha Força, p: partes, alvo, atras }
 const rankAberto = () => !$('#painel').hidden && $('#painel').dataset.t === 'rank', pedeRank = d => rede && rede.envia({ t: 'rank', d: d | 0 });
 const botaoRank = () => { if (!rede) return ''; return `<button class="b2" data-a="rank">${img('trofeu')} Ranking${rankF?.eu ? ` (posição ${rankF.eu})` : ''}</button>`; };

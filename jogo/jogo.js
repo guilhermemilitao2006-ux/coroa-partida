@@ -411,7 +411,7 @@ function htmlForja() {
 function loja(t) {
   if (t === 'arma') painel('loja', htmlForja());
 }
-function painel(tipo, html) { modo = 'painel'; $('#passe').hidden = true; P.bloq = 0; const p = $('#painel'), nova = p.hidden || p.dataset.t !== tipo; p.hidden = false; p.dataset.t = tipo; p.innerHTML = `<div class="cx">${html}</div>`; if (nova) p.scrollTop = 0; /* o navegador guarda a rolagem da tela anterior */ painelT = performance.now(); setTimeout(() => p.querySelector('button:not([disabled])')?.focus({ preventScroll: true }), 260); } let painelT = 0;
+function painel(tipo, html) { modo = 'painel'; $('#passe').hidden = true; P.bloq = 0; const p = $('#painel'), nova = p.hidden || p.dataset.t !== tipo; p.hidden = false; p.dataset.t = tipo; p.innerHTML = `<div class="cx">${html}</div>`; if (nova) p.scrollTop = 0; /* o navegador guarda a rolagem da tela anterior */ painelT = performance.now(); setTimeout(() => (p.querySelector('[data-foco]') || p.querySelector('button:not([disabled])'))?.focus({ preventScroll: true }), 260); } let painelT = 0;
 function fechar() { $('#painel').hidden = true; modo = 'jogo'; engole = .2; salvar(); }
 function pausar() {
   if (modo !== 'jogo') return; const c = CLASSES[S.cls], pw = poderDe(S.cls, S.el);

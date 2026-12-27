@@ -44,13 +44,14 @@ const TELA_CLA = {
   certeza() { const r = claEu?.m.find(r => r[0] === claM); if (!r) return TELA_CLA.meu(); const n = limpo(r[1]), [t, p] = { sair: ['Sair do clã?', claEu.m.length < 2 ? 'Você é o último: o clã deixa de existir.' : 'Seus pontos ficam com o clã. Para voltar, alguém precisa chamar você.'], lider: [`Passar a liderança para ${n}?`, 'Você vira ajudante.'], tira: [`Tirar ${n} do clã?`, 'O código do clã muda, para a pessoa não voltar com o antigo.'] }[claCod]; return `<h2>${t}</h2><p>${p}</p><button class="b1" id="c-sim" data-cla="sim">Sim</button>`; },
 };
 function htmlCla() { const k = abaCla === 'clas' ? 'clas' : claEu || ['meu', 'criar', 'codigo'].includes(telaC) ? telaC : 'meu', dentro = k !== 'clas' && k !== 'meu'; return `${dentro ? '' : abasCla()}<div class="tcla">${TELA_CLA[k]()}</div>${dentro ? '<button class="b2" id="c-volta" data-cla="volta">Voltar</button>' : VOLTA_RANK}`; }
+let claH = ''; // o que está na tela: notícia repetida do servidor não redesenha, para não perder um toque nem o aviso
 function desenhaCla(foco) {
-  if (!claAberto()) return; const p = $('#painel'), y = p.scrollTop, i = foco || document.activeElement?.id; p.querySelector('.cx').innerHTML = htmlCla(); for (const c of p.querySelectorAll('canvas[data-c]')) { const r = claEu?.m[+c.dataset.c]; if (r) c.getContext('2d').drawImage(boneco(vestir(r[2], r[3], {}, r[4]), 'd', 0), 0, 0); } p.scrollTop = foco ? 0 : y; if (i) document.getElementById(i)?.focus({ preventScroll: true });
+  if (!claAberto()) return; const p = $('#painel'), y = p.scrollTop, i = foco || document.activeElement?.id, h = htmlCla(); if (!foco && h === claH && p.querySelector('.tcla')) return; claH = h; p.querySelector('.cx').innerHTML = h; for (const c of p.querySelectorAll('canvas[data-c]')) { const r = claEu?.m[+c.dataset.c]; if (r) c.getContext('2d').drawImage(boneco(vestir(r[2], r[3], {}, r[4]), 'd', 0), 0, 0); } p.scrollTop = foco ? 0 : y; if (i) document.getElementById(i)?.focus({ preventScroll: true });
 }
 // respostas do servidor aparecem dentro da tela do clã, porque o aviso normal ficaria atrás dela
 function msgCla(t, ruim) { if (!claAberto()) return false; const q = $('#painel .tcla'); q.querySelector('.cmsg')?.remove(); q.insertAdjacentHTML('afterbegin', `<p class="cmsg ${ruim ? 'al' : 'bom'}" role="alert">${limpo(t)}</p>`); $('#painel').scrollTop = 0; $('#painel .cx').scrollTop = 0; return true; }
 const digitando = () => /^cl-/.test(document.activeElement?.id || '');
-function chegaCla(m) { const tinha = claEu?.id; claEu = m.eu || null; claConv = m.conv || []; if (claEu && ['criar', 'codigo'].includes(telaC) || !claEu && tinha) telaC = 'meu'; mostraTrofeu(); if (!digitando() || claEu) desenhaCla(); }
+function chegaCla(m) { const tinha = claEu?.id; claEu = m.eu || null; claConv = m.conv || []; if (claEu && ['criar', 'codigo'].includes(telaC) || !claEu && tinha) telaC = 'meu'; mostraTrofeu(); if (claEu || !['criar', 'codigo'].includes(telaC) || !$('#painel .tcla input')) desenhaCla(); }
 function chegaClas(m) { clasF = m; if (abaCla === 'clas') desenhaCla(); }
 function clicaCla(b) {
   const o = b.dataset.cla, v = b.dataset.v, vai = (t, f) => { telaC = t; desenhaCla(f || 'c-volta'); }; if ($('#cl-nome')) Object.assign(novoC, { nome: $('#cl-nome').value, sig: CLA.sigla($('#cl-sig').value) }); const cod = $('#cl-cod')?.value;
