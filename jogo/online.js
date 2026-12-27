@@ -70,7 +70,7 @@ const lerChave = () => { try { return localStorage.getItem(CHAVE_ON) || ''; } ca
     if (!prim && p.av.dia.d === S.dia.d) { S.dia.ok = [...p.av.dia.ok]; S.dia.c = S.dia.c.map((c, i) => Math.max(c, p.av.dia.c[i])); }
     if (!prim) S.passe = PASSE.junta(JSON.parse(JSON.stringify(p.av.passe)), hoje(), S.passe);
     for (const k of p.av.provas) if (!S.provas.includes(k)) S.provas.push(k); if (prim) return; if (heroi && JSON.stringify([antes?.eq, antes?.ap, antes?.el, antes?.luxo?.usa]) !== JSON.stringify([p.eq, p.ap, p.el, p.luxo?.usa])) { criarHeroi(); desenharHeroi(); som('bloqueio'); $('#b-pod').src = icone(S.el); } if (!torre && P.hp > 0) P.hp = Math.min(vidaMax(), P.hp + Math.max(0, vidaMax() - vm)); if (S.ren > (antes?.ren | 0)) festaRenascer(); if (S.nivel > nv) { if (S.nivel >= NIVEL_MAX && avisoMax()) aviso(avisoMax()); P.hp = torre ? P.hp : vidaMax(); som('nivel'); flutua(P.x, 2.5, P.z, `Nível ${S.nivel}!`, '#ffe27a', 26); part(P.x, 1, P.z, ['#ffe27a', '#fff'], 40, { vy: 6 }); }
-    if (!$('#painel').hidden && /loja|mochila/.test($('#painel').dataset.t)) { if (mochilaAberta() || $('#painel .itens') || $('#hforja')) refazLoja(document.activeElement?.id || ''); else loja('arma'); } if (!$('#painel').hidden && $('#painel').dataset.t === 'stats' && !usados()) $('#painel .cx').innerHTML = htmlStats();
+    if (!$('#painel').hidden && /loja|forja|mochila/.test($('#painel').dataset.t)) { if (mochilaAberta() || $('#painel .itens') || $('#hforja')) refazLoja(document.activeElement?.id || ''); else loja('arma'); } if (!$('#painel').hidden && $('#painel').dataset.t === 'stats' && !usados()) $('#painel .cx').innerHTML = htmlStats();
   }
   addEventListener('pagehide', guarda);
   // ----- outros jogadores

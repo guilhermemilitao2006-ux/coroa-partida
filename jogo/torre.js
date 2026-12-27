@@ -10,7 +10,7 @@ const icoItem = (t, cls, a) => { const k = t + cls + (a === 'm' ? 'm' : (a - 1) 
 function registrarItens() { for (const k in ITENS) if (ITENS[k].torre) delete ITENS[k]; for (const it of S.tItens) ITENS['t-' + it.i] = { tipo: it.t, so: it.c, ico: icoItem(it.t, it.c, aItem(it)), nome: it.n + (it.u ? ` +${it.u}` : ''), txt: textoItem(it), custo: 0, b: TORRE.bonusItem(it), v: visualItem(it.t, aItem(it), it.r), torre: it }; for (const t in S.eq) if (S.eq[t] && !ITENS[S.eq[t]]) S.eq[t] = ''; }
 function melhorarItem(i) { if (rede) return rede.envia({ t: 'melhora', i }); const it = S.tItens.find(x => x.i === i), c = it && TORRE.custoMelhoria(it); if (!it || it.u >= TORRE.MAX_U || S.moedas < c) return; S.moedas -= c; it.u++; som('bloqueio'); mudouItem('u-' + i); }
 function venderItem(i) { if (rede) return rede.envia({ t: 'vende', i }); const it = S.tItens.find(x => x.i === i); if (!it || S.eq[it.t] === 't-' + i) return; S.moedas += TORRE.valorVenda(it); S.tItens.splice(S.tItens.indexOf(it), 1); som('moeda'); mudouItem(''); }
-function mudouItem(id) { registrarItens(); hudA = ''; criarHeroi(); desenharHeroi(); salvar(); if (!$('#painel').hidden && /loja|mochila/.test($('#painel').dataset.t)) refazLoja(id); }
+function mudouItem(id) { registrarItens(); hudA = ''; criarHeroi(); desenharHeroi(); salvar(); if (!$('#painel').hidden && /loja|forja|mochila/.test($('#painel').dataset.t)) refazLoja(id); }
 
 // mochila acima do limite: a pessoa escolhe ali mesmo o que vender. vagaFora: o que já foi vendido, enquanto o servidor não responde
 let vagaR = null, vagaFora = new Set();

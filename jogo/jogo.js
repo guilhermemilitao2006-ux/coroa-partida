@@ -354,7 +354,7 @@ function htmlLoja(aba) {
 }
 let abaLoja = 'uso';
 function abrirLoja() { painel('loja', htmlLoja(abaLoja)); }
-function refazLoja(i) { if (mochilaAberta()) return refazMochila(i); if ($('#hforja')) { const p = $('#painel'), y = p.scrollTop, x = p.querySelector('.cx'), z = x.scrollTop; x.innerHTML = htmlForja(); p.scrollTop = y; x.scrollTop = z; const e = i && document.getElementById(i); return void (e && !e.disabled ? e : p.querySelector('[data-a=fechar]')).focus({ preventScroll: true }); } $('#painel .cx').innerHTML = htmlLoja(abaLoja); const e = document.getElementById(i); (e && !e.disabled ? e : $('#painel .itens button:not([disabled])') || $('#painel [data-a=fechar]')).focus({ preventScroll: true }); }
+function refazLoja(i) { if (mochilaAberta()) return refazMochila(i); if ($('#hforja')) return refazForja(i); $('#painel .cx').innerHTML = htmlLoja(abaLoja); const e = document.getElementById(i); (e && !e.disabled ? e : $('#painel .itens button:not([disabled])') || $('#painel [data-a=fechar]')).focus({ preventScroll: true }); }
 function comprar(k) {
   if (rede) return rede.compra(k);
   const I = ITENS[k], i = 'i-' + k;
@@ -401,15 +401,8 @@ function htmlStats() {
 }
 function abrirStats() { pend = {}; painel('stats', htmlStats()); }
 function mexer(b) { const k = b.dataset.s, i = b.id; pend[k] = (pend[k] || 0) + +b.dataset.d; $('#painel .cx').innerHTML = htmlStats(); const e = document.getElementById(i); (e.disabled ? $('#conf') || $('#painel button:not([disabled])') : e).focus({ preventScroll: true }); }
-// forja: a melhoria geral, que vale para qualquer arma, e a de cada item da mochila
-const itensForja = () => S.tItens.filter(it => !it.c || it.c === S.cls).sort((a, b) => valeItem('t-' + b.i) - valeItem('t-' + a.i));
-function linhaForja(it) { const I = ITENS['t-' + it.i], q = TORRE.custoMelhoria(it), max = it.u >= TORRE.MAX_U, falta = Math.ceil(q - S.moedas), em = usando(it.t) === 't-' + it.i; return `<div class="${em ? 'mudou' : ''}">${img(I.ico, 'g')}<span><b style="color:${corItem(I)}">${I.nome}</b><small>${em ? 'Em uso. ' : ''}${I.txt}</small>${!max && falta > 0 ? `<em>Faltam ${falta} moedas</em>` : ''}</span><button id="u-${it.i}" data-r="melhora" data-v="${it.i}" aria-label="Melhorar ${I.nome}" ${max || falta > 0 ? 'disabled' : ''}>${max ? 'No máximo' : `Melhorar<br>${img('moeda')} ${q}`}</button></div>`; }
-function htmlForja() {
-  const n = S.arma, c = TORRE.FORJA[n], f = Math.ceil(c - S.moedas), l = itensForja(); return `<h2 id="hforja">Forja do Bento</h2><p class="bol">${img('moeda')} ${Math.floor(S.moedas)} moedas</p><div class="itens"><div>${img(base(), 'g')}<span><b>Todas as armas, nível ${n + 1}</b><small>${c ? 'Dano +22% com qualquer arma' : 'Obra-prima!'}</small>${f > 0 ? `<em>Faltam ${f} moedas</em>` : ''}</span><button id="forjar" data-a="forjar" aria-label="Melhorar todas as armas" ${!c || f > 0 ? 'disabled' : ''}>${c ? `Melhorar<br>${img('moeda')} ${c}` : 'No máximo'}</button></div>${l.map(linhaForja).join('')}</div>
-<p>${l.length ? `Cada melhoria deixa o item 8% mais forte, até +${TORRE.MAX_U}. Itens` : 'Você ainda não tem itens da Torre dos Ecos ou do Titã. Só eles aparecem aqui. Itens'} da lojinha não têm melhoria própria.</p><button class="b2" data-a="fechar">Sair</button>`;
-}
 function loja(t) {
-  if (t === 'arma') painel('loja', htmlForja());
+  if (t === 'arma') abrirForja();
 }
 function painel(tipo, html) { modo = 'painel'; $('#passe').hidden = true; P.bloq = 0; const p = $('#painel'), nova = p.hidden || p.dataset.t !== tipo; p.hidden = false; p.dataset.t = tipo; p.innerHTML = `<div class="cx">${html}</div>`; if (nova) p.scrollTop = 0; /* o navegador guarda a rolagem da tela anterior */ painelT = performance.now(); setTimeout(() => (p.querySelector('[data-foco]') || p.querySelector('button:not([disabled])'))?.focus({ preventScroll: true }), 260); } let painelT = 0;
 function fechar() { $('#painel').hidden = true; modo = 'jogo'; engole = .2; salvar(); }
@@ -431,7 +424,7 @@ const tecla = {}, MAPA = { ShiftLeft: 'def', ShiftRight: 'def', KeyQ: 'pod', Key
 addEventListener('keydown', e => {
   if (modo === 'titulo' || modo === 'criar') return; if (/^(Arrow|Space)/.test(e.code) && modo !== 'painel') e.preventDefault(); if (e.repeat) return; ligarSom(); if (modo === 'painel' && !$('#passe').hidden) { if (/^(Escape|KeyB)$/.test(e.code)) sairPasse(); return; } if (e.target.matches?.('input')) { if (e.code === 'Escape') e.target.blur(); if (e.code === 'Enter') $(e.target.id === 'cl-cod' ? '#c-entra' : '#c-cria')?.click(); return; } tecla[e.code] = 1;
   if (modo === 'fala') { if (/Space|Enter|Key[EJZ]/.test(e.code)) { e.preventDefault(); avancarFala(); } return; }
-  if (e.code === 'Escape' || e.code === 'KeyP') { if (modo === 'jogo') pausar(); else if (modo === 'painel' && /pausa|loja|stats|mapa|mochila|^torre$|frases|mural|nina|portal|^arena$|altar|semana$|^rank$/.test($('#painel').dataset.t)) fechar(); return; }
+  if (e.code === 'Escape' || e.code === 'KeyP') { if (modo === 'jogo') pausar(); else if (modo === 'painel' && /pausa|loja|forja|stats|mapa|mochila|^torre$|frases|mural|nina|portal|^arena$|altar|semana$|^rank$/.test($('#painel').dataset.t)) fechar(); return; }
   if (e.code === 'KeyF' && rede) { if (modo === 'jogo') rede.frases(); else if (modo === 'painel' && $('#painel').dataset.t === 'frases') fechar(); return; }
   if (e.code === 'KeyM') { if (modo === 'jogo') abrirMapa(); else if (modo === 'painel' && $('#painel').dataset.t === 'mapa') fechar(); return; }
   if (e.code === 'KeyB' && modo === 'jogo') return passeNoJogo();
