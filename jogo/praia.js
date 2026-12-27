@@ -115,7 +115,7 @@ function falaIara() {
 // ---------- Rei Pinça: mora no norte e volta 4 minutos depois de cair. O primeiro abate do dia vale mais
 const COVIL = { x: 28, y: 11 }; let reiP = null, tReiP = 0;
 function nasceReiP() {
-  const e = nascer('caranguejo', COVIL.x, COVIL.y + RY), v = desafio(e.z).vida; e.g.scale.setScalar(2.5); Object.assign(e, { grande: 'Rei Pinça', hp: 3600 * v, max: 3600 * v, dano: e.dano * 1.35, r: 1.05, tg: 2, ng: 0, T: { ...e.T, nome: 'Rei Pinça', xp: 90, moedas: 24, vel: 2.5 } }); reiP = e;
+  const e = nascer('caranguejo', COVIL.x, COVIL.y + RY), /* como nos outros chefes, quem luta colado enfrenta mais vida; e quem já é muito forte também, para nunca cair em segundos */ v = desafio(e.z).vida * CORPO[S.cls][0] * Math.max(1, forcaHeroi() / 15) ** .15; e.g.scale.setScalar(2.5); Object.assign(e, { grande: 'Rei Pinça', hp: 3600 * v, max: 3600 * v, dano: e.dano * 1.35, r: 1.05, tg: 2, ng: 0, T: { ...e.T, nome: 'Rei Pinça', xp: 90, moedas: 24, vel: 2.5 } }); reiP = e;
 }
 function golpeReiP(e) {
   const D = e.dano, k = e.ng++ % 3, vivo = () => e.hp > 0 && modo === 'jogo', forte = e.hp < e.max * .5;
