@@ -1,4 +1,4 @@
-// Testes da venda do passe pago, com um Mercado Pago de mentira. Nada aqui cobra ninguém. Uso: node teste-loja.js <pasta das fotos> <servidor|cel|pequeno|deitado|pc|banco>
+// Testes da venda do passe pago, com um Mercado Pago de mentira. Nada aqui cobra ninguém. Uso: node teste-loja.js <pasta das fotos> <servidor|cel|pequeno|deitado|pc|banco|dono>
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs'), os = require('os'), crypto = require('crypto'), WS = require('ws'), { spawn } = require('child_process'), T = require('./jogo/regras.js'), P = require('./jogo/passe.js'), [, , fotos = '.', parte = 'servidor'] = process.argv;
 const ok = (n, v, x = '') => { if (!v) process.exitCode = 1; console.log(v ? 'ok  ' : 'RUIM', n, x); }, w = n => new Promise(r => setTimeout(r, n)), sha = s => crypto.createHash('sha256').update(s).digest('hex'), TODOS = Object.keys(P.LUXO);
 const feito = (i, o = {}, av = {}) => ({ id: 'AAAA' + String(1000 + i).replace(/[01]/g, c => 'XY'[c]), hash: sha('SEG'), nome: 'Jogador ' + i, cls: 'ladino', el: 'raio', ap: null, nivel: 12, xp: 0, moedas: 50, pts: 0, max: 1, st: { forca: 0, vital: 0, espirito: 0, elem: 0, agil: 0, sorte: 0 }, itens: [], eq: { arma: '', corpo: '', anel: '' }, av: { ...T.novaAv(), falou: 1, ...av }, criado: i, recomeco: 2, ...o });
@@ -28,6 +28,14 @@ const telas = v => async () => {
   } finally { await pagina.b?.close(); await s.fecha(); B.fecha(); }
 };
 const PARTES = {
+  // o dono ganha as luas do passe uma vez só, para testar a compra com todos os visuais
+  async dono() {
+    const B = await banco(), h = sha('teste:' + feito(1).id).slice(0, 24), env = B.env({ LOJA: 'Ghost', TESTADORES: h }); let s = await sobe([dono(1, { nome: 'Ghost' }), dono(2, { nome: 'Outro' })], env); try {
+      let c = await cli(s.PORT, 1); const o = await cli(s.PORT, 2); ok('o dono entra com o passe cheio e pode comprar', c.u.oi.p.av.passe.l === 3000 && c.u.oi.vende === 2); ok('os outros não ganham nada', o.u.oi.p.av.passe.l === 0 && o.u.oi.vende === 0);
+      c.m({ t: 'luxo', o: 'pega', k: 'sol' }); await w(200); ok('sem pagar não leva visual', !s.le(1).luxo?.tem?.length && !s.le(1).pago); c.m({ t: 'pix', o: 'abre', ok: 1 }); await w(500); paga(B.mp.ORD01TESTE9000); await w(900); ok('pagou, liberou', s.le(1).pago === P.TEMPORADA);
+      c.sai(); o.sai(); await w(200); await s.fecha(true); const a = feito(1).id + '.json', p = JSON.parse(fs.readFileSync(path.join(s.dados, a), 'utf8')); ok('ficou guardado', p.luasTeste === 1 && p.av.passe.l === 3000); p.av.passe.l = 0; fs.writeFileSync(path.join(s.dados, a), JSON.stringify(p)); s = await sobe([], env, s.dados); c = await cli(s.PORT, 1); ok('só uma vez', c.u.oi.p.av.passe.l === 0); c.sai();
+    } finally { await s.fecha(); B.fecha(); }
+  },
   async servidor() {
     const B = await banco(); let s = await sobe([dono(1, { nome: 'Ghost' }, PASSO), dono(2, { nome: 'Outro' }), feito(3, {}, PASSO)], { ...B.env(), LOJA: '' }), c; const compra = c => c.m({ t: 'pix', o: 'abre', ok: 1 }); try {
       c = await cli(s.PORT, 1, 0); compra(c); await w(200); ok('nasce fechada', c.u.oi.vende === 0 && /fechada/.test(c.u.pix.m) && !B.l.length);
