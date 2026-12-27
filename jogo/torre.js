@@ -48,7 +48,7 @@ function criarChefeTorre(tipo) {
 
 // ---------- começo e fim da luta
 const LAC_F = { gosma: [gosma, .95], morcego: [() => morcego(), 1.1], aranha: [() => aranha(), 1.2], esqueleto: [() => folha('esqueleto'), .95], sombra: [() => folha('mago', 'raio', semRosto, 'semrosto'), .9] };
-function comecarLuta(o) { // o: { andar, eu, foto, luta }  luta só existe no solo
+function comecarLuta(o) { $('#passe').hidden = true; // o: { andar, eu, foto, luta }  luta só existe no solo
   limparTorre(); const c = o.mundo ? TORRE.MUNDO : TORRE.chefeDe(o.andar); torre = { ...o, c, tipo: c.tipo, v: criarChefeTorre(c.tipo), alvos: [], lac: new Map(), tiros: new Map(), chao: [], t: 0, fim: '', frascos: 3, caido: 0, rev: 0, premio: null, num: o.semana && numSemana(), obj: o.semana ? `Desafio da semana: ${c.nome}` : o.mundo ? c.nome : `Andar ${o.andar}: ${c.nome}` };
   torre.chefe = { torre: 1, id: 'b', x: TC.x, z: TC.z - 3.5, hp: 1, max: 1, r: c.r }; torre.alvos.push(torre.chefe); const eu = o.foto.j.find(j => j[0] === o.eu); P.x = TC.x + eu[1]; P.z = TC.z + eu[2]; P.fx = 0; P.fz = -1; P.vx = P.vz = P.dash = P.giro = P.chuva = P.chamas = P.bolha = P.bloq = P.preso = P.dura = P.atq = P.cdDef = P.cdPoder = 0; P.en = enMax(); if (o.semana) { P.esp = P.furia = 0; agenda.length = 0; } foco.x = P.x; foco.z = P.z - 2; CLIMA.torre = [c.cor2, '#ffe8d0', '#120a22', .66, .5]; salaCor.color.set(c.cor).lerp(new THREE.Color(0xb7a6dc), .6);
   $('#painel').hidden = true; $('#chefe').hidden = false; $('#arm').hidden = true; heroi.visible = true; modo = 'jogo'; engole = .25; hudA = ''; tratarFoto(o.foto); torre.v.g.position.set(torre.chefe.x, 0, torre.chefe.z); aviso(`${c.nome}: "${c.fala}"`); som('porta'); $('#fade').classList.remove('on');

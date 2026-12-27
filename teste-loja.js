@@ -1,4 +1,4 @@
-// Testes da venda do passe pago, com um Mercado Pago de mentira. Nada aqui cobra ninguém. Uso: node teste-loja.js <pasta das fotos> <servidor|cel|pequeno|deitado|pc|banco|dono>
+// Testes da venda do passe pago, com um Mercado Pago de mentira. Nada aqui cobra ninguém. Uso: node teste-loja.js <pasta das fotos> <servidor|cel|pequeno|deitado|pc|banco|dono|jogo>
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs'), os = require('os'), crypto = require('crypto'), WS = require('ws'), { spawn } = require('child_process'), T = require('./jogo/regras.js'), P = require('./jogo/passe.js'), [, , fotos = '.', parte = 'servidor'] = process.argv;
 const ok = (n, v, x = '') => { if (!v) process.exitCode = 1; console.log(v ? 'ok  ' : 'RUIM', n, x); }, w = n => new Promise(r => setTimeout(r, n)), sha = s => crypto.createHash('sha256').update(s).digest('hex'), TODOS = Object.keys(P.LUXO);
 const feito = (i, o = {}, av = {}) => ({ id: 'AAAA' + String(1000 + i).replace(/[01]/g, c => 'XY'[c]), hash: sha('SEG'), nome: 'Jogador ' + i, cls: 'ladino', el: 'raio', ap: null, nivel: 12, xp: 0, moedas: 50, pts: 0, max: 1, st: { forca: 0, vital: 0, espirito: 0, elem: 0, agil: 0, sorte: 0 }, itens: [], eq: { arma: '', corpo: '', anel: '' }, av: { ...T.novaAv(), falou: 1, ...av }, criado: i, recomeco: 2, ...o });
@@ -28,6 +28,14 @@ const telas = v => async () => {
   } finally { await pagina.b?.close(); await s.fecha(); B.fecha(); }
 };
 const PARTES = {
+  // compra aberta pelo eclipse, sem sair do reino
+  async jogo() {
+    const B = await banco(), s = await sobe([dono(1, { nome: 'Ghost' }, PASSO), feito(2, { nome: 'Sem Login' }, PASSO), dono(3, { nome: 'Outro' }, PASSO)], B.env()), gera = async p => { await p.click('#bpasse'); await p.click('#passe [data-p=pago]'); await p.click('#passe [data-p=compra]'); await p.check('#p-maior'); await p.click('[data-p=gerapix]'); await p.waitForSelector('.pcomp.pix'); }; try {
+      const p = await pagina(s.PORT, 1, CEL); await joga(p); await gera(p); ok('gera o Pix de dentro do jogo', await p.evaluate(() => !!rede)); paga(B.mp.ORD01TESTE9000); await p.waitForFunction(() => /Pagamento confirmado/.test($('.pmsg').textContent)); ok('libera sem sair do reino', s.le(1).pago === P.TEMPORADA && await p.locator('.pfita .pega').count() === 3); await p.screenshot({ path: `${fotos}/loja-jogo-pago.png` }); await p.click('#passe [data-p=sair]'); await w(300); ok('Voltar continua o jogo', await p.evaluate(() => rede && modo === 'jogo' && $('#passe').hidden));
+      const q = await pagina(s.PORT, 2, CEL); await joga(q); await q.click('#bpasse'); await q.click('#passe [data-p=pago]'); await q.click('#passe [data-p=compra]'); await q.click('[data-p=login]'); await q.waitForSelector('#online #email'); ok('sem login: sai do reino e abre o cadastro', await q.evaluate(() => !rede && $('#passe').hidden && $('#menu').hidden));
+      const r = await pagina(s.PORT, 3, CEL); await r.evaluate(() => { const V = WebSocket; window.WebSocket = class extends V { constructor(u) { super(u); window.ultimoWs = this; } }; }); await joga(r); await gera(r); const n = Object.keys(B.mp).length; await r.evaluate(() => ultimoWs.close()); await w(300); ok('enquanto religa, continua no passe', await r.isVisible('#passe .pcomp') && !await r.isVisible('#menu')); paga(B.mp['ORD01TESTE' + (9000 + n - 1)]); await r.waitForFunction(() => /Pagamento confirmado/.test($('.pmsg')?.textContent || '')); ok('caiu no aplicativo do banco: volta sozinho e libera', s.le(3).pago === P.TEMPORADA);
+    } finally { await pagina.b?.close(); await s.fecha(); B.fecha(); }
+  },
   // o dono ganha as luas do passe uma vez só, para testar a compra com todos os visuais
   async dono() {
     const B = await banco(), h = sha('teste:' + feito(1).id).slice(0, 24), env = B.env({ LOJA: 'Ghost', TESTADORES: h }); let s = await sobe([dono(1, { nome: 'Ghost' }), dono(2, { nome: 'Outro' })], env); try {

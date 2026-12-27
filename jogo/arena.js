@@ -30,7 +30,7 @@ function fechaConvite() { convite = null; $('#convite').hidden = true; }
 $('#convite').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !convite || !rede) return; if (b.dataset.c === 'aceita') rede.guarda(); rede.envia({ t: 'duelo', o: b.dataset.c, id: convite.id }); som('clique'); fechaConvite(); });
 
 // ---------- começo e fim
-function comecarDuelo(o) { // o: { eu, foto, rival, treino, luta }  luta só existe no solo
+function comecarDuelo(o) { $('#passe').hidden = true; // o: { eu, foto, rival, treino, luta }  luta só existe no solo
   limparTorre(); fechaConvite(); naFila = 0; const R = o.rival, E = ELEM[R.el], g = new THREE.Group(); cena.add(g);
   torre = { ...o, duelo: 1, c: { nome: R.nome, cor: E.cor, cor2: E.claro, f: [R.el], g: [] }, tipo: 'duelo', v: { g, mats: [], base: [], flash: 0 }, alvos: [], lac: new Map(), tiros: new Map(), chao: [], t: 0, fim: '', frascos: 1, caido: 0, rev: 0, premio: null, obj: 'Duelo: melhor de 3', num: DUELO.numeros({ cls: S.cls, el: S.el, nivel: S.nivel }) };
   if (R.id === 'robo') amigos.set('robo', { ...R, g: sprite(folha(R.cls, R.el, {}, 'robo')), x: TC.x, z: TC.z - 6, ax: TC.x, az: TC.z - 6, fx: 0, fz: 1, q: 0, vis: true, fala: '', tf: 0, luta: 1 });

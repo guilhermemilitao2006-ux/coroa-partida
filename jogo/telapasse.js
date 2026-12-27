@@ -1,4 +1,4 @@
-// TELA DO PASSE: abre só pela tela inicial (menu e escolha de servidor). Nada dele fica no mapa. Regras, missões e prêmios estão em passe.js.
+// TELA DO PASSE: abre pela tela inicial (menu e escolha de servidor) e pelo eclipse ao lado das moedas, durante o jogo. Nada dele fica no mapa. Regras, missões e prêmios estão em passe.js.
 Object.assign(ICONES, {
   lua: [['..yyyy..', '.yyy....', 'yyw.....', 'yy......', 'yy......', 'yyy....y', '.yyyyyy.', '..yyyy..'], { y: '#ffc83a', w: '#fff3a0' }],
   esq: [['....w', '...ww', '..www', '.www.', 'www..', '.www.', '..www', '...ww', '....w'], { w: '#fff8e6' }],
@@ -15,13 +15,20 @@ const CHAVE_PASSE = 'coroa-passe-v1', marcaPasse = n => { try { localStorage.set
 function contaPasse(k, n = 1) {
   const P = S.passe, d = hoje(); if (!P || !PASSE.aberta(d)) return; PASSE.vira(P, d); const l = P.l, nv = PASSE.nivel(P), feitas = () => PASSE.missoes(d).filter((m, i) => P.q[i + 1] >= m.n).length + PASSE.semanais(d).filter((m, i) => P.w[i] >= m.n).length, f = feitas();
   PASSE.anota(P, d, k, Math.max(1, Math.round(n))); if (P.l === l) return; const nn = PASSE.nivel(P);
-  if (nn > nv) { marcaPasse(PASSE.livres(P)); aviso(`Passe no nível ${nn}! Pegue o prêmio na tela inicial`); som('nivel'); salvar(); } else if (feitas() > f) { aviso(`Missão do passe feita: +${P.l - l} luas`); som('nivel'); salvar(); } else if (PASSE.LUTA[k] >= 5) aviso(`+${P.l - l} luas no passe`);
+  if (nn > nv) { marcaPasse(PASSE.livres(P)); aviso(`Passe no nível ${nn}! Toque no eclipse para pegar o prêmio`); som('nivel'); salvar(); } else if (feitas() > f) { aviso(`Missão do passe feita: +${P.l - l} luas`); som('nivel'); salvar(); } else if (PASSE.LUTA[k] >= 5) aviso(`+${P.l - l} luas no passe`);
 }
 
 function botaoPasse() { const n = esperaPasse(); $('#passe-b').innerHTML = `${img('eclipse')} ${PASSE.NOME}${n ? `<b class="bola" aria-label="${n} ${n === 1 ? 'prêmio esperando' : 'prêmios esperando'}">${n}</b>` : ''}`; }
 $('#passe-b').onclick = () => { ligarSom(); som('clique'); if (passeRede?.tem()) passeRede.abre(); else abrirPasse('solo', 'menu'); };
 function abrirPasse(modoP, de) { pv = { de, modo: modoP, aba: 'premios', msg: '' }; if (modoP === 'solo') { const s = lerSave(); S = s ? converter(s) : NOVO(); pv.sem = !s; } $('#menu').hidden = true; $('#passe').hidden = false; desenhaPasse(); }
-function sairPasse() { $('#passe').hidden = true; if (pv.modo === 'on') passeRede.sai(pv.de); else menu(); }
+// dentro do jogo o personagem já está carregado: nada é lido de novo, e Voltar continua de onde parou
+const esperaJogo = () => PASSE.livres(S.passe) + (rede?.pago() === PASSE.TEMPORADA ? PASSE.daVez.filter(k => LUXO[k].i <= PASSE.nivel(S.passe) && !S.luxo.tem.includes(k)).length : 0);
+function passeNoJogo() {
+  if (modo !== 'jogo') return; if (torre || chefe.ativo || pesa) return aviso('Veja o passe fora da luta'); som('clique'); salvar(); if (rede) rede.guarda();
+  modo = 'painel'; P.bloq = 0; $('#painel').dataset.t = 'passe'; pv = { de: 'jogo', modo: rede ? 'on' : 'solo', aba: 'premios', msg: '' }; $('#passe').hidden = false; desenhaPasse(); focaPasse();
+}
+$('#bpasse').onclick = e => { e.currentTarget.blur(); ligarSom(); passeNoJogo(); };
+function sairPasse() { $('#passe').hidden = true; if (pv.de === 'jogo') return fechar(); if (pv.modo === 'on') passeRede.sai(pv.de); else menu(); }
 function pegaPasse(i) { pv.anda = 1; if (pv.modo === 'on') return passeRede.pega(i); const R = PASSE.pega(S.passe, S, S, i); if (R) { salvar(); festaPasse(R); desenhaPasse(); focaPasse(); } }
 // visual pago: já sai vestido; dá para tirar na mochila
 function pegaLuxo(k) { if (pv.modo === 'on') return passeRede.luxo({ o: 'pega', k }); if (!PASSE.pegaLuxo(S.luxo, S.passe, S.passe.pago, k)) return; salvar(); festaLuxo(k); }
