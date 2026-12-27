@@ -19,7 +19,7 @@ const NOME_PX = { lambari: 'Lambari', tilapia: 'Tilápia', tucunare: 'Tucunaré'
 const TX_MISSAO = { mata: n => `Vença ${n} monstros`, gosma: n => `Vença ${n} gosmas`, goblin: n => `Vença ${n} goblins da brasa`, esqueleto: n => `Vença ${n} esqueletos musgosos`, poder: n => `Use seu poder elemental ${n} vezes`, moedas: n => `Pegue ${n} moedas do chão`, critico: n => `Acerte ${n} golpes críticos`, pesca: n => `Pesque ${n} peixes`, torre: () => 'Vença um andar da Torre dos Ecos', caca: () => 'Complete uma caçada' };
 const ICO_MISSAO = { mata: 'espada', gosma: 'agua', goblin: 'fogo', esqueleto: 'caveira', poder: 'estrela', moedas: 'moeda', critico: 'alvo', pesca: 'px-lambari', torre: 'coroa', caca: 'caveira' };
 function conta(k, n = 1) { // soma no mural o que acabou de acontecer
-  contaPasse(k, n); if (!S.falou) return; const D = doDia(); TORRE.missoesDia(D.d).forEach((m, i) => { if (m.k !== k || D.q[i] >= m.n) return; D.q[i] = Math.min(m.n, D.q[i] + n); if (D.q[i] >= m.n) { aviso('Missão pronta! Pegue o prêmio no mural da vila'); som('nivel'); salvar(); } });
+  contaPasse(k, n); if (k === 'mata' && rede) rede.mata(n); if (!S.falou) return; const D = doDia(); TORRE.missoesDia(D.d).forEach((m, i) => { if (m.k !== k || D.q[i] >= m.n) return; D.q[i] = Math.min(m.n, D.q[i] + n); if (D.q[i] >= m.n) { aviso('Missão pronta! Pegue o prêmio no mural da vila'); som('nivel'); salvar(); } });
 }
 const pronta = (D, i) => i < 3 ? D.q[i] >= TORRE.missoesDia(D.d)[i].n : D.ok[0] && D.ok[1] && D.ok[2];
 function pegarMissao(i) {
