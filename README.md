@@ -50,6 +50,8 @@ Use uma única máquina: as salas ficam na memória dela. Faça cópia da pasta 
 - `jogo/provas.js`: lista de técnicas, títulos e auras e o que cada um pede; `jogo/tecnicas.js`: o que elas fazem na luta
 - `jogo/pesadelo.js`: Modo Pesadelo dos quatro chefes da história
 - `jogo/castelo.js`: Castelo do Rei Sem Rosto (mapa, segredos, retratos e o Rei)
+- `jogo/campo.js`: lado leste do mapa principal (Campos Dourados, com a fazenda da Dona Rosa, e Bosque de Outono)
+- `jogo/praia.js`: Costa dos Corais, com a missão secundária do farol, o Rei Pinça e os tesouros do dia
 - `jogo/semana.js`: tela do Desafio da semana (chefe, regras e prêmio ficam em `regras.js`; o ranking, em `servidor.js`)
 - `jogo/renascer.js`: Altar da Fênix, onde quem chega ao nível 40 pode pagar moedas para renascer (preços e contas ficam em `regras.js`; no online quem cobra é o servidor)
 - `jogo/ranking.js`: tela do ranking dos mais fortes, só no online (a conta da Força fica em `regras.js`; a ordem e os avisos, em `servidor.js`)

@@ -26,8 +26,8 @@ const NINHOS_MINA = [['morcego', 36, 57], ['morcego', 33, 61], ['aranha', 38, 62
 let gelM; const livreEm = (x, y) => dentro(x, y) && y > 97 && piso[id(x, y)] !== 'rocha';
 function montarMina() {
   const r = semente(404), alto = [], baixo = [], neve = [], cr = []; gelM = new THREE.MeshLambertMaterial({ color: 0x9fe4ff, emissive: 0x1f5a80, transparent: true, opacity: .72, flatShading: true });
-  const escuro = new THREE.Mesh(new THREE.PlaneGeometry(W * 3, 160), new THREE.MeshBasicMaterial({ color: 0x141a36 })); escuro.rotation.x = -Math.PI / 2; escuro.position.set(W / 2, -.3, MY + 73); cena.add(escuro);
-  for (let y = 98; y < TY - 2; y++) for (let x = 0; x < W; x++) {
+  const escuro = new THREE.Mesh(new THREE.PlaneGeometry(LG * 3, 160), new THREE.MeshBasicMaterial({ color: 0x141a36 })); escuro.rotation.x = -Math.PI / 2; escuro.position.set(LG / 2, -.3, MY + 73); cena.add(escuro);
+  for (let y = 98; y < TY - 2; y++) for (let x = 0; x < LG; x++) {
     if (piso[id(x, y)] !== 'rocha') continue; let p = 9; for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) if (livreEm(x + a, y + b)) p = Math.min(p, Math.max(Math.abs(a), Math.abs(b))); if (p > 3) continue;
     const cor = ['#6f7fb0', '#6474a6', '#7c8cbc'][r() * 3 | 0], frente = livreEm(x, y - 1) || livreEm(x, y - 2);
     if (frente) { const h = .3 + r() * .3; baixo.push([x, h / 2, y, 1, h, 0, cor]); if (r() < .13) cr.push([x, h, y]); }

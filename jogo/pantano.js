@@ -2,7 +2,7 @@
 const naPantano = () => P.z > PY - 4 && P.z < CY - 8, POSF = [[7, 15], [41, 22], [29, 32], [5, 37], [43, 34], [20, 49]]; // POSF: flores-da-lua
 const CLARE = { H: [24, 8, 5], 1: [11, 18, 5.5], 2: [37, 19, 5.8], 3: [24, 28, 5.6], 4: [9, 36, 5.4], 5: [39, 37, 5.6], 6: [24, 46, 5.4] };
 (function desenharPantano() {
-  const r = semente(909), Y = y => y + PY, mv = ([x, y, q]) => [x, Y(y), q]; for (let y = PY - 12; y < CY - 8; y++) for (let x = 0; x < W; x++) por(x, y, 'mangue', SOLIDO);
+  const r = semente(909), Y = y => y + PY, mv = ([x, y, q]) => [x, Y(y), q]; for (let y = PY - 12; y < CY - 8; y++) for (let x = 0; x < LG; x++) por(x, y, 'mangue', SOLIDO);
   for (const k in CLARE) circulo(...mv(CLARE[k]), 'lodo'); for (const l of ['H1', 'H2', 'H3', '13', '23', '14', '25', '34', '35', '36', '46', '56']) trilha([mv(CLARE[l[0]]), mv(CLARE[l[1]])], 1.5, 'lodo');
   circulo(24, Y(65), 9.3, 'laje'); ret(23, Y(51), 25, Y(57), 'lodo'); trilha([[24, Y(46)], [33, Y(49)]], .8, 'lodo'); circulo(33, Y(49), 1.8, 'lodo');
   const pinta = (cx, cy, q, p, so = 'lodo', s = 0) => { for (let y = Math.floor(cy - q); y <= cy + q; y++) for (let x = Math.floor(cx - q); x <= cx + q; x++) if (Math.hypot(x - cx, y - cy) <= q && dentro(x, Y(y)) && piso[id(x, Y(y))] === so) por(x, Y(y), p, s); };
@@ -13,7 +13,7 @@ const CLARE = { H: [24, 8, 5], 1: [11, 18, 5.5], 2: [37, 19, 5.8], 3: [24, 28, 5
   for (const [x, y, q] of [[7, 17, 1.2], [42, 20, 1.3], [39, 40, 1.2], [27, 47, 1]]) circulo(x, Y(y), q, 'brejo', AGUA);
   const canto = (cx, cy, c) => { circulo(cx, Y(cy), 1.8, 'lodo'); c.forEach(([x, y]) => por(x, Y(y), 'lodo')); };
   canto(37, 9, [[37, 13], [37, 12], [37, 11]]); canto(10, 8, [[10, 13], [10, 12], [10, 11], [10, 10]]); canto(40, 48, [[40, 42], [40, 43], [40, 44], [40, 45], [40, 46]]); canto(9, 48, [[9, 41]]); for (let y = 42; y <= 46; y++) por(9, Y(y), 'brejo', AGUA);
-  ret(23, Y(2), 25, Y(5), 'lodo'); for (let y = PY; y < CY - 8; y++) for (let x = 0; x < W; x++) if (piso[id(x, y)] === 'lodo' && r() < .22) por(x, y, 'musgo');
+  ret(23, Y(2), 25, Y(5), 'lodo'); for (let y = PY; y < CY - 8; y++) for (let x = 0; x < LG; x++) if (piso[id(x, y)] === 'lodo' && r() < .22) por(x, y, 'musgo');
 })();
 
 // ---------- bichos
@@ -36,8 +36,8 @@ const NINHOS_PANTANO = [['sapo', 13, 20], ['planta', 13, 14], ['sapo', 35, 17], 
 const LUZP = [];
 function montarPantano() {
   const r = semente(515), aberto = (x, y) => dentro(x, y) && y >= PY && y < CY - 8 && piso[id(x, y)] !== 'mangue', tr = [], c1 = [], c2 = [], moita = [], junco = [], reg = [], flor = [], cog = [], cha = [], galho = [];
-  const fundo = new THREE.Mesh(new THREE.PlaneGeometry(W * 3, CY - PY + 10), new THREE.MeshBasicMaterial({ color: 0x1c2e28 })); fundo.rotation.x = -PI / 2; fundo.position.set(W / 2, -.18, (PY + CY) / 2 - 8); cena.add(fundo);
-  for (let y = PY - 10; y < CY - 10; y++) for (let x = 0; x < W; x++) {
+  const fundo = new THREE.Mesh(new THREE.PlaneGeometry(LG * 3, CY - PY + 10), new THREE.MeshBasicMaterial({ color: 0x1c2e28 })); fundo.rotation.x = -PI / 2; fundo.position.set(LG / 2, -.18, (PY + CY) / 2 - 8); cena.add(fundo);
+  for (let y = PY - 10; y < CY - 10; y++) for (let x = 0; x < LG; x++) {
     const p = piso[id(x, y)]; if (p === 'brejo') { if (r() < .3) { reg.push([x + r() * .4 - .2, .03, y + r() * .4 - .2, .6 + r() * .5, 1, r() * 6, r() < .5 ? '#5fa84a' : '#4f8f4a']); if (r() < .35) flor.push([x, .12, y, 1, 1, r() * 6, r() < .5 ? '#ffb0d8' : '#fff6e0']); } if (!aberto(x, y - 1) || r() < .12) junco.push([x + .2, .4, y - .3, 1, .7 + r() * .5, 0, '#7a9a4a']); continue; }
     if (p !== 'mangue') continue; let d = 9; for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) if (aberto(x + a, y + b)) d = Math.min(d, Math.max(Math.abs(a), Math.abs(b))); if (d > 4) continue;
     const j = (r() - .5) * .4, k = (r() - .5) * .4, cor = ['#3f6a52', '#35594a', '#4c7a54', '#465f6a'][r() * 4 | 0];

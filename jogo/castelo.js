@@ -1,7 +1,7 @@
 // CASTELO DO REI SEM ROSTO: quarta região e fim da história. Fica na mesma grade do mundo, da linha CY em diante. Entra-se pelo sul e sobe-se até o trono.
 const naCastelo = () => P.z > CY - 8 && P.z < RY - 8, lisoC = p => p === 'marmore' || p === 'tapete';
 (function desenharCastelo() {
-  const R = (a, b, c, d, p = 'marmore') => ret(a, b + CY, c, d + CY, p); for (let y = CY - 8; y < RY - 12; y++) for (let x = 0; x < W; x++) por(x, y, 'parede', SOLIDO);
+  const R = (a, b, c, d, p = 'marmore') => ret(a, b + CY, c, d + CY, p); for (let y = CY - 8; y < RY - 12; y++) for (let x = 0; x < LG; x++) por(x, y, 'parede', SOLIDO);
   R(18, 64, 30, 75); R(23, 76, 25, 78); R(23, 58, 25, 63); R(16, 44, 32, 57); R(4, 46, 13, 57); R(14, 50, 15, 52); R(35, 46, 44, 57); R(33, 50, 34, 52); R(23, 41, 25, 43); R(16, 30, 32, 40); circulo(24, CY + 13, 9.3, 'marmore'); R(23, 21, 25, 29);
   R(11, 68, 15, 72); R(16, 70, 17, 70); R(33, 68, 37, 72); R(31, 70, 32, 70); R(36, 31, 41, 36); R(33, 33, 35, 33); // salas laterais
   R(4, 38, 8, 43); R(6, 44, 6, 45); R(38, 38, 43, 43); R(40, 44, 40, 45); R(8, 31, 12, 35); R(13, 33, 15, 33); // salas secretas
@@ -24,8 +24,8 @@ const NINHOS_CASTELO = [['oco', 20, 67], ['livro', 28, 67], ['oco', 19, 48], ['e
 const LUZC = [];
 function montarCastelo() {
   const r = semente(616), livre = (x, y) => dentro(x, y) && y >= CY - 4 && piso[id(x, y)] !== 'parede', alto = [], topo = [], baixo = [], pedra = lam(tex(TX.pedra(), 1, 1)), Y = y => y + CY, poe = (m, x, y, z) => { m.position.set(x, y, Y(z)); cena.add(m); return m; }, solido = (x, y) => { chao[id(x, Y(y))] = SOLIDO; };
-  const fundo = new THREE.Mesh(new THREE.PlaneGeometry(W * 3, 100), new THREE.MeshBasicMaterial({ color: 0x120c20 })); fundo.rotation.x = -PI / 2; fundo.position.set(W / 2, -.12, CY + 38); cena.add(fundo);
-  for (let y = CY - 6; y < RY - 14; y++) for (let x = 0; x < W; x++) { if (piso[id(x, y)] !== 'parede') continue; let d = 9; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if (livre(x + a, y + b)) d = Math.min(d, Math.max(Math.abs(a), Math.abs(b))); if (d > 2) continue; const c = ['#8a7fb0', '#7d72a4', '#968bbc'][r() * 3 | 0];
+  const fundo = new THREE.Mesh(new THREE.PlaneGeometry(LG * 3, 100), new THREE.MeshBasicMaterial({ color: 0x120c20 })); fundo.rotation.x = -PI / 2; fundo.position.set(LG / 2, -.12, CY + 38); cena.add(fundo);
+  for (let y = CY - 6; y < RY - 14; y++) for (let x = 0; x < LG; x++) { if (piso[id(x, y)] !== 'parede') continue; let d = 9; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if (livre(x + a, y + b)) d = Math.min(d, Math.max(Math.abs(a), Math.abs(b))); if (d > 2) continue; const c = ['#8a7fb0', '#7d72a4', '#968bbc'][r() * 3 | 0];
     if (livre(x, y - 1) || livre(x, y - 2)) baixo.push([x, .22, y, 1, .44, 0, c]); else { alto.push([x, 1.15, y, 1, 2.3, 0, c]); topo.push([x, 2.36, y, 1.02, 1, 0, '#b8aee0']); } }
   const cubo = new THREE.BoxGeometry(1, 1, 1); instancias(cubo, pedra, alto); instancias(cubo, pedra, baixo); instancias(new THREE.BoxGeometry(1, .14, 1), lam(null), topo, false);
   // tochas de parede, estandartes e colunas
