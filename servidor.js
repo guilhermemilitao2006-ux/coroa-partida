@@ -139,7 +139,7 @@ const FAZ = {
   // visuais pagos: p.pago é a temporada comprada, p.luxo o que é da pessoa e o que está vestido. O aparelho nunca escreve nisso, só pede
   luxo(c, m) {
     const p = c.p, k = String(m.k); if (!p || c.grupo?.luta) return; const L = p.luxo || PA.novoLuxo();
-    if (m.o === 'ativar') { if (!PAGO_TESTE || p.pago === PA.TEMPORADA) return; p.pago = PA.TEMPORADA; } else if (m.o === 'pega') { if (!PA.pegaLuxo(L, p.av.passe, p.pago === PA.TEMPORADA, k)) return; } else if (m.o !== 'usa' || !PA.vesteLuxo(L, k)) return;
+    if (m.o === 'ativar') { if (!PAGO_TESTE || p.pago === PA.TEMPORADA) return; p.pago = PA.TEMPORADA; PA.naCompra(L, p.av.passe); } else if (m.o === 'pega') { if (!PA.pegaLuxo(L, p.av.passe, p.pago === PA.TEMPORADA, k)) return; } else if (m.o !== 'usa' || !PA.vesteLuxo(L, k)) return;
     p.luxo = L; mudou(c, 1); if (m.o !== 'usa') manda(c, { t: 'luxo', k: m.o === 'pega' ? k : '' });
   },
   // compra do passe pago. "abre" gera o Pix (ou mostra o que ainda vale), "ve" pergunta agora ao Mercado Pago
@@ -196,7 +196,7 @@ function sai(c) { if (c.sala) { sairGrupo(c); if (saiFila(c)) avisaArena(c.sala)
 // a loja avisa que o dinheiro chegou (ou voltou). Vale mesmo com a pessoa fora do jogo
 const dentro = id => [...conexoes].find(c => c.p?.id === id), poePago = (id, f) => { const c = dentro(id), p = c?.p || carregar(id); if (!p) return false; f(p); suja(p); gravar(); if (sujos.has(id)) return false; if (c) mudou(c, !c.grupo?.luta); return c || true; };
 const LOJA = abreLoja({ dados: DADOS, preco: PA.PRECO, temporada: PA.TEMPORADA, nome: PA.NOME, liso: chaveNome, aberta: () => PA.aberta(T.diaDe(Date.now())),
-  libera(id, t) { const c = poePago(id, p => { p.pago = t; p.luxo ||= PA.novoLuxo(); }); if (c?.ws) manda(c, { t: 'luxo', k: '', pago: 1 }); return !!c; },
+  libera(id, t) { const c = poePago(id, p => { p.pago = t; p.luxo ||= PA.novoLuxo(); if (t === PA.TEMPORADA) PA.naCompra(p.luxo, p.av.passe); }); if (c?.ws) manda(c, { t: 'luxo', k: '', pago: 1 }); return !!c; },
   tira(id, t) { return !!poePago(id, p => { if (p.pago === t) p.pago = 0; const fica = k => PA.LUXO[k]?.t !== t; if (p.luxo) p.luxo = { tem: p.luxo.tem.filter(fica), usa: p.luxo.usa.filter(fica) }; }); } });
 const criacoes = new Map(); setInterval(() => criacoes.clear(), 36e5).unref();
 
