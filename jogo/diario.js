@@ -23,7 +23,7 @@ function conta(k, n = 1) { // soma no mural o que acabou de acontecer
 }
 const pronta = (D, i) => i < 3 ? D.q[i] >= TORRE.missoesDia(D.d)[i].n : D.ok[0] && D.ok[1] && D.ok[2];
 function pegarMissao(i) {
-  const D = doDia(); if (!pronta(D, i) || D.ok[i]) return; if (rede) { rede.guarda(); return rede.envia({ t: 'mural', i }); }
+  const D = doDia(); if (![0, 1, 2, 3].includes(i) || !pronta(D, i) || D.ok[i]) return; if (rede) { rede.guarda(); return rede.envia({ t: 'mural', i }); }
   const R = TORRE.premioMissao(i, S.nivel); D.ok[i] = 1; S.moedas += R.m; if (R.f) S.furias = Math.min(5, S.furias + R.f); festaMissao(i, R); ganharXp(R.x); salvar(); abrirMural();
 }
 function festaMissao(i, R) { contaPasse('mural'); som('moeda'); aviso(`Prêmio: ${R.m} moedas e ${R.x} de experiência${R.f ? ' e um elixir da fúria' : ''}`); hudA = ''; }
@@ -36,7 +36,7 @@ function abrirMural() {
 }
 $('#painel').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || performance.now() - painelT < 250) return;
-  if (b.dataset.m) pegarMissao(+b.dataset.m); if (b.dataset.c) { const D = doDia(), i = +b.dataset.c; if (D.c[i]) return; D.c[i] = 1; salvar(); abrirMural(); aviso(`${CACAS[TORRE.cacasDia(D.d)[i]].nome} apareceu no mapa`); }
+  if (b.dataset.m && $('#painel').dataset.t === 'mural') pegarMissao(+b.dataset.m); if (b.dataset.c) { const D = doDia(), i = +b.dataset.c; if (D.c[i]) return; D.c[i] = 1; salvar(); abrirMural(); aviso(`${CACAS[TORRE.cacasDia(D.d)[i]].nome} apareceu no mapa`); }
   if (b.dataset.come) comer(b.dataset.come); if (b.dataset.vende) venderPeixe(b.dataset.vende);
 });
 
