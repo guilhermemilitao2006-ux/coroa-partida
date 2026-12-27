@@ -22,6 +22,7 @@ const PROVAS = (() => {
   const P4 = ['pa', 'pg', 'pc', 'pr'], tem = (s, k) => s.provas.includes(k);
   const TITULOS = {
     coroa: { nome: 'Lenda do Reino', como: 'Junte os quatro fragmentos da coroa', vale: s => s.fim4 },
+    mar: { nome: 'Voz do Mar', como: 'Ache as 8 conchas cantoras da Costa dos Corais', vale: s => s.feitos.includes('conchas') },
     nome: { nome: 'Guarda da Memória', como: 'Ache as 5 páginas do diário no castelo', vale: s => s.feitos.includes('diario') },
     sono: { nome: 'Sono Leve', como: 'Vença um chefe no Modo Pesadelo', vale: s => P4.some(k => tem(s, k)) },
     pesadelo: { nome: 'Terror dos Pesadelos', como: 'Vença os quatro chefes no Modo Pesadelo', vale: s => P4.every(k => tem(s, k)) },

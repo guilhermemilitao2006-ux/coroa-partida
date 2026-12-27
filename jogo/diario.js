@@ -1,6 +1,6 @@
 // DIÁRIO: mural de missões do dia, caçadas a monstros raros e pesca. As contas e os prêmios ficam em regras.js, porque o servidor também usa.
 let desvioDia = 0; // diferença entre o relógio do servidor e o deste aparelho (só no online)
-const hoje = () => TORRE.diaDe(Date.now() + (rede ? desvioDia : 0)), diaNovo = d => ({ d, q: [0, 0, 0], c: [0, 0], ok: [0, 0, 0, 0] });
+const hoje = () => TORRE.diaDe(Date.now() + (rede ? desvioDia : 0)), diaNovo = d => ({ d, q: [0, 0, 0], c: [0, 0], ok: [0, 0, 0, 0], t: [0, 0, 0, 0] });
 function doDia() { const d = hoje(); if (S.dia?.d !== d) { S.dia = diaNovo(d); for (const e of [...inimigos]) if (e.caca) { sumir(e.g); inimigos.splice(inimigos.indexOf(e), 1); } } return S.dia; }
 
 // ---------- desenhos
@@ -64,7 +64,7 @@ function venceCaca(e) {
   D.c[i] = 2; const R = TORRE.premioCaca(S.nivel, S.itens.includes(C.anel)); S.moedas += R.m; if (!S.itens.includes(C.anel)) { S.itens.push(C.anel); if (!S.eq.anel) S.eq.anel = C.anel; } ganharXp(R.x); festaCaca(C.anel, R); conta('caca'); salvar();
 }
 function festaCaca(anel, R) { hudA = ''; aviso(R.novo ? `Caçada vencida! Você ganhou ${ITENS[anel].nome} e ${R.m} moedas` : `Caçada vencida! Você ganhou ${R.m} moedas`); }
-function morreu(e) { if (e.caca) venceCaca(e); conta('mata'); if (['gosma', 'goblin', 'esqueleto'].includes(e.tipo)) conta(e.tipo); }
+function morreu(e) { if (e.caca) venceCaca(e); if (e.grande) venceReiP(e); conta('mata'); if (['gosma', 'goblin', 'esqueleto'].includes(e.tipo)) conta(e.tipo); }
 function passoDiario(dt) {
   if (P.comida && modo === 'jogo' && !torre && (P.comida.t -= dt) <= 0) { P.comida = null; aviso('O efeito da refeição acabou'); } if (modo === 'pesca') passoPesca(dt); if (modo !== 'jogo' || torre) return;
   const D = doDia(); D.c.forEach((c, i) => { if (c === 1 && !inimigos.some(e => e.caca && e.vez === i)) nascerCaca(i, TORRE.cacasDia(D.d)[i]); });
@@ -74,7 +74,7 @@ function passoDiario(dt) {
 // ---------- pesca
 let pesca = null;
 const caixaP = document.createElement('div'); caixaP.id = 'pesca'; caixaP.hidden = true; document.body.append(caixaP);
-const LUGARES = { vila: { x: 12, z: 65.5, bx: 12, bz: 65.5, alc: 2.6 }, rio: { x: 22, z: 57.4, bx: 22, bz: 56.4, alc: 1.3 }, lago: { x: 35.4, z: 25, bx: 36.6, bz: 25, alc: 1.6 } };
+const LUGARES = { vila: { x: 12, z: 65.5, bx: 12, bz: 65.5, alc: 2.6 }, mar: { x: 36.5, z: RY + 53, bx: 36.5, bz: RY + 54.8, alc: 1.5 }, farol: { x: 9, z: RY + 28.4, bx: 9, bz: RY + 30.6, alc: 1.6 }, rio: { x: 22, z: 57.4, bx: 22, bz: 56.4, alc: 1.3 }, lago: { x: 35.4, z: 25, bx: 36.6, bz: 25, alc: 1.6 } };
 function pescar(l) {
   const L = LUGARES[l], d = dist(P, { x: L.bx, z: L.bz }) || 1; P.fx = (L.bx - P.x) / d; P.fz = (L.bz - P.z) / d; P.anda = 0; pararPesca(); modo = 'pesca';
   const b = new THREE.Group(), m = (c, y) => { const q = new THREE.Mesh(new THREE.BoxGeometry(.2, .16, .2), new THREE.MeshBasicMaterial({ color: c })); q.position.y = y; b.add(q); }; m(0xe8415a, .2); m(0xffffff, .06); b.position.set(L.bx, .05, L.bz); cena.add(b); pesca = { l, b, bx: L.bx, bz: L.bz }; lancar();
@@ -107,7 +107,7 @@ addEventListener('keydown', e => { if (modo !== 'pesca' || e.repeat) return; if 
 // ---------- Nina: cozinha e compra peixes
 function abrirNina() {
   const ks = TORRE.PX, n = ks.filter(k => feito('px-' + k)).length;
-  painel('nina', `<h2>Fogueira da Nina</h2><p>Álbum: ${n} de ${ks.length} peixes. ${feito('album') ? 'Completo!' : `Complete e ganhe ${TORRE.PTS_FEITO.album} pontos de atributo.`}</p><div class="itens peixes">${ks.map(k => { const q = S.peixes[k] || 0, v = feito('px-' + k); return `<div class="${P.comida?.k === k ? 'mudou' : ''}">${v ? img('px-' + k, 'g') : '<i class="nada">?</i>'}<span><b>${v ? NOME_PX[k] : 'Ainda não pescado'}</b><small>${v ? EFEITO_PX[k] : 'Procure na vila, no rio e no lago da floresta'}</small>${v ? `<em>Você tem ${q}</em>` : ''}</span>${v ? `<p class="par"><button data-come="${k}" ${q ? '' : 'disabled'}>Comer</button><button class="em" data-vende="${k}" ${q ? '' : 'disabled'}>Vender ${img('moeda')} ${TORRE.PEIXES[k].p}</button></p>` : ''}</div>`; }).join('')}</div><p>${P.comida ? `${NOME_PX[P.comida.k]}: faltam ${Math.ceil(P.comida.t / 60)} min.` : 'O efeito dura 5 minutos e não vale na torre.'}</p><button class="b2" data-a="fechar">Sair</button>`);
+  painel('nina', `<h2>Fogueira da Nina</h2><p>Álbum: ${n} de ${ks.length} peixes. ${feito('album') ? 'Completo!' : `Complete e ganhe ${TORRE.PTS_FEITO.album} pontos de atributo.`}</p><div class="itens peixes">${ks.map(k => { const q = S.peixes[k] || 0, v = feito('px-' + k); return `<div class="${P.comida?.k === k ? 'mudou' : ''}">${v ? img('px-' + k, 'g') : '<i class="nada">?</i>'}<span><b>${v ? NOME_PX[k] : 'Ainda não pescado'}</b><small>${v ? EFEITO_PX[k] : 'Procure na vila, na floresta e na costa'}</small>${v ? `<em>Você tem ${q}</em>` : ''}</span>${v ? `<p class="par"><button data-come="${k}" ${q ? '' : 'disabled'}>Comer</button><button class="em" data-vende="${k}" ${q ? '' : 'disabled'}>Vender ${img('moeda')} ${TORRE.PEIXES[k].p}</button></p>` : ''}</div>`; }).join('')}</div><p>${P.comida ? `${NOME_PX[P.comida.k]}: faltam ${Math.ceil(P.comida.t / 60)} min.` : 'O efeito dura 5 minutos e não vale na torre.'}</p><button class="b2" data-a="fechar">Sair</button>`);
 }
 function comer(k) { if (!(S.peixes[k] > 0)) return; S.peixes[k]--; P.comida = { k, t: 300, b: TORRE.PEIXES[k].b }; som('cura'); salvar(); aviso(`${NOME_PX[k]}: ${EFEITO_PX[k].toLowerCase()} por 5 minutos`); abrirNina(); }
 function venderPeixe(k) { if (!(S.peixes[k] > 0)) return; S.peixes[k]--; S.moedas += TORRE.PEIXES[k].p; som('moeda'); hudA = ''; salvar(); abrirNina(); }
