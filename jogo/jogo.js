@@ -88,7 +88,7 @@ const P = { x: 24, z: 80, fx: 0, fz: -1, inv: 0, hp: 1, en: 100, atq: 0, cdDef: 
 let heroi, silhueta;
 const vidaMax = () => torre?.num ? torre.num.hp : CLASSES[S.cls].hp + Math.round(S.vidaMax) + (S.nivel - 1) * 6 + Math.round(bonus('vida')), ataque = () => torre?.num ? torre.num.atk : CLASSES[S.cls].atk * (1 + (S.nivel - 1) * .08) * S.atk * (1 + S.arma * .22) * (1 + bonus('dano')) * (P.furia > 0 ? 1.35 : 1), xpProx = () => Math.round(30 * S.nivel ** 1.35);
 function criarHeroi() {
-  if (heroi) sumir(heroi); heroi = P.urso > 0 ? sprite(folhaBicho('urso'), 1.45) : sprite(folha(S.cls, S.el, { ...visual(), ...visualLuxo(S.luxo.usa, S.cls, S.ap) }, usando('arma') + usando('corpo') + chaveLuxo(S.luxo.usa), S.ap)); poeDisco(heroi);
+  if (heroi) sumir(heroi); heroi = P.urso > 0 ? sprite(folhaBicho('urso'), 1.45) : sprite(folha(S.cls, S.el, { ...visual(), ...visualLuxo(S.luxo.usa, S.cls, S.ap) }, usando('arma') + usando('corpo') + chaveLuxo(S.luxo.usa), S.ap)); poeDisco(heroi); if (!(P.urso > 0)) poeCostas(heroi, skinDos(S.luxo.usa, S.cls));
   silhueta = new THREE.Mesh(heroi.corpo.geometry, new THREE.MeshBasicMaterial({ map: heroi.f.d[0], alphaTest: .5, color: 0x9fb8ff, transparent: true, opacity: .45, depthFunc: THREE.GreaterDepth, depthWrite: false })); silhueta.rotation.copy(heroi.corpo.rotation); silhueta.scale.copy(heroi.corpo.scale); silhueta.renderOrder = 5; heroi.add(silhueta); poeAura(heroi, S.uso.v);
 }
 const PONTOS = { praia: [40.4, RY + 37.6], castelo: [25.6, CY + 72.6], mina: [24, MY + 74], pantano: [27, PY + 28.6], vila: [24, 78], mata: [24, 37], bosque: [64.4, 48.4] };
@@ -427,10 +427,11 @@ const tecla = {}, MAPA = { ShiftLeft: 'def', ShiftRight: 'def', KeyQ: 'pod', Key
 addEventListener('keydown', e => {
   if (modo === 'titulo' || modo === 'criar') return; if (/^(Arrow|Space)/.test(e.code) && modo !== 'painel') e.preventDefault(); if (e.repeat) return; ligarSom(); if (modo === 'painel' && !$('#passe').hidden) { if (/^(Escape|KeyB)$/.test(e.code)) sairPasse(); return; } if (e.target.matches?.('input')) { if (e.code === 'Escape') e.target.blur(); if (e.code === 'Enter') $(e.target.id === 'cl-cod' ? '#c-entra' : '#c-cria')?.click(); return; } tecla[e.code] = 1;
   if (modo === 'fala') { if (/Space|Enter|Key[EJZ]/.test(e.code)) { e.preventDefault(); avancarFala(); } return; }
-  if (e.code === 'Escape' || e.code === 'KeyP') { if (modo === 'jogo') pausar(); else if (modo === 'painel' && /pausa|loja|forja|stats|mapa|mochila|^torre$|frases|mural|nina|portal|^arena$|altar|semana$|^rank$/.test($('#painel').dataset.t)) fechar(); return; }
+  if (e.code === 'Escape' || e.code === 'KeyP') { if (modo === 'jogo') pausar(); else if (modo === 'painel' && /pausa|loja|forja|stats|mapa|mochila|^torre$|frases|mural|nina|portal|^arena$|altar|semana$|^rank$|^skin$/.test($('#painel').dataset.t)) fechar(); return; }
   if (e.code === 'KeyF' && rede) { if (modo === 'jogo') rede.frases(); else if (modo === 'painel' && $('#painel').dataset.t === 'frases') fechar(); return; }
   if (e.code === 'KeyM') { if (modo === 'jogo') abrirMapa(); else if (modo === 'painel' && $('#painel').dataset.t === 'mapa') fechar(); return; }
   if (e.code === 'KeyB' && modo === 'jogo') return passeNoJogo();
+  if (e.code === 'KeyL') { if (modo === 'jogo') abrirSkins(); else if (modo === 'painel' && $('#painel').dataset.t === 'skin') fechar(); return; }
   if (e.code === 'KeyG' && rede) { if (modo === 'jogo') abrirRank(); else if (rankAberto()) fechar(); return; }
   if (e.code === 'KeyI') { if (modo === 'jogo') abrirMochila(); else if (modo === 'painel' && mochilaAberta()) fechar(); return; }
   if (e.code === 'KeyT' || e.code === 'KeyC') { if (modo === 'jogo') abrirStats(); else if (modo === 'painel' && $('#painel').dataset.t === 'stats') fechar(); return; }

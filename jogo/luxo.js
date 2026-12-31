@@ -12,7 +12,7 @@ const PANO = {
 };
 const ouroArma = { lamina: '#ffc83a', guarda: '#e0641e', haste: '#b8641e', orbe: '#ffe27a' };
 // peças que mudam no desenho do herói. ks: quais visuais estão ligados
-function visualLuxo(ks, cls, ap) { const r = ks.find(k => LUXO[k]?.grupo === 'roupa'), o = {}; if (r) { Object.assign(o, PANO[r].t, PANO[r][cls]); if (cls === 'barbaro' && !APAR.de(cls, ap)[0]) delete o.roupa, delete o.roupa2; } if (ks.includes('arma')) Object.assign(o, ouroArma); return o; }
+function visualLuxo(ks, cls, ap) { const r = ks.find(k => LUXO[k]?.grupo === 'roupa'), o = {}; if (r && LUXO[r].cls) Object.assign(o, visualSkin(r, cls, ap)); else if (r) { Object.assign(o, PANO[r].t, PANO[r][cls]); if (cls === 'barbaro' && !APAR.de(cls, ap)[0]) delete o.roupa, delete o.roupa2; } if (ks.includes('arma')) Object.assign(o, ouroArma); return o; }
 const chaveLuxo = ks => ks.filter(k => k === 'arma' || LUXO[k].grupo === 'roupa').sort().join('+');
 
 let telaDisco, texDisco, folhaGato; const DISCO_GEO = new THREE.PlaneGeometry(44 / 16, 44 / 16);
@@ -22,7 +22,7 @@ function gatoNoite() {
   return folhaGato = { d: s(t), u: s(t), l: s(t), r: s(te), tela: F[0], w: 14, h: 12 };
 }
 // herói pronto para um quadrinho de 44 x 46, com os visuais escolhidos
-function heroiLuxo(cls, el, ap, ks, dir = 'd', q = 0) { const c = tela(44, 46), g = c.getContext('2d'); if (ks.includes('disco')) g.drawImage(desenhoDisco(), 0, -2); const b = boneco(vestir(cls, el, visualLuxo(ks, cls, ap), ap), dir === 'l' ? 'r' : dir, q); g.drawImage(dir === 'l' ? espelhar(b) : b, 9, 9); return c; }
+function heroiLuxo(cls, el, ap, ks, dir = 'd', q = 0) { const c = tela(44, 46), g = c.getContext('2d'); const sk = SKINS[skinDos(ks, cls)]; if (ks.includes('disco')) g.drawImage(desenhoDisco(), 0, -2); if (sk && !NAFRENTE(cls, dir)) g.drawImage(costasSkin(cls), 0, 0); const b = boneco(vestir(cls, el, visualLuxo(ks, cls, ap), ap), dir === 'l' ? 'r' : dir, q); g.drawImage(dir === 'l' ? espelhar(b) : b, 9, 9); if (sk && NAFRENTE(cls, dir)) g.drawImage(costasSkin(cls), 0, 0); return c; }
 
 // ---------- no mundo
 function poeDisco(g, ks = S.luxo.usa) { if (g.disco) { g.remove(g.disco); g.disco = null; } if (!ks.includes('disco')) return; texDisco ||= tex(desenhoDisco()); const m = new THREE.Mesh(DISCO_GEO.clone(), new THREE.MeshBasicMaterial({ map: texDisco, alphaTest: .5 })); m.rotation.x = -.5; m.position.set(0, 1.17, -.79); g.add(m); g.disco = m; }
@@ -43,18 +43,18 @@ function passoGato(pet, D, tem, dt) {
 function passoLuxo(dt) {
   const dentro = modo !== 'titulo' && modo !== 'criar'; passoGato(pet, P, dentro && usaLuxo('gato') && heroi, dt); luxoAmigos(dentro, dt);
   if (!dentro || !heroi?.visible) return; if (heroi.disco) heroi.disco.rotation.z = reduz ? 0 : Math.sin(tempo * .8) * .12;
-  if (usaLuxo('arma') && Math.random() < dt * 9) faisca(P);
+  if (usaLuxo('arma') && Math.random() < dt * 9) faisca(P); passoSkin(P, heroi, skinDos(S.luxo.usa, S.cls), P.atq > .08, dt, 1);
 }
 // os outros jogadores: só perto de você e com um limite, para não pesar. Dentro de uma luta o gato deles some, para não confundir
 function luxoAmigos(dentro, dt) {
   let gatos = 0; for (const a of amigos.values()) {
     const L = a.l; if (!L?.length) continue; const perto = dentro && a.vis && Math.abs(a.z - P.z) < 15 && Math.abs(a.x - P.x) < 18; if (a.g.disco) a.g.disco.rotation.z = reduz ? 0 : Math.sin(tempo * .8 + a.x) * .12;
     if (L.includes('gato')) passoGato(a.pet ||= novoPet(), a, perto && !torre && ++gatos < 7, dt); if (!perto) continue;
-    if (L.includes('arma') && Math.random() < dt * 6) faisca(a); if (L.includes('golpe') && a.aq === 4 && a.aq0 !== 4) solta5(a, 1.2); a.aq0 = a.aq;
+    if (L.includes('arma') && Math.random() < dt * 6) faisca(a); if (L.includes('golpe') && a.aq === 4 && a.aq0 !== 4) solta5(a, 1.2); if (!a.luta || !torre) passoSkin(a, a.g, skinDos(L, a.cls), a.aq === 4, dt, .6); a.aq0 = a.aq;
   }
 }
 const faisca = a => part(a.x + rnd(.75, -.75), rnd(.9, .3), a.z + .15, ['#ffe27a', '#ffc83a', '#fff'], 1, { vy: .8, g: -.4, vel: .15, vida: .5, tam: .09 });
-const corGolpe = cor => usaLuxo('golpe') ? '#ff7a1e' : cor;
+const corGolpe = cor => usaLuxo('golpe') ? '#ff7a1e' : SKINS[skinDos(S.luxo.usa, S.cls)]?.golpe || cor;
 const brasas = al => { if (usaLuxo('golpe')) solta5(P, al); };
 function solta5(D, al) { for (let i = -2; i <= 2; i++) { const a = Math.atan2(D.fx, D.fz) + i * .42; part(D.x + Math.sin(a) * al * .8, .7, D.z + Math.cos(a) * al * .8, ['#ff7a1e', '#ffc83a', '#fff3a0', '#e0341e'], 3, { vel: 1.8, vy: 2, vida: .45 }); } }
 function nomeLuxo() { if (!usaLuxo('nome') || modo !== 'jogo' || !heroi?.visible) return; const [x, y] = naTela(P.x, usaLuxo('disco') ? 2.95 : 2.3, P.z), b = Math.sin(tempo * 3) > .8; texto2(S.nome || nomeCls(S.cls, S.ap), x, y, b ? '#fff3c0' : '#ffc83a', 15); }

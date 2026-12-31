@@ -147,8 +147,8 @@ const FAZ = {
   // visuais pagos: p.pago é a temporada comprada, p.luxo o que é da pessoa e o que está vestido. O aparelho nunca escreve nisso, só pede
   luxo(c, m) {
     const p = c.p, k = String(m.k); if (!p || c.grupo?.luta) return; const L = p.luxo || PA.novoLuxo();
-    if (m.o === 'ativar') { if (!PAGO_TESTE || p.pago === PA.TEMPORADA) return; p.pago = PA.TEMPORADA; PA.naCompra(L, p.av.passe); const o = outro(p); if (o) { o.pago = PA.TEMPORADA; suja(o); } } else if (m.o === 'pega') { if (!PA.pegaLuxo(L, p.av.passe, p.pago === PA.TEMPORADA, k)) return; } else if (m.o !== 'usa' || !PA.vesteLuxo(L, k)) return;
-    p.luxo = L; const o = m.o !== 'usa' && outro(p); if (o) { o.luxo ||= PA.novoLuxo(); o.luxo.tem = [...new Set([...o.luxo.tem, ...L.tem])]; suja(o); } /* o que é pago vale para os dois */ mudou(c, 1); if (m.o !== 'usa') manda(c, { t: 'luxo', k: m.o === 'pega' ? k : '' });
+    if (m.o === 'ativar') { if (!PAGO_TESTE || p.pago === PA.TEMPORADA) return; p.pago = PA.TEMPORADA; PA.naCompra(L, p.av.passe); const o = outro(p); if (o) { o.pago = PA.TEMPORADA; suja(o); } } else if (m.o === 'pega') { if (!PA.pegaLuxo(L, p.av.passe, p.pago === PA.TEMPORADA, k)) return; } else if (m.o === 'skin') { if (!PA.compraSkin(L, p)) return; } else if (m.o !== 'usa' || Object.hasOwn(PA.LUXO, k) && PA.LUXO[k].cls && PA.LUXO[k].cls !== p.cls || !PA.vesteLuxo(L, k)) return;
+    p.luxo = L; const o = m.o !== 'usa' && outro(p); if (o) { o.luxo ||= PA.novoLuxo(); o.luxo.tem = [...new Set([...o.luxo.tem, ...L.tem])]; suja(o); } /* o que é pago vale para os dois */ mudou(c, 1); if (m.o !== 'usa') manda(c, { t: 'luxo', k: m.o === 'skin' ? PA.skinDe(p.cls) : m.o === 'pega' ? k : '' });
   },
   // compra do passe pago. "abre" gera o Pix (ou mostra o que ainda vale), "ve" pergunta agora ao Mercado Pago
   async pix(c, m) {
