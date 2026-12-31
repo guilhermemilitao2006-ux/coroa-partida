@@ -38,18 +38,21 @@ const PASSE = (() => {
   // cada temporada tem a sua coleção na mochila. gratis: os visuais da parte grátis; t: temporada de cada visual pago
   for (const k in LUXO) LUXO[k].t ||= 1; const PASSES = [{ t: 1, nome: NOME, gratis: PREMIOS.filter(p => p.k) }], daVez = Object.keys(LUXO).filter(k => LUXO[k].t === TEMPORADA);
   const novoLuxo = () => ({ tem: [], usa: [] });
-  // SKINS da lojinha: uma por classe, fora da coleção dos passes (t: 0). São roupa, então só uma roupa por vez. PRECO_SKIN em moedas do jogo
-  const PRECO_SKIN = 5000, skinDe = cls => 'skin-' + cls; for (const [cls, nome, txt] of [
+  // SKINS da lojinha: uma por classe, fora da coleção dos passes (t: 0). São roupa, então só uma roupa por vez
+  // RARIDADE: p é o preço em moedas do jogo; v, em centavos, é vendida por Pix e só no online. Um jogador forte faz perto de 7 mil moedas por hora
+  const RARIDADE = { comum: { nome: 'Comum', p: 20000, cor: '#3f7d4a' }, rara: { nome: 'Rara', p: 45000, cor: '#2f62b8' }, epica: { nome: 'Épica', v: 590, cor: '#8a3fc0' }, lendaria: { nome: 'Lendária', v: 990, cor: '#b4600a' } };
+  const RARAS = { lendaria: ['cavaleiro', 'lanceira', 'samurai'], epica: ['mago', 'ladino', 'necromante', 'monge'], rara: ['arqueira', 'sacerdote', 'inventora', 'bardo'], comum: ['barbaro', 'domador', 'druida', 'pirata'] };
+  const skinDe = cls => 'skin-' + cls, precoSkin = k => Object.hasOwn(LUXO, k) && LUXO[k].cls ? RARIDADE[LUXO[k].r] : null; for (const [cls, nome, txt] of [
     ['cavaleiro', 'Dragão de Brasa', 'Asas de dragão, chifres no elmo e brasas no ar'], ['mago', 'Noite Estrelada', 'Um anel de estrelas gira atrás de você'], ['arqueira', 'Cerejeira em Flor', 'Asas de borboleta e pétalas caindo'], ['ladino', 'Corvo da Noite', 'Asas negras, olhos vermelhos e penas soltas'], ['barbaro', 'Gelo Eterno', 'Cristais nas costas, coroa de gelo e neve'],
     ['domador', 'Lua Cheia', 'A lua cheia nasce atrás de você'], ['druida', 'Outono Vermelho', 'Galhos vermelhos e folhas ao vento'], ['bardo', 'Noite Neon', 'Fones, luzes e barras que dançam com a música'], ['lanceira', 'Asas de Valquíria', 'Asas brancas, tiara de ouro e plumas'], ['inventora', 'Futuro de Aço', 'Asas de metal com turbinas acesas'],
     ['pirata', 'Navio Fantasma', 'O timão de um navio afundado gira nas costas'], ['sacerdote', 'Luz Celestial', 'Auréola e raios de luz dourada'], ['samurai', 'Oni do Trovão', 'Chifres de oni e o círculo de tambores'], ['necromante', 'Reino dos Ossos', 'Asas de osso e almas verdes subindo'], ['monge', 'Dragão de Jade', 'Um dragão de jade enrolado em você'],
-  ]) LUXO[skinDe(cls)] = { nome, txt, cls, grupo: 'roupa', t: 0 };
-  // tira as moedas de p e já sai vestida
-  function compraSkin(L, p) { const k = skinDe(p.cls); if (!LUXO[k] || L.tem.includes(k) || !(p.moedas >= PRECO_SKIN)) return ''; p.moedas = Math.round((p.moedas - PRECO_SKIN) * 100) / 100; L.tem.push(k); vesteLuxo(L, k, true); return k; }
+  ]) LUXO[skinDe(cls)] = { nome, txt, cls, grupo: 'roupa', t: 0, r: Object.keys(RARAS).find(r => RARAS[r].includes(cls)) };
+  // tira as moedas de p e já sai vestida. As que são vendidas por Pix nunca passam por aqui
+  function compraSkin(L, p) { const k = skinDe(p.cls), q = precoSkin(k)?.p; if (!q || L.tem.includes(k) || !(p.moedas >= q)) return ''; p.moedas = Math.round((p.moedas - q) * 100) / 100; L.tem.push(k); vesteLuxo(L, k, true); return k; }
   function vesteLuxo(L, k, liga = !L.usa.includes(k)) { if (!Object.hasOwn(LUXO, k) || !L.tem.includes(k)) return false; const g = LUXO[k].grupo; L.usa = L.usa.filter(q => q !== k && !(liga && g && LUXO[q].grupo === g)); if (liga) L.usa.push(k); return true; }
   function pegaLuxo(L, P, pago, k) { if (!pago || !daVez.includes(k) || LUXO[k].i > nivel(P) || L.tem.includes(k)) return false; L.tem.push(k); return vesteLuxo(L, k, true); }
   // o que vem na hora da compra, já vestido
   const naCompra = (L, P) => { for (const k of daVez) if (!LUXO[k].i) pegaLuxo(L, P, true, k); };
-  return { vende: false, PRECO: 1490, PRECO_SKIN, skinDe, compraSkin, BOLSA, LUXO, PASSES, daVez, novoLuxo, vesteLuxo, pegaLuxo, naCompra, NOME, TEMPORADA, INICIO, FIM, POR_NIVEL, NIVEIS, TETO_LUTA, LUAS_DIA, LUAS_SEMANA, LUTA, PREMIOS, novo, aberta, faltam, missoes, semanais, nivel, falta, livres, vira, junta, anota, pega };
+  return { vende: false, PRECO: 1490, RARIDADE, precoSkin, skinDe, compraSkin, BOLSA, LUXO, PASSES, daVez, novoLuxo, vesteLuxo, pegaLuxo, naCompra, NOME, TEMPORADA, INICIO, FIM, POR_NIVEL, NIVEIS, TETO_LUTA, LUAS_DIA, LUAS_SEMANA, LUTA, PREMIOS, novo, aberta, faltam, missoes, semanais, nivel, falta, livres, vira, junta, anota, pega };
 })();
 if (typeof module !== 'undefined') module.exports = PASSE;
