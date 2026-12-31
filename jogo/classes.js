@@ -26,7 +26,7 @@ function golpear() {
   const g = GOLPES[S.cls], n = g.t.length; mirar(g.al[0] + .4, -.2); P.combo = P.tCombo > 0 ? (P.combo + 1) % n : 0; const i = P.combo, fim = i === n - 1; P.atq = g.t[i] / ritmo(); P.tCombo = .4 + g.t[i];
   const fg = P.chamas > 0, al = g.al[i] + (fg ? .7 : 0) + bonus('alc'), roda = fim && g.volta;
   anel(P.x + P.fx * .2, P.z + P.fz * .2, al, corGolpe(fg ? '#ff8a3a' : fim ? ELEM[S.el].claro : '#ffffff'), .18, roda ? { y: .5 } : { arco: g.largo, ang: Math.atan2(-P.fz, P.fx), y: .7 }); mover(P, P.fx * g.av, P.fz * g.av); som('golpe'); brasas(al); if (roda) { tremor = Math.max(tremor, .12); part(P.x, .2, P.z, ['#d8c8a8', '#fff'], 12, { vel: 5 }); }
-  area(P.x, P.z, al, ataque() * g.m[i] * (fg ? 1.3 : 1), { arco: roda ? undefined : -.1, el: S.el, kb: g.kb[i], corte: 1, poder: fg, queima: fg });
+  area(P.x, P.z, al, ataque() * g.m[i] * (fg ? 1.3 : 1), { arco: roda ? undefined : g.arco ?? -.1, el: S.el, kb: g.kb[i], corte: 1, poder: fg, queima: fg });
 }
 function flechar() {
   mirar(10, .55); P.combo = ((P.combo || 0) + 1) % 4; P.atq = .36 / ritmo(); const E = ELEM[S.el], a = Math.atan2(P.fx, P.fz), l = P.combo ? [0] : [-.16, 0, .16];
@@ -45,7 +45,7 @@ const DEFESA = {
 };
 
 function poderNovo(d, E) {
-  const k = S.cls + S.el, cura = TORRE.CURA[S.cls][0]; if (S.el === 'agua') curar(vidaMax() * cura * poder() * molhado());
+  const k = S.cls + S.el, cura = TORRE.CURA[S.cls][0]; if (S.el === 'agua') curar(vidaMax() * cura * poder() * molhado()); if (PODER2[k]) return PODER2[k](d, E);
   if (k === 'arqueiraraio') { mirar(10, .4); let L = 0; while (L < 10 && em(P.x + P.fx * (L + .3), P.z + P.fz * (L + .3)) !== 1) L += .3; raioEntre(P, { x: P.x + P.fx * L, z: P.z + P.fz * L }); for (let i = 0; i <= L; i += 1.5) ligarPilar(P.x + P.fx * i, P.z + P.fz * i, 2.2); for (const e of alvos()) { if (e.hp <= 0) continue; const x = e.x - P.x, z = e.z - P.z, t = x * P.fx + z * P.fz; if (t > -.3 && t < L + .8 && Math.abs(x * P.fz - z * P.fx) < .75 + (e.r || .4)) ferir(e, d * 2.4, { el: 'raio', kb: 3, atordoa: .5, poder: 1 }); } }
   if (k === 'arqueiraagua') { const m = mirar(9, .4, 1), c = m || { x: P.x + P.fx * 3.6, z: P.z + P.fz * 3.6 }, x = c.x, z = c.z; anel(P.x, P.z, 1.6, E.cor, .5, { cresce: .3 }); tiro(P.x + P.fx * .5, P.z + P.fz * .5, P.fx, P.fz, 18, { dono: 'x', cor: E.cor, cor2: '#fff', r: 0, vida: Math.max(.05, Math.hypot(x - P.x, z - P.z) / 18), flecha: 1 }); depois(.22, () => { anel(x, z, 2.8, E.cor, .5, { cheio: 1, op: .5 }); part(x, .5, z, [E.cor, E.claro], 34, { vel: 6 }); area(x, z, 2.8, d * 1.7, { el: 'agua', kb: 7, poder: 1, molha: 6 }); }); }
   if (k === 'arqueirafogo') { mirar(8, .4); const a = Math.atan2(P.fx, P.fz); for (let i = -2; i <= 2; i++) tiro(P.x + P.fx * .5, P.z + P.fz * .5, Math.sin(a + i * .17), Math.cos(a + i * .17), 12, { dono: 'p', dano: d * .3, cor: '#ff6a2b', cor2: '#ffd08a', el: 'fogo', r: .4, vida: .6, flecha: 1, explode: 1.3, leve: i !== 0, dEx: d * .42 }); }

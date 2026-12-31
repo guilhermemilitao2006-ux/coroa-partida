@@ -7,8 +7,8 @@ const trocaLuxo = (k, liga) => PASSE.vesteLuxo(S.luxo, k, liga);
 
 // ---------- cores das roupas. Cada classe veste a sua
 const PANO = {
-  roupa: { t: { roupa: '#33264f', roupa2: '#1a1330', peito: '#ff9a2e', detalhe: '#ffc04a', det2: '#e0641e', bota: '#1a1330', calca: '#241a3c', ombro: '#4a3a70', capa: '#e0641e', capa2: '#8f3414', elmo: '#4a3a70', elmo2: '#2a1f48', chapeu: '#33264f', chapeu2: '#1a1330', capuz: '#3d2f60', capuz2: '#221838', mascara: '#ff9a2e' }, cavaleiro: { roupa: '#4a3a70', roupa2: '#2a1f48', ombro: '#ffb43a' }, barbaro: { peito: '#33264f', calca: '#33264f' } },
-  sol: { t: { roupa: '#fff0c8', roupa2: '#e0b45a', peito: '#e8502a', detalhe: '#ffb01e', det2: '#e8502a', bota: '#b8641e', calca: '#d89a3a', ombro: '#ffd24a', capa: '#e8502a', capa2: '#a02c1a', elmo: '#ffd24a', elmo2: '#c8861e', chapeu: '#fff0c8', chapeu2: '#e0b45a', capuz: '#fff0c8', capuz2: '#e0b45a', mascara: '#e8502a' }, cavaleiro: {}, barbaro: { peito: '#fff0c8', calca: '#e8502a' } },
+  roupa: { t: { roupa: '#33264f', roupa2: '#1a1330', peito: '#ff9a2e', detalhe: '#ffc04a', det2: '#e0641e', bota: '#1a1330', calca: '#241a3c', ombro: '#4a3a70', capa: '#e0641e', capa2: '#8f3414', elmo: '#4a3a70', elmo2: '#2a1f48', chapeu: '#33264f', chapeu2: '#1a1330', capuz: '#3d2f60', capuz2: '#221838', gorro: '#3d2f60', gorro2: '#221838', mascara: '#ff9a2e' }, cavaleiro: { roupa: '#4a3a70', roupa2: '#2a1f48', ombro: '#ffb43a' }, barbaro: { peito: '#33264f', calca: '#33264f' } },
+  sol: { t: { roupa: '#fff0c8', roupa2: '#e0b45a', peito: '#e8502a', detalhe: '#ffb01e', det2: '#e8502a', bota: '#b8641e', calca: '#d89a3a', ombro: '#ffd24a', capa: '#e8502a', capa2: '#a02c1a', elmo: '#ffd24a', elmo2: '#c8861e', chapeu: '#fff0c8', chapeu2: '#e0b45a', capuz: '#fff0c8', capuz2: '#e0b45a', gorro: '#fff0c8', gorro2: '#e0b45a', mascara: '#e8502a' }, cavaleiro: {}, barbaro: { peito: '#fff0c8', calca: '#e8502a' } },
 };
 const ouroArma = { lamina: '#ffc83a', guarda: '#e0641e', haste: '#b8641e', orbe: '#ffe27a' };
 // peças que mudam no desenho do herói. ks: quais visuais estão ligados

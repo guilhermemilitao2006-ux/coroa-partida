@@ -10,7 +10,7 @@ const DESAFIO = {
   castelo: { f: 7, v: 390, hp: 5.4, dano: 2.5, chefe: 34000, golpe: 42, dura: .95, ritmo: 1.2, elite: .2, premio: 1.8 },
 };
 // quem luta colado bate muito mais por segundo: o chefe aguenta mais, para a luta durar parecido em todas as classes
-const CORPO = { cavaleiro: [1.75, .8], ladino: [1.75, .74], barbaro: [2.6, .85], mago: [1, .9], arqueira: [.82, 1] };
+const CORPO = { cavaleiro: [1.75, .8], ladino: [1.75, .74], barbaro: [2.6, .85], mago: [1, .9], arqueira: [.82, 1], domador: [1, .95], druida: [1, .9], bardo: [.95, .9], lanceira: [1.6, .8], inventora: [1, .9], pirata: [1.55, .8], sacerdote: [.85, .92], samurai: [1.8, .8], necromante: [1, .9], monge: [1.85, .78] };
 const zonaDe = z => z > RY - 8 ? 'praia' : z > CY - 8 ? 'castelo' : z > PY - 4 ? 'pantano' : z > 97 ? 'mina' : 'mata';
 const forcaHeroi = () => ataque() / (P.furia > 0 ? 1.35 : 1) / CLASSES[S.cls].atk * ritmo() * (1 + .8 * critico()) * (.6 + .4 * poder());
 const resistencia = () => vidaMax() / (1 - Math.min(.75, bonus('def')));

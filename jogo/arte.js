@@ -98,6 +98,7 @@ function boneco(o, dir, q) {
   if (o.trancas) for (const x of lado ? [5] : costas ? [7, 16] : [5, 18]) { R(x, Y + 9, 3, 10, x > 9 ? cabelo2 : cabelo); R(x, Y + 12, 3, 1, cabelo2); R(x, Y + 15, 3, 1, x > 9 ? cabelo : cabelo2); R(x, Y + 18, 3, 1, detalhe); }
   if (o.aljava) { const x = costas ? 15 : lado ? 5 : 18; if (costas || lado) { R(x, Y + 13, 4, 8, '#8a5a2b'); R(x, Y + 14, 4, 1, '#c98a4a'); } for (const i of [0, 2]) R(x + i, Y + (costas || lado ? 10 : 11) + (i ? 1 : 0), 1, 3, i ? detalhe : '#fff'); }
   // equipamento
+  if (o.extra) EXTRA[o.extra](R, o, { L: lado, C: costas, Y, q4: q === 4, a: passo === 1 ? 2 : passo === 2 ? -2 : 0, l: passo === 1 ? 1 : 0, r: passo === 2 ? 1 : 0 });
   if (o.arco) { const k = o.lamina || '#a86d3b', x = lado ? (q === 4 ? 21 : 19) : costas ? 3 : 21, s = costas ? -1 : 1, l = o.longa ? 1 : 0; for (const [dx, y, h] of [[0, 8 - l, 3], [1, 10, 3], [2, 12, 7], [1, 18, 3], [0, 20, 3 + l]]) R(x + dx * s, Y + y, 1 + (l && dx === 2 ? 1 : 0), h, k); R(x - s, Y + 9, 1, 13, '#fff6e0'); if (q === 4 && lado) { R(14, Y + 15, 9, 1, '#fff6e0'); R(23, Y + 15, 1, 1, detalhe); } }
   if (o.adagas) { const k = o.lamina || '#dfe7f2', g2 = o.guarda || '#8a5a2b', n = 5 + (o.longa ? 1 : 0); if (lado) { if (q === 4) { R(20, Y + 14, 1, 4, g2); R(21, Y + 15, 4, 2, k); } else { R(16, Y + 20, 1, 3, g2); R(17, Y + 21, n, 1, k); R(9 - n, Y + 19, n, 1, k); R(9, Y + 18, 1, 3, g2); } } else for (const x of [5, 19]) { R(x, Y + 21 + (q === 4 ? 1 : 0), 3, 1, g2); R(x + 1, Y + 22 + (q === 4 ? 1 : 0), 1 + (n > 5), Math.min(n, 5), k); } }
   if (o.machado) { const k = o.lamina || '#c5cfdf', g2 = o.guarda || '#8a5a2b', x = lado ? (q === 4 ? 21 : 18) : costas ? 4 : 21, l = o.longa ? 1 : 0; R(x, Y + 7, 1, 19, g2); if (lado) { const f = q === 4 ? 1 : 3; R(x + 1, Y + 7 - l, f + 1, 7 + l * 2, k); R(x + f + 1, Y + 7 - l, 1, 7 + l * 2, '#fff'); } else { R(x - 3, Y + 7 - l, 3, 6 + l * 2, k); R(x + 1, Y + 8 - l, 2, 4 + l * 2, k); R(x - 3, Y + 7 - l, 1, 6 + l * 2, '#fff'); } }
@@ -111,6 +112,7 @@ function boneco(o, dir, q) {
 const PELE = { pele: '#f7c9a0', pele2: '#d99a72', rosa: '#ef9a86' }, PELE_E = { pele: '#a86a43', pele2: '#7f4a2d', rosa: '#c2694a' };
 function fantasia(tipo, el) {
   const E = ELEM[el] || (el === '?' ? { cor: '#c8ccd8', cor2: '#6f7690', claro: '#fff' } : ELEM.raio);
+  if (FANT2[tipo]) return FANT2[tipo](E); // as dez classes de classes2.js
   return {
     cavaleiro: { ...PELE, roupa: '#aab6cb', roupa2: '#7683a0', peito: E.cor2, detalhe: E.cor, det2: E.cor2, bota: '#5b6480', calca: '#4a4f6b', elmo: '#c5cfdf', elmo2: '#8592ad', capa: E.cor, capa2: E.cor2, ombro: '#dfe7f2', escudo: 1, espada: 1 },
     mago: { ...PELE_E, cabelo: '#efe6da', cabelo2: '#c4b5a6', roupa: E.cor2, roupa2: '#2b2350', detalhe: E.cor, bota: '#3a2a3c', manto: 1, chapeu: E.cor2, chapeu2: '#2b2350', cajado: 1 },
@@ -133,7 +135,7 @@ function fantasia(tipo, el) {
 }
 const cacheSprite = {};
 // devolve { d:[tex..], u:[..], r:[..], l:[..], tela: canvas de frente }
-function vestir(tipo, el, visual, ap) { const b = APAR.veste(tipo, fantasia(tipo, el), ap), o = { ...b, ...visual }; for (const k of ['elmo', 'elmo2', 'chapeu', 'chapeu2', 'capuz', 'capuz2']) if (!(k in b)) delete o[k]; return o; } // roupa nova não põe chapéu em quem usa elmo
+function vestir(tipo, el, visual, ap) { const b = APAR.veste(tipo, fantasia(tipo, el), ap), o = { ...b, ...visual }; for (const k of ['elmo', 'elmo2', 'chapeu', 'chapeu2', 'capuz', 'capuz2', 'gorro', 'gorro2']) if (!(k in b)) delete o[k]; return o; } // roupa nova não põe chapéu em quem usa elmo
 function folha(tipo, el, visual, chave = '', ap = null) {
   const k = tipo + (el || '') + chave + (ap ? '|' + ap : ''); if (cacheSprite[k]) return cacheSprite[k];
   const o = vestir(tipo, el, visual, ap), s = {};
