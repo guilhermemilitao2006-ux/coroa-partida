@@ -22,7 +22,7 @@ function gatoNoite() {
   return folhaGato = { d: s(t), u: s(t), l: s(t), r: s(te), tela: F[0], w: 14, h: 12 };
 }
 // herói pronto para um quadrinho de 44 x 46, com os visuais escolhidos
-function heroiLuxo(cls, el, ap, ks, dir = 'd', q = 0) { const c = tela(44, 46), g = c.getContext('2d'); const sk = SKINS[skinDos(ks, cls)]; if (ks.includes('disco')) g.drawImage(desenhoDisco(), 0, -2); if (sk && !NAFRENTE(cls, dir)) g.drawImage(costasSkin(cls), 0, 0); const b = boneco(vestir(cls, el, visualLuxo(ks, cls, ap), ap), dir === 'l' ? 'r' : dir, q); g.drawImage(dir === 'l' ? espelhar(b) : b, 9, 9); if (sk && NAFRENTE(cls, dir)) g.drawImage(costasSkin(cls), 0, 0); return c; }
+function heroiLuxo(cls, el, ap, ks, dir = 'd', q = 0) { const c = tela(44, 46), g = c.getContext('2d'); const sk = skinDos(ks, cls); if (ks.includes('disco')) g.drawImage(desenhoDisco(), 0, -2); if (sk && !NAFRENTE(sk, dir)) poeDesenho(g, sk); const b = boneco(vestir(cls, el, visualLuxo(ks, cls, ap), ap), dir === 'l' ? 'r' : dir, q); g.drawImage(dir === 'l' ? espelhar(b) : b, 9, 9); if (sk && NAFRENTE(sk, dir)) poeDesenho(g, sk); return c; }
 
 // ---------- no mundo
 function poeDisco(g, ks = S.luxo.usa) { if (g.disco) { g.remove(g.disco); g.disco = null; } if (!ks.includes('disco')) return; texDisco ||= tex(desenhoDisco()); const m = new THREE.Mesh(DISCO_GEO.clone(), new THREE.MeshBasicMaterial({ map: texDisco, alphaTest: .5 })); m.rotation.x = -.5; m.position.set(0, 1.17, -.79); g.add(m); g.disco = m; }

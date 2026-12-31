@@ -1,9 +1,9 @@
-// SKINS DA LOJINHA: uma por classe, só para os olhos. O ícone da lojinha fica ao lado das moedas, durante o jogo, e mostra a skin da classe que está jogando.
+// SKINS DA LOJINHA: duas por classe, só para os olhos: uma simples e uma cheia de efeito. O ícone da lojinha fica ao lado das moedas, durante o jogo, e mostra as skins da classe que está jogando.
 // Nome, preço e a regra de compra estão em passe.js, que o servidor também usa. Aqui ficam as cores, a peça das costas, o enfeite da cabeça, as partículas e a tela.
 const SKINS = (() => {
   // c: roupa, sombra, peito, detalhe, capa, bota, chapéu | a: lâmina, cabo, haste, orbe | ar: partículas (cores e jeito: sobe, cai ou gira)
   const S = (golpe, [r, r2, p, d, k, b, h], [l, g, t, o], ar, jeito, mais) => ({ golpe, ar, jeito, cor: { roupa: r, roupa2: r2, peito: p, detalhe: d, det2: k, bota: b, calca: r2, ombro: h, capa: k, capa2: r2, elmo: h, elmo2: r2, chapeu: h, chapeu2: r2, capuz: h, capuz2: r2, gorro: h, gorro2: r2, mascara: d, avental: k, pelo: p, lamina: l, guarda: g, haste: t, orbe: o, ...mais } });
-  return {
+  const caras = {
     cavaleiro: S('#ff6a2a', ['#5a1822', '#34101a', '#e8502a', '#ffb43a', '#a02430', '#2a1218', '#7a1f2c'], ['#ffb43a', '#a02430', '#5a1822', '#ff6a2a'], ['#ff6a2a', '#ffc83a', '#e0341e'], 'sobe'),
     mago: S('#9fc4ff', ['#1f2a6a', '#131a48', '#ffe27a', '#ffe27a', '#3a4aa8', '#131a48', '#26337c'], ['#ffe27a', '#ffe27a', '#c8d4ff', '#fff3a0'], ['#fff3a0', '#9fc4ff', '#fff'], 'gira'),
     arqueira: S('#ff9ac4', ['#f7c4d8', '#d888ac', '#fff', '#e8508a', '#fff0f6', '#a85a78', '#f7c4d8'], ['#e87aa8', '#fff', '#e87aa8', '#fff'], ['#ffb8d4', '#ff8ab8', '#fff0f6'], 'cai'),
@@ -19,12 +19,28 @@ const SKINS = (() => {
     samurai: S('#ff3a4a', ['#2a1f2c', '#17111a', '#c8202e', '#ff3a4a', '#c8202e', '#17111a', '#c8202e'], ['#ff6a7a', '#ffc83a', '#17111a', '#ff3a4a'], ['#ff3a4a', '#8a2ae0', '#ff8a3a'], 'sobe'),
     necromante: S('#8aff5a', ['#24302a', '#141c18', '#efe9d6', '#8aff5a', '#3a4a3a', '#141c18', '#2e3c34'], ['#efe9d6', '#8aff5a', '#efe9d6', '#8aff5a'], ['#8aff5a', '#d4ffb8', '#3ad84a'], 'sobe'),
     monge: S('#4ae0a0', ['#1f7a5a', '#125040', '#ffc83a', '#ffc83a', '#ffe9b0', '#125040', '#2a9a72'], ['#ffc83a', '#ffc83a', '#1f7a5a', '#4ae0a0'], ['#4ae0a0', '#ffc83a', '#c4ffe4'], 'gira'),
-  };
+  }, simples = {
+    // as simples: só cores; as raras têm também um enfeite na cabeça (cab) e um rastro leve
+    cavaleiro: S('#8fb8ff', ['#2c4a9a', '#1c2f68', '#e4ecf6', '#ffc83a', '#b8283a', '#2a3350', '#c4d0e4'], ['#e4ecf6', '#ffc83a', '#2c4a9a', '#8fb8ff'], ['#8fb8ff', '#fff'], '', { cab: ['pluma', '#d8344a', '#ff8a9a'] }),
+    mago: S('#ff7a6a', ['#a02434', '#6a1424', '#ffc83a', '#ffc83a', '#7a1a2a', '#4a1018', '#b42c3c'], ['#ffc83a', '#ffc83a', '#6b3a1c', '#ff6a5a'], ['#ff7a6a', '#ffc83a'], ''),
+    arqueira: S('#a8d86a', ['#4a7a34', '#2f5222', '#c8a068', '#e8d8a0', '#6b4a2c', '#4a3020', '#3f6a2c'], ['#6b4a2c', '#e8d8a0', '#6b4a2c', '#e8d8a0'], ['#a8d86a', '#e8d8a0'], ''),
+    ladino: S('#ffd88a', ['#d8b880', '#a88850', '#f4e4bc', '#c8602a', '#b89058', '#6b4a2c', '#e4cc98'], ['#f4f0e4', '#c8602a', '#6b4a2c', '#c8602a'], ['#ffd88a', '#f4e4bc'], ''),
+    barbaro: S('#ff5a4a', ['#b8302a', '#7a1c1a', '#e8a868', '#ffc83a', '#6a2018', '#4a2018', '#8a2a20'], ['#d8dce4', '#b8302a', '#4a2018', '#ff5a4a'], ['#ff5a4a', '#ffb08a'], '', { cab: ['faixa', '#d8242a', '#8a1418'] }),
+    domador: S('#ffb06a', ['#2f5a44', '#1c3a2c', '#e88a3a', '#e8c88a', '#3a4a2a', '#3a2818', '#4a7a5a'], ['#e8c88a', '#e88a3a', '#6b4a2c', '#ffb06a'], ['#ffb06a', '#8ac8a0'], ''),
+    druida: S('#c4f08a', ['#7ab84a', '#4f8a30', '#fff0f6', '#ff9ac4', '#a8d86a', '#6b4a2c', '#8fcc5a'], ['#c4f08a', '#ff9ac4', '#8a6a3c', '#ffb8d4'], ['#ffb8d4', '#c4f08a'], '', { cab: ['flor', '#ff9ac4', '#fff'] }),
+    bardo: S('#ffe06a', ['#e8a020', '#b06a14', '#d8344a', '#fff0c0', '#b8283a', '#6a2a1c', '#d8344a'], ['#fff0c0', '#d8344a', '#8a4a20', '#ffe06a'], ['#ffe06a', '#ff7a7a'], ''),
+    lanceira: S('#6ad8ff', ['#2a78b8', '#1a4a80', '#c4f0ff', '#6ad8ff', '#1f5a94', '#17365c', '#4a9ad8'], ['#c4f0ff', '#6ad8ff', '#2a78b8', '#fff'], ['#6ad8ff', '#c4f0ff'], '', { cab: ['joia', '#e4f8ff', '#2ab8ff'] }),
+    inventora: S('#ffa86a', ['#b8683a', '#7c4022', '#f0c890', '#e8a040', '#6b3a20', '#4a2a18', '#c87a48'], ['#f0c890', '#7c4022', '#b8683a', '#ffc83a'], ['#ffa86a', '#f0c890'], ''),
+    pirata: S('#ff8a7a', ['#a82a34', '#701820', '#fff0d8', '#ffc83a', '#8a1c28', '#2a1c1c', '#701820'], ['#e4e8f0', '#ffc83a', '#6b3a1c', '#ffc83a'], ['#ff8a7a', '#ffc83a'], ''),
+    sacerdote: S('#a8dcff', ['#a8cce8', '#7098c0', '#fff', '#4a8ac8', '#d8ecff', '#4a6a90', '#c4e0f4'], ['#e4f4ff', '#4a8ac8', '#d8dce4', '#a8dcff'], ['#a8dcff', '#fff'], ''),
+    samurai: S('#b8e86a', ['#3f6a3a', '#28482a', '#c8d88a', '#e8e0a0', '#2f5230', '#1f2f1c', '#4f8244'], ['#e4f0d8', '#e8e0a0', '#28482a', '#b8e86a'], ['#b8e86a', '#e8e0a0'], '', { cab: ['faixa', '#e8e0a0', '#a8a060'] }),
+    necromante: S('#c08aff', ['#4a2a6a', '#2f1848', '#c8c4d8', '#c08aff', '#3a2058', '#1f1230', '#5a3480'], ['#d8d4e8', '#c08aff', '#c8c4d8', '#c08aff'], ['#c08aff', '#e4d8ff'], ''),
+    monge: S('#ffb46a', ['#e8802a', '#b05a1c', '#ffe0ec', '#ff8ab8', '#ffc4d8', '#8a4418', '#f09a4a'], ['#ffe0ec', '#ff8ab8', '#b05a1c', '#ffb46a'], ['#ffb8d4', '#ffb46a'], '', { cab: ['flor', '#ffb8d4', '#ffe27a'] }),
+  }, T = {}; for (const cls in caras) { const [a, b] = PASSE.skinsDe(cls), nv = k => Object.keys(PASSE.RARIDADE).indexOf(LUXO[k].r) + 1; const { cab, ...cor } = simples[cls].cor; T[a] = { ...simples[cls], cor, cab, cls, nv: nv(a) }; T[b] = { ...caras[cls], cls, nv: nv(b) }; } return T; // nv: 1 comum, 2 rara, 3 épica, 4 lendária
 })();
-const TODA_SKIN = Object.keys(SKINS);
-// a classe da skin que está vestida, ou nada
-const skinDos = (ks, cls) => ks.includes(PASSE.skinDe(cls)) ? cls : '';
-function visualSkin(k, cls, ap) { if (LUXO[k].cls !== cls) return {}; const o = { ...SKINS[cls].cor, skin: cls }; if (cls === 'barbaro' && !APAR.de(cls, ap)[0]) delete o.roupa, delete o.roupa2; return o; }
+// a skin que está vestida, ou nada
+const skinDos = (ks, cls) => PASSE.skinsDe(cls).find(k => ks.includes(k)) || '';
+function visualSkin(k, cls, ap) { if (LUXO[k].cls !== cls) return {}; const o = { ...SKINS[k].cor, skin: k }; if (cls === 'barbaro' && !APAR.de(cls, ap)[0]) delete o.roupa, delete o.roupa2; return o; }
 
 // ---------- enfeite da cabeça, por cima do chapéu da classe. L: de lado, C: de costas
 const SKIN_CABECA = (() => {
@@ -40,6 +56,12 @@ const SKIN_CABECA = (() => {
     monge(R, { L, C, Y }) { R(7, Y + 3, 12, 2, '#2a9a72'); if (!C) { R(L ? 15 : 11, Y + 2, 4, 4, '#ffc83a'); R(L ? 16 : 12, Y + 3, 2, 2, '#4ae0a0'); } if (L) R(3, Y + 4, 4, 2, '#2a9a72'); if (C) { R(10, Y + 5, 2, 7, '#2a9a72'); R(14, Y + 5, 2, 5, '#1f7a5a'); } },
   };
 })();
+// as skins raras têm só um enfeite pequeno
+const ENFEITE = {
+  pluma(R, { L, Y }, k, k2) { const x = L ? 9 : 12; R(x, Y - 4, 3, 5, k); R(x - 2, Y - 5, 4, 3, k); R(x - 1, Y - 5, 2, 1, k2); }, faixa(R, { L, C, Y }, k, k2) { R(7, Y + 3, 12, 2, k); R(7, Y + 4, 12, 1, k2); if (L) { R(4, Y + 4, 3, 2, k); R(3, Y + 6, 2, 2, k2); } if (C) { R(11, Y + 5, 2, 4, k); R(14, Y + 5, 2, 3, k2); } },
+  flor(R, { L, Y }, k, k2) { const x = L ? 9 : 16; R(x, Y, 4, 4, k); R(x + 1, Y - 1, 2, 6, k); R(x - 1, Y + 1, 6, 2, k); R(x + 1, Y + 1, 2, 2, k2); }, joia(R, { L, C, Y }, k, k2) { R(7, Y + 3, 12, 1, k); if (!C) { const x = L ? 15 : 11; R(x, Y + 2, 4, 3, k); R(x + 1, Y + 2, 2, 3, k2); } },
+};
+function cabecaSkin(k, R, o) { const K = SKINS[k]; if (K.nv > 2) SKIN_CABECA[K.cls](R, o); else if (K.cab) ENFEITE[K.cab[0]](R, o, K.cab[1], K.cab[2]); }
 
 // ---------- peça das costas: 44 x 46, com o herói no meio (coluna 22, ombros na linha 30)
 const COSTAS = (() => {
@@ -71,30 +93,45 @@ const COSTAS = (() => {
     monge: F => { let u; for (let i = 0; i <= 90; i++) { const t = i / 90, a = .5 + t * 5.1, r = 17 - Math.sin(t * 9) * 1.5, x = 21.5 + Math.cos(a) * r, y = 23 + Math.sin(a) * r, w = 2 + Math.round(t * 3); F.r(x - w / 2, y - w / 2, w, w, i % 8 < 4 ? '#4ae0a0' : '#2a9a72'); if (i % 12 === 6) F.r(21.5 + Math.cos(a) * (r + w / 2 + 1), 23 + Math.sin(a) * (r + w / 2 + 1), 2, 2, '#ffc83a'); u = [Math.round(x), Math.round(y)]; } const [x, y] = u; F.r(x - 4, y - 1, 8, 7, '#4ae0a0'); F.r(x - 3, y + 4, 9, 3, '#2a9a72'); F.r(x + 1, y + 1, 2, 2, '#fff3a0'); F.r(x - 4, y - 5, 2, 5, '#ffc83a'); F.r(x, y - 4, 2, 4, '#ffc83a'); F.r(x + 5, y + 7, 1, 3, '#ffc83a'); F.r(x + 3, y + 7, 1, 1, '#fff'); },
   }, feito = {}; return cls => feito[cls] ||= pinta(D[cls]);
 })();
-const costasSkin = cls => COSTAS(cls), RODAM = ['mago', 'pirata', 'sacerdote', 'samurai'], ASAS = ['cavaleiro', 'arqueira', 'ladino', 'lanceira', 'necromante'], NAFRENTE = (cls, d) => d === 'u' && [...ASAS, 'barbaro', 'druida', 'inventora'].includes(cls); // de costas, asa e galho cobrem o corpo; lua, anel e timão ficam sempre atrás
+const temCostas = k => SKINS[k]?.nv > 2, costasSkin = k => COSTAS(SKINS[k].cls), poeDesenho = (g, k) => { if (temCostas(k)) g.drawImage(costasSkin(k), 0, 0); }, RODAM = ['mago', 'pirata', 'sacerdote', 'samurai'], ASAS = ['cavaleiro', 'arqueira', 'ladino', 'lanceira', 'necromante'], NAFRENTE = (k, d) => d === 'u' && temCostas(k) && [...ASAS, 'barbaro', 'druida', 'inventora'].includes(SKINS[k].cls); // de costas, asa e galho cobrem o corpo; lua, anel e timão ficam sempre atrás
 
 // ---------- no mundo
 const COSTAS_GEO = new THREE.PlaneGeometry(44 / 16, 46 / 16), COSTAS_TEX = {};
 // presa no corpo: anda e balança junto. De costas para a câmera, as asas passam para a frente
-function poeCostas(g, cls) { if (!cls) return; const m = new THREE.Mesh(COSTAS_GEO.clone(), new THREE.MeshBasicMaterial({ map: COSTAS_TEX[cls] ||= tex(costasSkin(cls)), alphaTest: .5 })); m.position.y = 1.15; m.position.z = -.05; g.corpo.add(m); g.costas = m; }
-function passoSkin(D, g, cls, bate, dt, muito) {
-  const K = SKINS[cls], m = g?.costas; if (!K || !m) return; const d = dirDe(D.fx, D.fz), lado = d === 'l' || d === 'r'; m.position.z = NAFRENTE(cls, d) ? .05 : -.05; m.position.x = d === 'l' ? .18 : d === 'r' ? -.18 : 0; const t = reduz ? 0 : tempo + D.x * .01;
-  m.scale.x = (lado && !RODAM.includes(cls) && cls !== 'domador' ? .6 : .9) * (ASAS.includes(cls) ? .94 + Math.sin(t * 4) * .08 : 1); m.scale.y = cls === 'bardo' ? .8 + Math.abs(Math.sin(t * 5)) * .14 : .9; if (RODAM.includes(cls)) m.rotation.z = t * .5; else m.position.y = 1.15 + Math.sin(t * 2.2) * .03;
+function poeCostas(g, k) {
+  if (!temCostas(k)) return; const K = SKINS[k], mat = (n, f, o) => new THREE.MeshBasicMaterial({ map: COSTAS_TEX[n] ||= tex(f()), ...o }), m = new THREE.Mesh(COSTAS_GEO.clone(), mat(k, () => costasSkin(k), { alphaTest: .5 })); m.position.y = 1.15; m.position.z = -.05; g.corpo.add(m); g.costas = m;
+  const c = g.circulo = new THREE.Mesh(CHAO_GEO.clone(), mat(k + 'c', () => circuloSkin(K), { transparent: true, opacity: .75, depthWrite: false })); c.rotation.x = -PI / 2; c.position.y = .05; c.scale.setScalar(K.nv > 3 ? 1.25 : .95); g.add(c); if (K.nv < 4) return;
+  const b = g.brilho = new THREE.Mesh(COSTAS_GEO.clone(), mat(k + 'b', () => brilhoSkin(K.golpe), { transparent: true, opacity: .5, depthWrite: false })); b.position.set(0, 1.15, -.12); g.corpo.add(b);
+  g.orbes = K.ar.slice(0, 3).map(cor => { const o = new THREE.Mesh(ORBE_GEO.clone(), new THREE.MeshBasicMaterial({ color: cor })); g.add(o); return o; });
+}
+const CHAO_GEO = new THREE.PlaneGeometry(2.6, 2.6), ORBE_GEO = new THREE.BoxGeometry(.17, .17, .17);
+// o círculo no chão das épicas; o das lendárias tem pontas de estrela
+function circuloSkin(K) { const c = tela(48, 48), g = c.getContext('2d'); for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) { const d = Math.hypot(x - 23.5, y - 23.5), a = Math.atan2(y - 23.5, x - 23.5) + 6.283, s = Math.abs((a / .7854 + .5) % 1 - .5) * .7854 * d; const k = d > 17 && d < 18.6 ? K.golpe : d > 14 && d < 15.2 && Math.floor(a * 5) % 2 ? K.ar[1] : K.nv > 3 && d >= 18.6 && d < 23.5 && s < (23.5 - d) * .45 ? K.ar[1] : ''; if (k) { g.fillStyle = k; g.fillRect(x, y, 1, 1); } } return c; }
+function brilhoSkin(cor) { const c = tela(44, 46), g = c.getContext('2d'); g.fillStyle = cor; for (let y = 0; y < 46; y++) for (let x = 0; x < 44; x++) { const d = Math.hypot(x - 21.5, y - 23); if (d < 13 || d < 18 && (x + y) % 2 || d < 22 && x % 2 && y % 2) g.fillRect(x, y, 1, 1); } return c; }
+function passoSkin(D, g, k, bate, dt, muito) {
+  const K = SKINS[k]; if (!K || !g) return; const cls = K.cls, m = g.costas, L4 = K.nv > 3;
+  if (m) {
+    const d = dirDe(D.fx, D.fz), lado = d === 'l' || d === 'r', t = reduz ? 0 : tempo + D.x * .01, G = L4 ? 1.14 : 1; m.position.z = NAFRENTE(k, d) ? .05 : -.05; m.position.x = d === 'l' ? .18 : d === 'r' ? -.18 : 0;
+    m.scale.x = G * (lado && !RODAM.includes(cls) && cls !== 'domador' ? .6 : .9) * (ASAS.includes(cls) ? .94 + Math.sin(t * 4) * .08 : 1); m.scale.y = G * (cls === 'bardo' ? .8 + Math.abs(Math.sin(t * 5)) * .14 : .9); if (RODAM.includes(cls)) m.rotation.z = t * .5; else m.position.y = 1.15 + Math.sin(t * 2.2) * .03;
+    g.circulo.visible = !torre && !chefe.ativo && !pesa; g.circulo.rotation.z = -t * .6; /* na luta o chão é só dos avisos de perigo */
+    if (L4) { g.brilho.material.opacity = .34 + Math.sin(t * 3) * .14; g.orbes.forEach((o, i) => { const a = t * 2.4 + i * 2.094; o.position.set(Math.cos(a) * 1.05, 1.05 + Math.sin(t * 3 + i * 2) * .3, Math.sin(a) * .75); o.rotation.y = o.rotation.x = a; }); if (g.circulo.visible && !reduz && muito === 1 && (D.onda = (D.onda || 0) + dt) > 3.2) { D.onda = 0; anel(D.x, D.z, 1.5, K.golpe, .7, { cresce: .8, op: .5 }); part(D.x, .3, D.z, K.ar, 16, { vel: 2.2, vy: 2.6, g: 3, vida: .9, tam: .12 }); } }
+  }
   // partículas no ar, rastro ao andar e um estouro em cada golpe
-  const f = (reduz ? .3 : 1) * muito; if (Math.random() < dt * 9 * f) {
+  const f = (reduz ? .3 : 1) * muito * (L4 ? 1.7 : 1); if (K.jeito && Math.random() < dt * 9 * f) {
     if (K.jeito === 'gira') { const a = tempo * 3 + (Math.random() < .5 ? 3.14 : 0); part(D.x + Math.cos(a) * .95, .8 + Math.sin(tempo * 2) * .3, D.z + Math.sin(a) * .6, K.ar, 2, { vel: .1, vy: .2, g: 0, vida: .7, tam: .1, area: .05 }); }
     else if (K.jeito === 'cai') part(D.x + rnd(1, -1), 2.2, D.z + rnd(.5, -.3), K.ar, 1, { vel: .5, vy: -.4, g: .7, vida: 1.5, tam: .12 }); else part(D.x + rnd(.85, -.85), rnd(.6, .1), D.z + rnd(.35, -.25), K.ar, 1, { vel: .2, vy: 1.3, g: -.3, vida: 1, tam: .11 });
   }
-  const andou = Math.abs(D.x - (D.sx ?? D.x)) + Math.abs(D.z - (D.sz ?? D.z)) > .01; D.sx = D.x; D.sz = D.z; if (andou && Math.random() < dt * 14 * f) part(D.x, .15, D.z + .1, K.ar, 1, { vel: .4, vy: .5, g: .5, vida: .55, tam: .12 });
-  if (bate && !D.sb) part(D.x + D.fx * .9, .8, D.z + D.fz * .9, [K.golpe, ...K.ar], muito < 1 ? 6 : 9, { vel: 2.4, vy: 1.6, vida: .4, tam: .12 }); D.sb = bate;
+  const andou = Math.abs(D.x - (D.sx ?? D.x)) + Math.abs(D.z - (D.sz ?? D.z)) > .01; D.sx = D.x; D.sz = D.z; if (andou && K.nv > 1 && Math.random() < dt * (K.nv > 2 ? 14 : 6) * f) part(D.x, .15, D.z + .1, K.ar, 1, { vel: .4, vy: .5, g: .5, vida: .55, tam: .12 });
+  if (bate && !D.sb) part(D.x + D.fx * .9, .8, D.z + D.fz * .9, [K.golpe, ...K.ar], (muito < 1 ? .6 : 1) * [0, 3, 5, 11, 20][K.nv] | 0, { vel: 2.4, vy: 1.6, vida: .4, tam: .12 }); D.sb = bate;
 }
 
 // ---------- a lojinha: abre pelo ícone ao lado das moedas e reconhece a classe que está jogando
 ICONES.lojinha = [['.wwwwwwwwww.', 'rrwwrrwwrrww', 'rrwwrrwwrrww', 'rrwwrrwwrrww', '.rr.ww.rr.w.', '.yyyyyyyyyy.', '.ybbbyykkyy.', '.ybbbyykkyy.', '.ybbbyykkyy.', '.yyyyyykkyy.'], { w: '#fff8e6', r: '#ff5a7a', y: '#ffc83a', b: '#7fe8ff', k: '#7a4a1c' }];
-const lojaAberta = () => !$('#painel').hidden && $('#painel').dataset.t === 'skin'; let skT = 0, skDir = 0, skPuxa = null, skMsg = '', skAr = [], skO = {}, skP = {}, skPix = null; // skP.e: '' a ficha, 'antes' o que se leva, 'pix' o código. skPix: o Pix que ainda vale, com a skin dele
+const lojaAberta = () => !$('#painel').hidden && $('#painel').dataset.t === 'skin'; let skA = 1, skT = 0, skDir = 0, skPuxa = null, skMsg = '', skAr = [], skO = {}, skP = {}, skPix = null; const skK = () => PASSE.skinsDe(S.cls)[skA]; // skA: qual das duas está na tela. skP.e: '' a ficha, 'antes' o que se leva, 'pix' o código. skPix: o Pix que ainda vale, com a skin dele
 function htmlSkins() {
-  const k = PASSE.skinDe(S.cls), L = LUXO[k], K = SKINS[S.cls], tem = S.luxo.tem.includes(k), usa = usaLuxo(k), R = PASSE.precoSkin(k), falta = (R.p || 0) - Math.floor(S.moedas), n = v => v.toLocaleString('pt-BR'), D = rede && passeRede.dados(), vende = !!D?.vendeS, pagando = !tem && R.v && vende && skP.e;
-  return `<div class="sktopo"><h2>Lojinha de skins</h2><span>${img('moeda')} ${n(Math.floor(S.moedas))}</span><button class="b2" data-a="fechar" aria-label="Voltar ao jogo">${img('fecha')}</button></div><div class="skduas"><div class="skpalco"><canvas id="skcv" width="52" height="52" role="img" aria-label="${L.nome}. Arraste para girar"></canvas></div><div class="skfala${pagando ? ' pagando' : ''}">${pagando ? htmlPagaSkin(L, R, D) : `<small><b class="rar" style="background:${R.cor}">${R.nome}</b> Skin de ${nomeCls(S.cls, S.ap)}</small><h3>${L.nome}</h3><p>${L.txt}.</p><ul><li><i style="background:${K.cor.roupa}"></i>Roupa e arma novas</li><li><i style="background:${K.golpe}"></i>Golpe com outra cor</li><li><i style="background:${K.ar[0]}"></i>Rastro e partículas</li></ul>${tem ? `<button class="${usa ? 'b2' : 'b1'}" id="skb" data-sk="usa" data-foco>${usa ? 'Tirar' : 'Usar'}</button>` : R.v ? `<button class="b1" id="skb" data-sk="antes" data-foco ${vende ? '' : 'disabled'}>Comprar por ${REAIS(R.v)}</button>` : `<button class="b1" id="skb" data-sk="compra" data-foco ${falta > 0 ? 'disabled' : ''}>${img('moeda')} Comprar por ${n(R.p)}</button>`}<small role="status">${skMsg || (tem ? usa ? 'Você está usando' : 'Guardada para você' : R.v && !rede ? 'Esta é vendida no jogo online' : R.v && !vende ? 'A venda está fechada agora' : falta > 0 ? `Faltam ${n(falta)} moedas` : 'Só muda o visual, nunca a força')}</small>`}</div></div>`;
+  const k = skK(), L = LUXO[k], K = SKINS[k], tem = S.luxo.tem.includes(k), usa = usaLuxo(k), R = PASSE.precoSkin(k), falta = (R.p || 0) - Math.floor(S.moedas), n = v => v.toLocaleString('pt-BR'), D = rede && passeRede.dados(), vende = !!D?.vendeS, pagando = !tem && R.v && vende && skP.e;
+  const abas = PASSE.skinsDe(S.cls).map((q, i) => { const Q = PASSE.precoSkin(q); return `<button data-sk="aba" data-i="${i}" aria-pressed="${i === skA}" style="--c:${Q.cor}"><b>${Q.nome}</b><small>${S.luxo.tem.includes(q) ? 'Já é sua' : Q.v ? REAIS(Q.v) : `${img('moeda')}${n(Q.p)}`}</small></button>`; }).join('');
+  return `<div class="sktopo"><h2>Lojinha de skins</h2><div class="skabas">${abas}</div><span>${img('moeda')} ${n(Math.floor(S.moedas))}</span><button class="b2" data-a="fechar" aria-label="Voltar ao jogo">${img('fecha')}</button></div><div class="skduas"><div class="skpalco"><canvas id="skcv" width="52" height="52" role="img" aria-label="${L.nome}. Arraste para girar"></canvas></div><div class="skfala${pagando ? ' pagando' : ''}">${pagando ? htmlPagaSkin(L, R, D) : `<small>Skin de ${nomeCls(S.cls, S.ap)}</small><h3>${L.nome}</h3><p>${L.txt}.</p><ul>${R.tem.map((x, i) => `<li><i style="background:${[K.cor.roupa, K.golpe, K.ar[0]][i]}"></i>${x}</li>`).join('')}</ul>${tem ? `<button class="${usa ? 'b2' : 'b1'}" id="skb" data-sk="usa" data-foco>${usa ? 'Tirar' : 'Usar'}</button>` : R.v ? `<button class="b1" id="skb" data-sk="antes" data-foco ${vende ? '' : 'disabled'}>Comprar por ${REAIS(R.v)}</button>` : `<button class="b1" id="skb" data-sk="compra" data-foco ${falta > 0 ? 'disabled' : ''}>${img('moeda')} Comprar por ${n(R.p)}</button>`}<small role="status">${skMsg || (tem ? usa ? 'Você está usando' : 'Guardada para você' : R.v && !rede ? 'Esta é vendida no jogo online' : R.v && !vende ? 'A venda está fechada agora' : falta > 0 ? `Faltam ${n(falta)} moedas` : 'Só muda o visual, nunca a força')}</small>`}</div></div>`;
 }
 // skin em dinheiro: primeiro o que a pessoa leva, depois o Pix. Quem diz que foi pago é o servidor, nunca esta tela
 function htmlPagaSkin(L, R, D) {
@@ -103,17 +140,18 @@ function htmlPagaSkin(L, R, D) {
   return `<h3>${L.nome}<b>${REAIS(R.v)}</b></h3><ul><li>É sua para sempre, só visual</li><li>Um pagamento só, por Pix</li><li><span>Ajuda ou devolução, conforme a lei: <nobr>${limpo(D.contato)}</nobr></span></li></ul>${D.conta ? `<label class="pmaior"><input type="checkbox" id="sk-maior" ${skP.maior ? 'checked' : ''}><span>Tenho 18 anos ou mais, ou meu responsável está comprando comigo</span></label><div class="dois">${volta}<button class="b1" id="skb" data-sk="gera" data-foco ${skP.gera ? 'disabled' : ''}>${skP.gera ? 'Gerando...' : 'Pagar com Pix'}</button></div>` : `<p>Primeiro crie um login com e-mail e senha, para não perder o que comprar.</p><div class="dois">${volta}<button class="b1" id="skb" data-sk="login" data-foco>Criar login</button></div>`}${msg}`;
 }
 const skinNoPix = () => lojaAberta() && skP.e === 'pix'; // foi ao aplicativo do banco com a lojinha aberta
-function chegaPixSkin(m) { skP.gera = 0; if (m.cod) { skPix = m; skP.e = 'pix'; skMsg = ''; } else if (m.m) skMsg = m.m; if (m.k === PASSE.skinDe(S.cls)) refazSkins(); }
-function pagouSkin(k) { if (skPix?.k === k) skPix = null; if (rede && k === PASSE.skinDe(S.cls)) { skP = {}; festaSkin(); if (lojaAberta()) return; } aviso(`Pagamento confirmado! A skin ${LUXO[k].nome} é sua`); }
+function chegaPixSkin(m) { skP.gera = 0; if (m.cod) { skPix = m; skP.e = 'pix'; skMsg = ''; } else if (m.m) skMsg = m.m; if (m.k === PASSE.skinDe(S.cls)) { skA = 1; refazSkins(); } }
+function pagouSkin(k) { if (skPix?.k === k) skPix = null; if (rede && k === PASSE.skinDe(S.cls)) { skP = {}; festaSkin(k); if (lojaAberta()) return; } aviso(`Pagamento confirmado! A skin ${LUXO[k].nome} é sua`); }
 // a conexão caiu enquanto a pessoa pagava: o jogo entrou de novo sozinho e a lojinha volta para onde estava
-function voltaPixSkin() { abrirSkins(); if (!lojaAberta()) return; if (S.luxo.tem.includes(PASSE.skinDe(S.cls))) return festaSkin(); if (skPix) skP.e = 'pix'; else skMsg = 'O código venceu. Gere outro se ainda não pagou'; refazSkins(); }
-function abrirSkins() { if (modo !== 'jogo') return; if (torre || chefe.ativo || pesa) return aviso('Veja a lojinha fora da luta'); som('clique'); salvar(); if (rede) rede.guarda(); skT = skDir = 0; skMsg = ''; skAr = []; skP = {}; painel('skin', htmlSkins()); palco(); }
+function voltaPixSkin() { abrirSkins(); if (!lojaAberta()) return; skA = 1; if (S.luxo.tem.includes(skK())) return festaSkin(); if (skPix) skP.e = 'pix'; else skMsg = 'O código venceu. Gere outro se ainda não pagou'; refazSkins(); }
+function abrirSkins() { if (modo !== 'jogo') return; if (torre || chefe.ativo || pesa) return aviso('Veja a lojinha fora da luta'); som('clique'); salvar(); if (rede) rede.guarda(); skT = skDir = 0; skMsg = ''; skAr = []; skP = {}; { const [a, b] = PASSE.skinsDe(S.cls); skA = usaLuxo(a) || S.luxo.tem.includes(a) && !S.luxo.tem.includes(b) ? 0 : 1; } painel('skin', htmlSkins()); palco(); }
 function refazSkins() { if (!lojaAberta()) return; $('#painel .cx').innerHTML = htmlSkins(); palco(); $('#skb')?.focus({ preventScroll: true }); }
-function festaSkin() { som('nivel'); skMsg = 'É sua! Já está vestida'; if (lojaAberta()) refazSkins(); if (heroi) part(P.x, 1, P.z, SKINS[S.cls].ar, 40, { vel: 4, vy: 5 }); }
+function festaSkin(k = skK()) { skA = PASSE.skinsDe(S.cls).indexOf(k); som('nivel'); skMsg = 'É sua! Já está vestida'; if (lojaAberta()) refazSkins(); if (heroi) part(P.x, 1, P.z, SKINS[k].ar, 40, { vel: 4, vy: 5 }); }
 $('#bskin').onclick = e => { e.currentTarget.blur(); ligarSom(); abrirSkins(); };
 $('#painel').addEventListener('click', e => {
-  const a = e.target.closest('button')?.dataset.sk; if (!a || !lojaAberta() || performance.now() - painelT < 250) return; const k = PASSE.skinDe(S.cls); skMsg = '';
-  if (a === 'compra') { if (!(S.moedas >= PASSE.precoSkin(k).p)) return; if (rede) { rede.guarda(); return rede.envia({ t: 'luxo', o: 'skin' }); } if (!PASSE.compraSkin(S.luxo, S)) return; criarHeroi(); desenharHeroi(); salvar(); return festaSkin(); }
+  const a = e.target.closest('button')?.dataset.sk; if (!a || !lojaAberta() || performance.now() - painelT < 250) return; const k = skK(); skMsg = '';
+  if (a === 'aba') { const i = +e.target.closest('button').dataset.i; if (i === skA) return; skA = i; skP.e = ''; skT = skDir = 0; skAr = []; som('clique'); refazSkins(); return $(`.skabas [data-i="${i}"]`).focus({ preventScroll: true }); }
+  if (a === 'compra') { if (!(S.moedas >= PASSE.precoSkin(k).p)) return; if (rede) { rede.guarda(); return rede.envia({ t: 'luxo', o: 'skin', k }); } if (!PASSE.compraSkin(S.luxo, S, k)) return; criarHeroi(); desenharHeroi(); salvar(); return festaSkin(); }
   if (a === 'antes') { if (skPix && (skPix.k !== k || skPix.ate < Date.now())) skPix = null; skP.e = skPix ? 'pix' : 'antes'; return refazSkins(); }
   if (a === 'volta') { skP.e = ''; return refazSkins(); } if (a === 'login') return passeRede.criaLogin(); if (a === 'qr') { skP.qr = !skP.qr; return refazSkins(); }
   if (a === 'gera') { if (!skP.maior) { skMsg = 'Marque a caixinha para continuar'; refazSkins(); return $('#sk-maior').focus({ preventScroll: true }); } skP.gera = 1; passeRede.pix({ o: 'abre', ok: 1, s: 1 }); return refazSkins(); }
@@ -125,10 +163,12 @@ $('#painel').addEventListener('change', e => { if (e.target.id === 'sk-maior') s
 // arrastar gira o boneco; solto, ele anda, gira e ataca sozinho
 $('#painel').addEventListener('pointerdown', e => { if (e.target.closest('.skpalco')) skPuxa = { x: e.clientX, d: skDir }; });
 addEventListener('pointermove', e => { if (!skPuxa) return; const d = skPuxa.d + Math.round((e.clientX - skPuxa.x) / 45); if (d !== skDir) { skDir = d; skT = 1; palco(); } }); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { skPuxa = null; });
-function palco(cv = $('#skcv'), cls = S.cls, el = S.el, ap = S.ap) {
-  if (!cv) return; const K = SKINS[cls], g = cv.getContext('2d'), d = ['d', 'r', 'u', 'l'][(skDir % 4 + 4) % 4], bate = d === 'r' && skT % 14 > 9, q = bate ? 4 : skT % 4, ks = [PASSE.skinDe(cls)], id = [cls, el, ap, d, q].join(); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 52, 52); g.fillStyle = '#0005'; g.fillRect(16, 47, 20, 3); g.drawImage(skO[id] ||= heroiLuxo(cls, el, ap, ks, d, q), 4, 5);
+function palco(cv = $('#skcv'), k = skK(), el = S.el, ap = S.ap) {
+  if (!cv) return; const K = SKINS[k], cls = K.cls, g = cv.getContext('2d'), d = ['d', 'r', 'u', 'l'][(skDir % 4 + 4) % 4], bate = d === 'r' && skT % 14 > 9, q = bate ? 4 : skT % 4, ks = [k], id = [k, el, ap, d, q].join(); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 52, 52); g.fillStyle = '#0005'; g.fillRect(16, 47, 20, 3);
+  if (K.nv > 2) { const n = K.nv > 3 ? 32 : 24, r = K.nv > 3 ? 25 : 20; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + skT * .08; g.fillStyle = i % 2 ? K.golpe : K.ar[1]; g.fillRect(26 + Math.cos(a) * r | 0, 47 + Math.sin(a) * 4 | 0, 2, 1); } } if (K.nv > 3) { g.globalAlpha = .3 + Math.sin(skT * .5) * .12; g.drawImage(skO[k] ||= brilhoSkin(K.golpe), 4, 3); g.globalAlpha = 1; }
+  const orbe = f => { if (K.nv > 3) K.ar.slice(0, 3).forEach((c, i) => { const a = skT * .3 + i * 2.094, s = Math.sin(a); if (s > 0 === f) { const x = 26 + Math.cos(a) * 21 | 0, y = 30 + s * 6 | 0; g.fillStyle = '#fff'; g.fillRect(x - 1, y - 1, 4, 4); g.fillStyle = c; g.fillRect(x, y, 3, 3); } }); }; orbe(false); g.drawImage(skO[id] ||= heroiLuxo(cls, el, ap, ks, d, q), 4, 5); orbe(true);
   if (bate) for (let y = 5; y < 52; y++) for (let x = 26; x < 52; x++) { const r = Math.hypot(x - 26, y - 31), a = Math.atan2(y - 31, x - 26); if (Math.abs(a) < 1.1 && r > 20 && r < 26 - Math.abs(a) * 3) { g.fillStyle = r > 23 ? K.golpe : '#fff'; g.fillRect(x, y, 1, 1); } }
-  if (skAr.length < 26) for (let i = 0; i < 2; i++) skAr.push({ x: rnd(48, 3), y: K.jeito === 'cai' ? rnd(10, 0) : rnd(49, 30), a: rnd(6.3), v: rnd(26, 12) | 0, k: K.ar[Math.random() * K.ar.length | 0], n: Math.random() < .5 ? 2 : 1 });
+  if (K.jeito && skAr.length < (K.nv > 3 ? 44 : 26)) for (let i = 0; i < 2; i++) skAr.push({ x: rnd(48, 3), y: K.jeito === 'cai' ? rnd(10, 0) : rnd(49, 30), a: rnd(6.3), v: rnd(26, 12) | 0, k: K.ar[Math.random() * K.ar.length | 0], n: Math.random() < .5 ? 2 : 1 });
   for (const p of skAr) { p.v--; if (K.jeito === 'gira') { p.a += .22; p.x = 26 + Math.cos(p.a) * 22; p.y = 30 + Math.sin(p.a) * 8 - p.n * 3; } else { p.y += K.jeito === 'cai' ? 1.7 : -1.6; p.x += Math.sin(p.y / 5 + p.a) * .8; } g.fillStyle = p.k; g.fillRect(p.x | 0, p.y | 0, p.n, p.n); } skAr = skAr.filter(p => p.v > 0);
 }
 setInterval(() => { if (!lojaAberta() || reduz) return; skT++; if (!skPuxa && skT % 14 === 0) skDir++; palco(); }, 130);
