@@ -49,7 +49,7 @@ const PARTES = {
       const [a, z] = await Promise.all([nasce('Lobato', 'domador'), nasce('Raiz', 'druida')]); await a.evaluate(() => { P.x = 23; P.z = 80; }); await z.evaluate(() => { P.x = 25.5; P.z = 80; }); await w(1200); const ve = (p, n, f) => p.evaluate(([n, f]) => { const a = [...amigos.values()].find(a => a.nome === n); return new Function('a', 'return ' + f)(a); }, [n, f]);
       ok('o outro vê o lobo', await ve(z, 'Lobato', "a.ajs.length === 1 && a.ajs[0].A.n === 1 && Math.hypot(a.ajs[0].x - a.x, a.ajs[0].z - a.z) < 3")); await z.evaluate(() => { P.urso = 8; }); await w(600); ok('o outro vê o urso', await ve(a, 'Raiz', '!!a.gUrso && !a.g.corpo.visible')); await z.screenshot({ path: `${fotos}/classes-online.png` }); await z.evaluate(() => { P.urso = 0; }); await w(500); ok('e depois a pessoa de volta', await ve(a, 'Raiz', '!a.gUrso && a.g.corpo.visible')); await a.close(); await w(500); ok('sai e leva o lobo', await z.evaluate(() => amigos.size === 0));
       await z.evaluate(() => rede.guarda()); await w(200);
-    } finally { await b.close(); s.kill(); fs.rmSync(dados, { recursive: true, force: true }); }
+    } finally { await b.close(); await new Promise(r => { s.once('exit', r); s.kill(); }); fs.rmSync(dados, { recursive: true, force: true }); }
   },
 };
 Promise.resolve(PARTES[parte]()).catch(e => { console.error(e); process.exit(1); });
