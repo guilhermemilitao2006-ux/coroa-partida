@@ -589,7 +589,7 @@ $('#gente').addEventListener('click', e => {
 });
 $('#novo').onclick = () => { ligarSom(); if (lerSave()) { apaga = -1; return telaGente(); } vagaNova = vaga; telaCriar(); }; $('#cont').onclick = () => { ligarSom(); S = converter(lerSave()); iniciar(false); };
 let chao0; function iniciar(novo) {
-  limparTorre(); limparPontas(); registrarItens();
+  limparTorre(); limparPontas(); limpaAjud(); P.urso = P.canto = P.brasa = P.fluxo = 0; P.marca = null; registrarItens();
   chao.set(chao0); limparCenario(); itens.splice(0).forEach(i => sumir(i.m)); tiros.splice(0).forEach(i => sumir(i.m)); focos.length = 0; P.esp = 0; for (const k in tecla) tecla[k] = 0; for (const k in apert) apert[k] = 0;
   limpaPesadelo(); agenda.length = 0; for (const k in quedasChefe) quedasChefe[k] = 0; chefe.ativo = golem.ativo = false; chefe.hp = 0; golem.x = 24; golem.z = MY + 9; golem.mira = golem.corre = golem.tonto = 0; S.caldeiroes ||= []; cuca.ativo = rei.ativo = false; tiraCopias(); for (let i = LUZES.length - 1; i >= 0; i--) if (LUZES[i].tmp) LUZES.splice(i, 1); povoar(); montarObjetos(); nascerGuardas(); criarHeroi(); renascer(); mc.copa.color.set(S.chefe ? 0x5cc95a : 0x7a4fb0); document.body.classList.add('jogando'); $('#menu').hidden = $('#criar').hidden = $('#painel').hidden = $('#fala').hidden = true; $('#b-pod').src = icone(S.el); $('#b-atq').src = icone(CLASSES[S.cls].ico); $('#b-def').src = icone(eu().icoDef); $('#b-esp').src = icone('estrela'); hudA = ''; modo = 'jogo'; engole = .2; salvar();
   if (novo) { try { localStorage.setItem('coroa-mira-v1', '1'); } catch { } } else ensinaMira();
