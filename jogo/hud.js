@@ -16,4 +16,4 @@ $('#btela').hidden = appSolto || !(podeTela || ehIphone); $('#mtela').hidden = a
 $('#mtela').onclick = trocarTela;
 $('#btela').onclick = e => { e.currentTarget.blur(); if (podeTela) return trocarTela(); if (modo === 'jogo') painel('tela', '<h2>Tela cheia no iPhone</h2><p>O iPhone só abre em tela cheia pela Tela de Início:</p><ol class="passos"><li>Toque em <b>Compartilhar</b> no Safari.</li><li>Escolha <b>Adicionar à Tela de Início</b>.</li><li>Abra o jogo pelo ícone novo.</li></ol><p>O ícone pode abrir sem o seu personagem. No modo online, copie antes o código dele para entrar de novo.</p><button class="b1" data-a="fechar">Entendi</button>'); };
 // no celular a tela cheia liga sozinha ao começar, a não ser que a pessoa tenha saído dela pelo botão
-document.addEventListener('click', e => { if (document.body.classList.contains('toque') && prefTela() !== '0' && e.target.closest?.('#comeca,#cont,[data-o=sala]')) entrarTela(); }, true);
+document.addEventListener('click', e => { if (document.body.classList.contains('toque') && prefTela() !== '0' && e.target.closest?.('#comeca,#cont,[data-o=joga],[data-o=sala]')) entrarTela(); }, true);

@@ -1,12 +1,14 @@
 // REGRAS: controles, combate, inimigos, chefe, missões, interface e salvamento.
 const $ = s => document.querySelector(s), PI = Math.PI, rnd = (a = 1, b = 0) => b + Math.random() * (a - b), dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), lim = (v, a, b) => Math.max(a, Math.min(b, v));
-const CHAVE = 'coroa-partida-v1';
+// dois personagens no modo solo, cada um com o seu jogo salvo. vaga: qual está em uso agora
+const CHAVES = ['coroa-partida-v1', 'coroa-partida-v1-b'], CHAVE_VAGA = 'coroa-vaga-v1'; let vaga = 0, vagaNova = 0; try { vaga = localStorage.getItem(CHAVE_VAGA) === '1' ? 1 : 0; } catch { }
+const usaVaga = v => { vaga = v; try { localStorage.setItem(CHAVE_VAGA, v); } catch { } };
 const NOVO = () => ({ ap: null, cls: 'cavaleiro', el: 'raio', nivel: 1, ren: 0, xp: 0, hp: 0, moedas: 0, pocoes: 1, arma: 0, vidaMax: 0, atk: 1, energia: 100, regen: 7, vel: 1, poder: 1, crit: .08, selos: [], feitos: [], falou: 0, gato: 0, chefe: 0, fim: 0, presos: [], golem: 0, fim2: 0, caldeiroes: [], cuca: 0, fim3: 0, retratos: [], rei: 0, fim4: 0, provas: [], uso: PROVAS.novoUso(), cp: 'vila', tempo: 0, mortes: 0, peixes: {}, dia: { d: 0, q: [0, 0, 0], c: [0, 0], ok: [0, 0, 0, 0], t: [0, 0, 0, 0] }, passe: PASSE.novo(), luxo: novoLuxo(), torre: { max: 0 }, pvp: null, sem: { n: 0, t: 0 }, tItens: [], azuis: 0, furias: 0, penas: 0, itens: [], eq: { arma: '', corpo: '', anel: '' }, pts: 0, st: { forca: 0, vital: 0, espirito: 0, elem: 0, agil: 0, sorte: 0 } });
 const agenda = [], depois = (s, f) => agenda.push({ s, f });   // ações marcadas para daqui a s segundos de jogo
 let torre = null, rede = null;   // torre: luta em andamento; rede: conexão do modo online
 let S = NOVO(), modo = 'titulo', tempo = 0, congelar = 0, tremor = 0, pausaIA = 0;
-const lerSave = () => { try { return JSON.parse(localStorage.getItem(CHAVE)); } catch { return null; } };
-const salvar = () => { if (rede) return rede.guarda(); /* online quem guarda é o servidor */ try { localStorage.setItem(CHAVE, JSON.stringify(S)); } catch { } };
+const lerSave = (v = vaga) => { try { return JSON.parse(localStorage.getItem(CHAVES[v])); } catch { return null; } };
+const salvar = () => { if (rede) return rede.guarda(); /* online quem guarda é o servidor */ try { localStorage.setItem(CHAVES[vaga], JSON.stringify(S)); } catch { } };
 
 // ---------- vídeo ----------
 const cv = $('#jogo'), fx = $('#fx'), G2 = fx.getContext('2d');
@@ -536,7 +538,7 @@ function quadro(t) {
 
 // ---------- menus ----------
 let esc = { cls: 'barbaro', el: '?', nome: '', ap: [0, 0, 0, 0] };
-function menu() { limpaPesadelo(); pararPesca(); P.comida = null; limparTorre(); if (rede) rede.sai(); modo = 'titulo'; chefe.ativo = false; $('#chefe').hidden = true; $('#painel').hidden = $('#fala').hidden = true; document.body.classList.remove('jogando'); if (heroi) heroi.visible = false; $('#menu').hidden = false; $('#criar').hidden = $('#passe').hidden = true; $('#aviso').classList.remove('on'); botaoPasse(); const s = lerSave(); $('#cont').hidden = !s; if (s) $('#cont span').textContent = `${s.nome ? s.nome + ', ' : ''}${s.nome ? nomeCls(s.cls, s.ap).toLowerCase() : nomeCls(s.cls, s.ap)} de ${deEl(s.el)}, nível ${s.nivel}`; $('#novo').className = s ? 'b2' : 'b1'; }
+function menu() { limpaPesadelo(); pararPesca(); P.comida = null; limparTorre(); if (rede) rede.sai(); modo = 'titulo'; chefe.ativo = false; $('#chefe').hidden = true; $('#painel').hidden = $('#fala').hidden = true; document.body.classList.remove('jogando'); if (heroi) heroi.visible = false; $('#menu').hidden = false; $('#criar').hidden = $('#passe').hidden = $('#gente').hidden = true; if (!lerSave() && lerSave(1 - vaga)) usaVaga(1 - vaga); $('#aviso').classList.remove('on'); botaoPasse(); const s = lerSave(); $('#cont').hidden = !s; if (s) $('#cont span').textContent = `${s.nome ? s.nome + ', ' : ''}${s.nome ? nomeCls(s.cls, s.ap).toLowerCase() : nomeCls(s.cls, s.ap)} de ${deEl(s.el)}, nível ${s.nivel}`; $('#novo').className = s ? 'b2' : 'b1'; $('#novo').textContent = s ? 'Personagens' : 'Novo jogo'; }
 // roleta de classes: um personagem por vez, e depois do último volta o primeiro. Serve para a tela solo e a online.
 const ROLETA = ['barbaro', 'mago', 'arqueira', 'ladino', 'cavaleiro', ...TORRE.NOVAS], spritesPre = {}; let rol = null, preQ = 0;
 const spritePre = (c, el, ap) => { const k = c + el + ap; if (!spritesPre[k]) { const l = Object.keys(spritesPre); if (l.length > 60) for (const v of l) delete spritesPre[v]; const o = vestir(c, el, {}, ap); spritesPre[k] = ['d', 'r', 'u'].map(d => [0, 1, 2, 3].map(q => boneco(o, d, q))); } return spritesPre[k]; };
@@ -561,16 +563,31 @@ addEventListener('keydown', e => { if (!/^Arrow(Left|Right)$/.test(e.code) || !r
 function telaCriar() { modo = 'criar'; $('#menu').hidden = true; $('#criar').hidden = false; $('#passo1').hidden = false; $('#passo2').hidden = true; preQ = 0; $('#nomes').value = esc.nome; roleta($('#cls'), esc, infoCriar); infoCriar(); }
 function infoCriar() { const c = CLASSES[esc.cls]; $('#info').innerHTML = `<p><b>${c.defesa}.</b> ${c.dicaDef}</p><p><b>${c.especial}.</b> Golpe especial, a partir do nível 3.</p>`; }
 function telaGiro() {
-  $('#passo1').hidden = true; $('#passo2').hidden = false; $('#criar').scrollTop = 0; $('#avisosave').hidden = !lerSave(); $('#comeca').hidden = true; $('#giro').className = 'giro'; delete $('#giro').dataset.el;
+  $('#passo1').hidden = true; $('#passo2').hidden = false; $('#criar').scrollTop = 0; $('#comeca').hidden = true; $('#giro').className = 'giro'; delete $('#giro').dataset.el;
   montarGiro($('#giro'), { cls: esc.cls, ch: chancesSolo(), ja: lerSorte().vez, sorteia: sortearSolo, fim: el => { esc.sorte = el; $('#comeca').hidden = false; } });
 }
 $('#criar').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; ligarSom(); som('clique');
-  if (b.id === 'volta') menu(); if (b.id === 'volta2') telaCriar();
+  if (b.id === 'volta') { menu(); if (lerSave()) telaGente(); } if (b.id === 'volta2') telaCriar();
   if (b.id === 'segue') { esc.nome = $('#nomes').value.replace(/[^\p{L}\p{N} _-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 14); if (esc.nome.length < 2) { $('#nomes').focus(); $('#semnome').hidden = false; return; } $('#semnome').hidden = true; telaGiro(); }
-  if (b.id === 'comeca') { S = NOVO(); S.cls = esc.cls; S.el = esc.sorte; S.nome = esc.nome; S.ap = [...esc.ap]; const s = lerSorte(); delete s.vez; guardarSorte(s); iniciar(true); }
+  if (b.id === 'comeca') { usaVaga(vagaNova); S = NOVO(); S.cls = esc.cls; S.el = esc.sorte; S.nome = esc.nome; S.ap = [...esc.ap]; const s = lerSorte(); delete s.vez; guardarSorte(s); iniciar(true); }
 });
-$('#novo').onclick = () => { ligarSom(); telaCriar(); }; $('#cont').onclick = () => { ligarSom(); S = converter(lerSave()); iniciar(false); };
+// ---------- os dois personagens. O cartão é o mesmo no solo e no online: rosto, nome, classe, elemento e nível
+const cartaoHeroi = (h, o = {}) => `<button class="heroi${o.on ? ' on' : ''}" data-o="${o.o}" data-v="${o.v}"><canvas width="26" height="34" data-rosto="${o.v}" aria-hidden="true"></canvas><span><b>${limpo(h.nome || nomeCls(h.cls, h.ap))}</b><small>${nomeCls(h.cls, h.ap)} de ${deEl(h.el)}, nível&nbsp;${h.nivel}</small></span><em>${o.on ? 'Aqui' : 'Jogar'}</em></button>`;
+const cartaoVago = (o, v) => `<button class="heroi vaga" data-o="${o}" data-v="${v}"><i aria-hidden="true">+</i><span><b>Criar personagem</b><small>Outra classe, outro elemento</small></span></button>`;
+function pintaRostos(cx, acha) { for (const c of cx.querySelectorAll('canvas[data-rosto]')) { const [h, v] = acha(c.dataset.rosto); c.getContext('2d').drawImage(boneco(vestir(h.cls, h.el, v, h.ap || null), 'd', 0), 0, 0); } }
+ICONES.lixo = [['...rr...', '.rrrrrr.', '........', '.wwwwww.', '.wkwkww.', '.wkwkww.', '.wkwkww.', '..wwww..'], { r: '#e8415a', w: '#8d95a6', k: '#5a6078' }];
+let apaga = -1; function telaGente() {
+  modo = 'titulo'; $('#menu').hidden = true; const T = $('#gente'); T.hidden = false; const l = [0, 1].map(v => lerSave(v));
+  T.innerHTML = `<div class="cx"><h2>Seus personagens</h2><div class="herois">${l.map((h, v) => !h ? cartaoVago('cria', v) : apaga === v ? `<div><div class="certeza"><p>Apagar ${limpo(h.nome || nomeCls(h.cls, h.ap))}, nível ${h.nivel}? Não dá para desfazer.</p><button class="b2" data-o="apagasim" data-v="${v}">Apagar</button><button class="b1" data-o="apaganao">Manter</button></div></div>` : `<div>${cartaoHeroi(converter(h), { o: 'joga', v })}<button class="tira" data-o="apaga" data-v="${v}" aria-label="Apagar ${limpo(h.nome || nomeCls(h.cls, h.ap))}">${img('lixo')}</button></div>`).join('')}</div><button class="b2" data-o="volta">Voltar</button></div>`;
+  pintaRostos(T, v => { const S0 = S; try { S = converter(l[v]); return [S, { ...visual(), ...visualLuxo(S.luxo.usa, S.cls, S.ap) }]; } finally { S = S0; } });
+}
+$('#gente').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; ligarSom(); som('clique'); const o = b.dataset.o, v = +b.dataset.v; if (o === 'apaga') apaga = v; else if (o !== 'apagasim') apaga = -1;
+  if (o === 'volta') return menu(); if (o === 'cria') { vagaNova = v; esc.nome = ''; $('#gente').hidden = true; return telaCriar(); } if (o === 'joga') { usaVaga(v); $('#gente').hidden = true; S = converter(lerSave()); return iniciar(false); }
+  if (o === 'apagasim' && apaga === v) { apaga = -1; try { localStorage.removeItem(CHAVES[v]); } catch { } if (!lerSave(0) && !lerSave(1)) return menu(); if (!lerSave()) usaVaga(1 - vaga); } telaGente();
+});
+$('#novo').onclick = () => { ligarSom(); if (lerSave()) { apaga = -1; return telaGente(); } vagaNova = vaga; telaCriar(); }; $('#cont').onclick = () => { ligarSom(); S = converter(lerSave()); iniciar(false); };
 let chao0; function iniciar(novo) {
   limparTorre(); limparPontas(); registrarItens();
   chao.set(chao0); limparCenario(); itens.splice(0).forEach(i => sumir(i.m)); tiros.splice(0).forEach(i => sumir(i.m)); focos.length = 0; P.esp = 0; for (const k in tecla) tecla[k] = 0; for (const k in apert) apert[k] = 0;
