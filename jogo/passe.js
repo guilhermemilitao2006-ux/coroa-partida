@@ -51,12 +51,14 @@ const PASSE = (() => {
     ['pirata', 'epica', 'Navio Fantasma', 'O timão de um navio afundado gira nas costas', 'comum', 'Capitão Rubro', 'Casaco vermelho e botões de ouro'], ['sacerdote', 'lendaria', 'Luz Celestial', 'Auréola e raios de luz dourada', 'comum', 'Hábito do Lago', 'Azul claro e branco'],
     ['samurai', 'lendaria', 'Oni do Trovão', 'Chifres de oni e o círculo de tambores', 'rara', 'Bambu', 'Verde de bambu e faixa na testa'], ['necromante', 'epica', 'Reino dos Ossos', 'Asas de osso e almas verdes subindo', 'comum', 'Véu Violeta', 'Roxo profundo e prata'], ['monge', 'epica', 'Dragão de Jade', 'Um dragão de jade enrolado em você', 'rara', 'Lótus', 'Laranja, rosa e uma flor de lótus'],
   ]) { LUXO[skinDe(cls)] = { nome, txt, cls, grupo: 'roupa', t: 0, r }; LUXO[skinsDe(cls)[0]] = { nome: nome2, txt: txt2, cls, grupo: 'roupa', t: 0, r: r2 }; }
+  // CARTÃO DE REINÍCIO: por Pix, só no online. Fica guardado até a pessoa usar; aí o personagem volta ao nível 1, com classe, visual e elemento escolhidos
+  const CARTAO = { k: 'cartao-reinicio', v: 397, nome: 'Cartão de Reinício' };
   // tira as moedas de p e já sai vestida. As que são vendidas por Pix nunca passam por aqui
   function compraSkin(L, p, k) { const q = precoSkin(k)?.p; if (!q || LUXO[k].cls !== p.cls || L.tem.includes(k) || !(p.moedas >= q)) return ''; p.moedas = Math.round((p.moedas - q) * 100) / 100; L.tem.push(k); vesteLuxo(L, k, true); return k; }
   function vesteLuxo(L, k, liga = !L.usa.includes(k)) { if (!Object.hasOwn(LUXO, k) || !L.tem.includes(k)) return false; const g = LUXO[k].grupo; L.usa = L.usa.filter(q => q !== k && !(liga && g && LUXO[q].grupo === g)); if (liga) L.usa.push(k); return true; }
   function pegaLuxo(L, P, pago, k) { if (!pago || !daVez.includes(k) || LUXO[k].i > nivel(P) || L.tem.includes(k)) return false; L.tem.push(k); return vesteLuxo(L, k, true); }
   // o que vem na hora da compra, já vestido
   const naCompra = (L, P) => { for (const k of daVez) if (!LUXO[k].i) pegaLuxo(L, P, true, k); };
-  return { vende: false, PRECO: 1490, RARIDADE, precoSkin, skinDe, skinsDe, compraSkin, BOLSA, LUXO, PASSES, daVez, novoLuxo, vesteLuxo, pegaLuxo, naCompra, NOME, TEMPORADA, INICIO, FIM, POR_NIVEL, NIVEIS, TETO_LUTA, LUAS_DIA, LUAS_SEMANA, LUTA, PREMIOS, novo, aberta, faltam, missoes, semanais, nivel, falta, livres, vira, junta, anota, pega };
+  return { vende: false, PRECO: 1490, CARTAO, RARIDADE, precoSkin, skinDe, skinsDe, compraSkin, BOLSA, LUXO, PASSES, daVez, novoLuxo, vesteLuxo, pegaLuxo, naCompra, NOME, TEMPORADA, INICIO, FIM, POR_NIVEL, NIVEIS, TETO_LUTA, LUAS_DIA, LUAS_SEMANA, LUTA, PREMIOS, novo, aberta, faltam, missoes, semanais, nivel, falta, livres, vira, junta, anota, pega };
 })();
 if (typeof module !== 'undefined') module.exports = PASSE;
