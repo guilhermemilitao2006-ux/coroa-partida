@@ -11,7 +11,7 @@ const COQUEIROS = [[20, 28], [22, 26], [26, 27], [29, 30], [27, 33], [22, 33], [
   for (let y = 21; y < 61; y++) for (let x = 44 + (Math.sin(y * .8) > .2); x < LG; x++) por(x, Y(y), 'bosque', SOLIDO); ret(41, Y(39), 47, Y(41), 'terra');
   for (const [x, y, q] of [[24, 30, 4.2], [9, 21, 3], [41, 33, 1.6]]) for (let j = Math.floor(y - q); j <= y + q; j++) for (let i = Math.floor(x - q); i <= x + q; i++) if (Math.hypot(i - x, j - y) <= q && piso[IP(i, j)] === 'areia') por(i, Y(j), 'grama');
   // água rasa em volta da areia: dá para andar, e quem está nela leva mais dano de raio
-  const seco = (x, y) => dentro(x, y) && ['areia', 'terra'].includes(piso[id(x, y)]), raso = []; for (let y = RY; y < H - 2; y++) for (let x = 1; x < LG - 1; x++) if (piso[id(x, y)] === 'agua') { let d = 9; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if (seco(x + a, y + b)) d = Math.min(d, Math.hypot(a, b)); if (d < 1.5 || d < 2.3 && Math.sin(x * .7 + y * .5) > .55) raso.push([x, y]); } raso.forEach(([x, y]) => por(x, y, 'raso'));
+  const seco = (x, y) => dentro(x, y) && ['areia', 'terra'].includes(piso[id(x, y)]), raso = []; for (let y = RY; y < H - 2; y++) for (let x = 1; x < LG - 1; x++) if (piso[id(x, y)] === 'agua') { let d = 9; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if (seco(x + a, y + b)) d = Math.min(d, Math.hypot(a, b)); if (d < 1.5 || d < 2.3 && Math.sin(x * .7 + (y - RY + 422) * .5) > .55) raso.push([x, y]); } raso.forEach(([x, y]) => por(x, y, 'raso'));
   ret(14, Y(24), 20, Y(26), 'cais'); ret(14, Y(47), 23, Y(49), 'cais'); ret(36, Y(47), 37, Y(53), 'cais');
 })();
 

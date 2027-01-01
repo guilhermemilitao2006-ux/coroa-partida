@@ -3,7 +3,7 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
 const abre = () => chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
 function regras() {
   const novo = (id, x, z) => { const c = { p: { id }, x, z, r: [] }; b.zera(c); return c; }, b = new Bando(() => .5, (c, m) => c.r.push(JSON.parse(JSON.stringify(m)))), [, cx, cz] = N.lista[3], anda = (s, g, gig) => { for (let i = 0; i < s * 10; i++) { for (const c of g) b.ouve(c, {}, g); b.passo(.1, g, gig); } }, mob = (c, i) => c.r.filter(m => m.t === 'mob').flatMap(m => m.l).filter(q => q[0] === i).pop(), premio = c => c.r.filter(m => m.t === 'mobm').length;
-  ok('a lista tem todas as regiões, sem ninho repetido', N.lista.length === N.mata.length + N.mina.length + N.pantano.length + N.castelo.length + N.praia.length + N.campo.length && new Set(N.lista.map(q => q.slice(1).join())).size === N.lista.length, N.lista.length);
+  ok('a lista tem todas as regiões, sem ninho repetido', N.lista.length === N.mata.length + N.mina.length + N.pantano.length + N.castelo.length + N.praia.length + N.campo.length + N.cogus.length + N.deserto.length + N.neve.length + N.cinzas.length && new Set(N.lista.map(q => q.slice(1).join())).size === N.lista.length, N.lista.length);
   const a = novo('A', cx, cz + 4), c = novo('C', cx + 6, cz + 4), l = novo('L', 24, 500), g = [a, c, l]; anda(.3, g); const m = b.m[3];
   ok('os dois recebem o mesmo monstro', mob(a, 3)?.[1] === m.s && mob(c, 3)?.[1] === m.s); ok('quem está longe não recebe', !mob(l, 3)); ok('só um cuida dele, o mais perto', mob(a, 3)[7] === 1 && mob(c, 3)[7] === 0);
   const peso = a.r.length; anda(2, g); ok('parado não gasta rede', a.r.length === peso, a.r.length - peso);

@@ -52,6 +52,9 @@ Use uma única máquina: as salas ficam na memória dela. Faça cópia da pasta 
 - `jogo/pesadelo.js`: Modo Pesadelo dos quatro chefes da história
 - `jogo/castelo.js`: Castelo do Rei Sem Rosto (mapa, segredos, retratos e o Rei)
 - `jogo/campo.js`: lado leste do mapa principal (Campos Dourados, com a fazenda da Dona Rosa, e Bosque de Outono)
+- `jogo/terras.js`: as terras em volta da vila (Vale dos Cogumelos, Deserto Dourado, Terras de Cinza, Serra Branca e Lago do Coração), com monstros, moradores e o Guardião de Brasa
+- `jogo/missoes.js`: missões secundárias e a aba de missões do mapa
+- `jogo/surpresas.js`: achados do dia, mascate, estrela cadente, saqueador e bichinhos
 - `jogo/praia.js`: Costa dos Corais, com a missão secundária do farol, o Rei Pinça e os tesouros do dia
 - `jogo/semana.js`: tela do Desafio da semana (chefe, regras e prêmio ficam em `regras.js`; o ranking, em `servidor.js`)
 - `jogo/renascer.js`: Altar da Fênix, onde quem chega ao nível 40 pode pagar moedas para renascer (preços e contas ficam em `regras.js`; no online quem cobra é o servidor)
