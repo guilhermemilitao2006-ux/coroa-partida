@@ -25,8 +25,14 @@ const TORRE = (() => {
     domador: { hp: 110, atk: 12.6, vel: 4.6, alc: 11 }, druida: { hp: 105, atk: 15, vel: 4.4, alc: 11 }, bardo: { hp: 100, atk: 11.8, vel: 4.7, alc: 10 }, lanceira: { hp: 120, atk: 13, vel: 4.5, alc: 8, perto: 1 }, inventora: { hp: 95, atk: 13, vel: 4.5, alc: 12 },
     pirata: { hp: 115, atk: 12, vel: 4.7, alc: 9.5, perto: 1, casca: .85 }, sacerdote: { hp: 105, atk: 11.5, vel: 4.4, alc: 11 }, samurai: { hp: 115, atk: 16.6, vel: 4.5, alc: 8, perto: 1 }, necromante: { hp: 90, atk: 12.7, vel: 4.4, alc: 11 }, monge: { hp: 115, atk: 8.5, vel: 5, alc: 7, perto: 1, verba: 8 },
   };
-  // defesa que desloca: quanto o servidor aceita que a pessoa ande de uma vez. SALTO_POD: poderes que levam o herói junto
-  const SALTO = { mago: 5, arqueira: 5, ladino: 7.5, domador: 5, druida: 5.5, bardo: 5, lanceira: 5.5, inventora: 5, pirata: 5, samurai: 5, necromante: 5.5, monge: 5 }, SALTO_POD = { samurairaio: 6.5, mongefogo: 5.5 };
+  // DEF: a defesa de cada classe. inv: tempo sem levar nada; cd: descanso; salto: quanto o servidor aceita que a pessoa ande de uma vez; dura: aguenta mais
+  // guarda: o lobo segura o próximo golpe; postura: o samurai revida; palma: o monge desvia; some: os inimigos perdem de vista; sopro: apaga os tiros em volta; barr: barreira que segura tiros
+  // o cavaleiro não está aqui: o escudo dele é a tecla segurada (bloq). SALTO_POD: poderes que levam o herói junto
+  const DEF = {
+    mago: { inv: .4, cd: .9, salto: 5 }, arqueira: { inv: .4, cd: .9, salto: 5 }, ladino: { inv: .4, cd: .9, salto: 7.5 }, barbaro: { dura: 1.3, cd: 2.5 }, domador: { guarda: 1.2, cd: 1.4 },
+    druida: { inv: .9, cd: 1.8, salto: 6 }, bardo: { inv: .45, cd: 1, sopro: 3.4 }, lanceira: { inv: .55, cd: 1, salto: 5.5 }, inventora: { inv: .4, cd: 1.2, barr: 3.5 }, pirata: { inv: .45, cd: 1.9, some: 1.6 },
+    sacerdote: { inv: .6, cd: 1.4 }, samurai: { postura: .75, cd: 1.1 }, necromante: { inv: .9, cd: 1.8, salto: 6 }, monge: { palma: .5, cd: .65 },
+  }, BARRA = { longe: 1.1, meio: 1.3 }, SALTO_POD = { samurairaio: 6.5, mongefogo: 5.5 };
   // CURA_CLS: todo poder do sacerdote cura [ele, aliados perto]; MILAGRE: o especial dele. CANTO: quanto a canção do bardo aumenta o dano; URSO: quanto o urso do druida sente dos golpes; ROUBA: vida que cada acerto do necromante devolve
   const CURA_CLS = { sacerdote: [.1, .12] }, MILAGRE = .25, CANTO = { dano: 1.15, vel: 1.1, t: 6 }, URSO = { t: 8, sente: .6 }, ROUBA = .008;
   // poder da água na torre: quanto cura a própria pessoa e os aliados perto (a chuva do mago cura aos poucos)
@@ -57,7 +63,7 @@ const TORRE = (() => {
 
   // ---------- itens: { i: identidade, t: tipo, c: classe, a: andar, r: raridade 0..3, b: bônus, n: nome, u: melhorias }
   const RAR = [{ nome: 'Comum', q: 1, cor: '#8a8f9c' }, { nome: 'Raro', q: 1.18, cor: '#2f7fe0' }, { nome: 'Épico', q: 1.4, cor: '#a03fd0' }, { nome: 'Lendário', q: 1.7, cor: '#e08a10' }];
-  const DE = ['do Rei Gosma', 'da Rainha Morcego', 'do Cavaleiro Oco', 'da Tecelã', 'de Brasa', 'do Brejo', 'do Capitão Osso', 'do Gelo Eterno', 'do Dragão', 'do Sem Rosto'], NOMES = { arma: { cavaleiro: ['Espada', 'Lâmina', 'Montante'], mago: ['Cajado', 'Bastão', 'Cetro'], arqueira: ['Arco', 'Arco longo', 'Besta'], ladino: ['Adagas', 'Punhais', 'Garras'], barbaro: ['Machado', 'Machadão', 'Alabarda'], domador: ['Lança curta', 'Azagaia', 'Arpão'], druida: ['Galho', 'Cajado vivo', 'Raiz'], bardo: ['Alaúde', 'Viola', 'Harpa'], lanceira: ['Lança', 'Pique', 'Tridente'], inventora: ['Chave', 'Lançador', 'Canhão de mão'], pirata: ['Sabre', 'Cutelo', 'Alfanje'], sacerdote: ['Báculo', 'Cetro', 'Relicário'], samurai: ['Katana', 'Nodachi', 'Lâmina'], necromante: ['Cajado', 'Foice', 'Crânio'], monge: ['Faixas', 'Manoplas', 'Punhos'] }, corpo: { cavaleiro: ['Armadura', 'Couraça'], mago: ['Manto', 'Túnica'], arqueira: ['Gibão', 'Traje'], ladino: ['Gibão', 'Traje'], barbaro: ['Pele', 'Couraça'], domador: ['Pelego', 'Colete'], druida: ['Manto', 'Folhagem'], bardo: ['Traje', 'Casaca'], lanceira: ['Peitoral', 'Couraça'], inventora: ['Avental', 'Macacão'], pirata: ['Casaco', 'Colete'], sacerdote: ['Batina', 'Túnica'], samurai: ['Armadura', 'Quimono'], necromante: ['Manto', 'Mortalha'], monge: ['Hábito', 'Quimono'] }, anel: ['Anel', 'Sinete', 'Aro'] };
+  const DE = ['do Rei Gosma', 'da Rainha Morcego', 'do Cavaleiro Oco', 'da Tecelã', 'de Brasa', 'do Brejo', 'do Capitão Osso', 'do Gelo Eterno', 'do Dragão', 'do Sem Rosto'], NOMES = { arma: { cavaleiro: ['Espada', 'Lâmina', 'Montante'], mago: ['Cajado', 'Bastão', 'Cetro'], arqueira: ['Arco', 'Arco longo', 'Besta'], ladino: ['Adagas', 'Punhais', 'Garras'], barbaro: ['Machado', 'Machadão', 'Alabarda'], domador: ['Chicote', 'Açoite', 'Chicote de espinhos'], druida: ['Galho', 'Cajado vivo', 'Raiz'], bardo: ['Alaúde', 'Viola', 'Harpa'], lanceira: ['Lança', 'Pique', 'Tridente'], inventora: ['Chave', 'Lançador', 'Canhão de mão'], pirata: ['Sabre', 'Cutelo', 'Alfanje'], sacerdote: ['Báculo', 'Cetro', 'Relicário'], samurai: ['Katana', 'Nodachi', 'Lâmina'], necromante: ['Cajado', 'Foice', 'Crânio'], monge: ['Faixas', 'Manoplas', 'Punhos'] }, corpo: { cavaleiro: ['Armadura', 'Couraça'], mago: ['Manto', 'Túnica'], arqueira: ['Gibão', 'Traje'], ladino: ['Gibão', 'Traje'], barbaro: ['Pele', 'Couraça'], domador: ['Pelego', 'Colete'], druida: ['Manto', 'Folhagem'], bardo: ['Traje', 'Casaca'], lanceira: ['Peitoral', 'Couraça'], inventora: ['Avental', 'Macacão'], pirata: ['Casaco', 'Colete'], sacerdote: ['Batina', 'Túnica'], samurai: ['Armadura', 'Quimono'], necromante: ['Manto', 'Mortalha'], monge: ['Hábito', 'Quimono'] }, anel: ['Anel', 'Sinete', 'Aro'] };
   const c2 = v => Math.round(v * 1000) / 1000;
   function sortearItem(andar, cls, sorte, minimo = 0) {
     const s = () => sorte(), p = s(), r = Math.max(minimo, p < .5 ? 0 : p < .8 ? 1 : p < .95 ? 2 : 3), q = RAR[r].q, t = ['arma', 'corpo', 'anel'][s() < .4 ? 0 : s() < .55 ? 1 : 2], b = {}, um = l => l[Math.floor(s() * l.length)];
@@ -178,7 +184,8 @@ const TORRE = (() => {
 
   // ---------- a luta. Centro da sala = (0, 0)
   // ajudantes que os outros veem (lobo, torreta, esqueleto, urso): lista curta de números [tipo, x * 10, z * 10, ...], conferida aqui
-  const limpaAj = l => Array.isArray(l) && l.length && l.length <= 27 && l.length % 3 === 0 && l.every((v, i) => Number.isInteger(v) && (i % 3 ? Math.abs(v) <= 5400 : v > 0 && v < 8)) ? l : null;
+  const RELOGIOS = ['inv', 'cdDef', 'cdPod', 'cdEsp', 'lento', 'tBolha', 'dura', 'tSalto', 'canto', 'urso', 'cdMil', 'guarda', 'postura', 'palma', 'some'];
+  const limpaAj = l => Array.isArray(l) && l.length && l.length <= 27 && l.length % 3 === 0 && l.every((v, i) => Number.isInteger(v) && (i % 3 ? Math.abs(v) <= 5400 : v > 0 && v < 13)) ? l : null;
   const sabe = (j, k) => !!j.n.tec && j.n.tec.includes(k); // técnicas: ver provas.js
   class Luta {
     constructor(andar, jogs, o = {}) {
@@ -208,9 +215,7 @@ const TORRE = (() => {
     acao(id, a) {
       const j = this.J.get(id); if (!j || j.caido || this.fim) return; const n = j.n, C = this.confia;
       if (a === 'def') { if (j.cdDef <= 0) j.dup = 0; else if (sabe(j, 'dupla') && !j.dup) { j.dup = 1; j.cdDef = 0; } if (C || j.cdDef <= 0) j.tEsq = this.t; }
-      if (a === 'def' && SALTO[n.cls] && (C || j.cdDef <= 0)) { j.cdDef = .9; j.inv = Math.max(j.inv, .4); this.salto(j, SALTO[n.cls]); }
-      if (a === 'def' && n.cls === 'sacerdote' && (C || j.cdDef <= 0)) { j.cdDef = 1.4; j.inv = Math.max(j.inv, .6); }
-      if (a === 'def' && n.cls === 'barbaro' && (C || j.cdDef <= 0)) { j.cdDef = 2.5; j.dura = 1.3; }
+      if (a === 'def' && DEF[n.cls] && (C || j.cdDef <= 0)) this.defende(j, DEF[n.cls]);
       if (a === 'esp' && n.nivel >= 3 && (C || j.cdEsp <= 0)) { j.cdEsp = 5; j.inv = Math.max(j.inv, .9); if (n.cls === 'druida') j.urso = URSO.t; if (n.cls === 'samurai') this.salto(j, 6); if (n.cls === 'bardo') this.cantar(j); if (n.cls === 'sacerdote' && j.cdMil <= 0) { j.cdMil = 8; for (const o of this.vivos()) if (o === j || dist(o, j) < 6) this.curar(o, o.max * MILAGRE); } }
       if (a === 'pod' && (C || (j.cdPod <= 0 && j.en >= 30))) { j.cdPod = .5; j.en -= 35; if (n.el === 'raio' && n.cls === 'cavaleiro') { j.inv = Math.max(j.inv, .5); j.folga += 5.5; } if (n.cls === 'ladino' && (n.el === 'raio' || n.el === 'fogo')) { j.inv = Math.max(j.inv, n.el === 'raio' ? .5 : .3); this.salto(j, n.el === 'raio' ? 10 : 3); }
         const sp = SALTO_POD[n.cls + n.el]; if (sp) { j.inv = Math.max(j.inv, .4); this.salto(j, sp); } if (n.cls === 'bardo') this.cantar(j); const cc = CURA_CLS[n.cls]; if (cc) for (const o of this.vivos()) if (o === j || dist(o, j) < 5) this.curar(o, o.max * cc[o === j ? 0 : 1] * Math.min(1.6, n.poder));
@@ -220,13 +225,26 @@ const TORRE = (() => {
     }
     // o que a classe faz a cada acerto: a canção aumenta o golpe, e o necromante rouba vida
     jeito(j) { if (j.n.cls === 'necromante' && this.t - (j.tr ?? -9) > .5) { j.tr = this.t; this.curar(j, Math.max(1, j.max * ROUBA)); } return j.canto > 0 ? CANTO.dano : 1; }
+    defende(j, D) {
+      j.cdDef = D.cd; if (D.inv) j.inv = Math.max(j.inv, D.inv); if (D.salto) this.salto(j, D.salto); for (const k of ['dura', 'guarda', 'postura', 'palma', 'some']) if (D[k]) j[k] = D[k];
+      if (D.some) { j.sx = j.x; j.sz = j.z; } if (D.barr) j.barr = { x: j.x + j.fx * BARRA.longe, z: j.z + j.fz * BARRA.longe, fx: j.fx, fz: j.fz, t: D.barr };
+      if (D.sopro) for (const s of [...this.tiros]) if (dist(s, j) < D.sopro && s.de !== j.id) this.apaga(s);
+    }
+    apaga(s) { this.tiros.splice(this.tiros.indexOf(s), 1); this.manda('tirofim', { i: s.id }); }
+    // defesas que esperam o golpe chegar: seguram um só e respondem. Quem revida é o jogo da pessoa, ao receber o aviso
+    segura(j) {
+      const k = ['palma', 'postura', 'guarda'].find(k => j[k] > 0); if (!k || j.inv > 0) return false; j[k] = 0; j.inv = .55; if (k === 'palma') j.cdDef = 0; else this.desviou(j);
+      this.manda({ palma: 'aparou', postura: 'contra', guarda: 'guardou' }[k], { j: j.id }); if (k === 'palma') this.parte(j, 2.2); return k;
+    }
+    // onde os inimigos pensam que a pessoa está: quem some na fumaça fica no lugar em que sumiu
+    onde(j) { return j.some > 0 ? { x: j.sx, z: j.sz } : j; }
     salto(j, n) { j.tSalto = .7; j.folga += n; }
     curar(j, n) { const a = Math.min(j.max - j.hp, n); if (a >= 1) { j.hp += a; this.manda('cura', { j: j.id, n: Math.round(a) }); } }
     // golpe que o cliente diz ter acertado: o servidor confere distância e quanto dano aquele personagem consegue causar
     golpe(id, alvo, d, o = {}) {
       const j = this.J.get(id), e = alvo === 'b' ? this.b : this.A.find(a => a.id === alvo); if (!j || j.caido || !e || e.hp <= 0 || this.fim || !(d > 0)) return; const n = j.n;
-      if (!this.confia) { if (dist(j, e) > CLS[n.cls].alc + e.r + 2.5) return; const tc = (sabe(j, 'danca') ? 1.4 : 1) * (sabe(j, 'contra') ? 1.25 : 1) * (sabe(j, 'onda') ? 1.15 : 1) * (sabe(j, 'eco') ? 1.15 : 1), cheio = n.atk * (6 + 8 * n.poder) * tc, v = j.verba[alvo] || (j.verba[alvo] = { v: cheio, t: this.t }); v.v = Math.min(cheio, v.v + (this.t - v.t) * n.atk * ((CLS[n.cls].verba || 6) * n.rit + 3 * n.poder) * tc); v.t = this.t; d = Math.min(d, v.v); v.v -= d; if (d < 1) return; }
-      const el = o.el === n.el ? n.el : '', fm = el && ELEMS[el].f; let k = ''; if (fm && fm === this.c.f[this.b.fase] && e === this.b) { d *= 1.5; k = 'f'; } if (fm === 'raio' && e.molha > 0) { d *= 1.4; k = 'c'; } if (e.tonto > 0) d *= 1.25; d *= this.jeito(j); if (this.sorte() < n.crit) { d *= 1.8; k = 'k'; }
+      if (!this.confia) { if (dist(j, e) > CLS[n.cls].alc + e.r + 2.5) return; const tc = (sabe(j, 'danca') ? 1.4 : 1) * (sabe(j, 'contra') ? 1.25 : 1) * (sabe(j, 'onda') ? 1.15 : 1) * (sabe(j, 'eco') ? 1.15 : 1), cheio = n.atk * (6 + 8 * n.poder) * tc, v = j.verba[alvo] || (j.verba[alvo] = { v: cheio, t: this.t }); v.v = Math.min(cheio, v.v + (this.t - v.t) * n.atk * ((CLS[n.cls].verba || 6) * n.rit + (3 + n.rit) * n.poder) * tc); v.t = this.t; d = Math.min(d, v.v); v.v -= d; if (d < 1) return; }
+      const el = o.el === n.el ? n.el : '', fm = el && ELEMS[el].f; if (!o.aj) j.some = 0; let k = ''; if (fm && fm === this.c.f[this.b.fase] && e === this.b) { d *= 1.5; k = 'f'; } if (fm === 'raio' && e.molha > 0) { d *= 1.4; k = 'c'; } if (e.tonto > 0) d *= 1.25; d *= this.jeito(j); if (this.sorte() < n.crit) { d *= 1.8; k = 'k'; }
       if (o.molha) { e.molha = 5; e.queima = 0; } if (o.queima && QUEIMA.includes(el)) { e.queima = 3.2; e.qd = n.atk * .28; e.qj = id; e.qel = el; }
       if (e !== this.b) { const q = dist(j, e) || 1; e.x += (e.x - j.x) / q * .35; e.z += (e.z - j.z) / q * .35; } this.tira(e, Math.max(1, Math.round(d * (.9 + this.sorte() * .2))), id, k, el);
     }
@@ -237,7 +255,8 @@ const TORRE = (() => {
     // quanto o golpe do chefe pesa nesta pessoa, na torre. Piso: o mais forte também sente. Andares altos: lá o dano cresce muito mais que a vida, então o que passa de 11% da vida por golpe conta só um pedaço, para dar tempo de lutar
     pancada(j) { const u = this.dano * (1 - j.n.def) / j.max, t = DURO.alto, k = lim((this.andar - 30) / 60, 0, 1) * .93; return Math.max(DURO.piso, u > t ? t + (u - t) * (1 - k) : u) / u; }
     ferirJ(j, d, de, o = {}) {
-      if (j.caido || this.fim) return; if (j.inv > 0 || j.n.cls === 'barbaro') this.desviou(j); if (j.inv > 0) return; let v = this.torre ? d * this.pancada(j) : d;
+      if (j.caido || this.fim) return; if (j.inv > 0 || j.n.cls === 'barbaro') this.desviou(j); if (j.inv > 0) return;
+      { const k = this.segura(j); if (k) { if (k !== 'guarda' && de === this.b && this.b.cdTonto <= 0) { this.b.tonto = Math.max(this.b.tonto, 1.4); this.b.cdTonto = 7; } return; } } let v = this.torre ? d * this.pancada(j) : d;
       if (j.bloq && de) { const q = dist(j, de) || 1; if (((de.x - j.x) * j.fx + (de.z - j.z) * j.fz) / q > -.1 || q < .5) { if (this.t - j.bloq < (sabe(j, 'dupla') ? .46 : .3)) { j.inv = .5; this.manda('aparou', { j: j.id }); this.parte(j, 2.2); if (de === this.b && this.b.cdTonto <= 0) { this.b.tonto = 1.4; this.b.cdTonto = 7; } return; } v *= .2; this.manda('bloqueou', { j: j.id }); } }
       if (j.dura > 0) v *= .4; if (j.urso > 0) v *= URSO.sente; if (j.bolha > 0) { const a = Math.min(j.bolha, v); j.bolha -= a; v -= a; } v = Math.round(v * (1 - j.n.def) * (j.n.casca || 1)); j.inv = .65; if (v < 1) return; j.hp -= v; if (o.lento) j.lento = 1.4; this.manda('ferido', { j: j.id, d: v, l: o.lento ? 1 : 0 });
       if (j.hp <= 0 && sabe(j, 'folego') && !j.fol) { j.fol = 1; j.hp = 1; j.inv = 1.6; this.manda('folego', { j: j.id }); }
@@ -248,7 +267,7 @@ const TORRE = (() => {
     zona(x, z, r, t, d, o = {}) { const R = Math.hypot(x, z); if (R > RAIO) { x *= RAIO / R; z *= RAIO / R; } this.zonas.push({ x, z, r, t, d, o }); this.manda('zona', { x: c2(x), z: c2(z), r, t, s: o.abrigo ? 1 : 0 }); }
     tiro(x, z, a, v, d, o = {}) { const s = { id: this.prox++, x, z, dx: Math.sin(a), dz: Math.cos(a), v, d, vida: o.vida || 3, r: o.r || .25, teia: o.teia }; this.tiros.push(s); this.manda('tiro', { i: s.id, x: c2(x), z: c2(z), dx: c2(s.dx), dz: c2(s.dz), v, l: s.vida, w: o.teia ? 1 : 0 }); }
     lacaio(x, z) { const L = LAC[this.c.lac], hp = Math.round(this.b.max * L.hp / Math.sqrt(this.J.size) * this.manso(.45)); this.A.push({ id: 'a' + this.prox++, tipo: this.c.lac, x, z, hp, max: hp, r: .45, t: 1 + this.sorte(), vel: L.vel, molha: 0, queima: 0, tonto: 0 }); }
-    alvo() { const v = this.vivos(); return v[Math.floor(this.sorte() * v.length)] || { x: 0, z: 5 }; }
+    alvo() { const t = this.vivos(), a = t.filter(j => !(j.some > 0)), v = a.length ? a : t, j = v[Math.floor(this.sorte() * v.length)]; return j ? this.onde(j) : { x: 0, z: 5 }; }
     vira(p) { const b = this.b, d = dist(p, b) || 1; b.fx = (p.x - b.x) / d; b.fz = (p.z - b.z) / d; return Math.atan2(b.fx, b.fz); }
 
     golpear() {
@@ -278,7 +297,7 @@ const TORRE = (() => {
     passoLacaios(dt) {
       this.tLac = Math.max(0, (this.tLac || 0) - dt); const D = this.dano * this.manso(.2);
       for (const e of this.A) {
-        const L = LAC[e.tipo]; let p = null, d = 99; for (const j of this.vivos()) if (dist(j, e) < d) { d = dist(j, e); p = j; } if (!p) break; e.t -= dt; e.q = 0;
+        const L = LAC[e.tipo]; let p = null, d = 99; for (const j of this.vivos()) { const o = this.onde(j); if (dist(o, e) < d) { d = dist(o, e); p = o; } } if (!p) break; e.t -= dt; e.q = 0;
         if (e.vai) { const v = e.vai; v.t += dt; const k = lim((v.t - v.pre) / (v.d - v.pre), 0, 1); e.q = 1; e.x = v.x0 + (v.x - v.x0) * k; e.z = v.z0 + (v.z - v.z0) * k; e.y = Math.sin(k * Math.PI) * v.y; if (v.t >= v.d) { e.vai = null; e.y = 0; } continue; }
         if (e.mira > 0) { e.q = 1; e.mira -= dt; if (e.mira <= 0) this.tiro(e.x, e.z, Math.atan2(p.x - e.x, p.z - e.z), e.tipo === 'aranha' ? 5 : 5.8, D * .35, { teia: e.tipo === 'aranha', vida: 1.8 }); continue; }
         if (e.t <= 0 && d < L.alc && this.tLac <= 0) {
@@ -291,10 +310,13 @@ const TORRE = (() => {
     }
     novaOnda(x, z, d) { this.manda('onda', { x: c2(x), z: c2(z) }); return { x, z, d, r: 1, pego: new Set() }; }
 
+    relogios(j, dt) { for (const k of RELOGIOS) j[k] = Math.max(0, (j[k] || 0) - dt); if (j.barr && (j.barr.t -= dt) <= 0) j.barr = null; }
+    // alguma barreira no caminho deste tiro?
+    barrado(s) { for (const j of this.J.values()) { const b = j.barr; if (!b || s.de && s.de === j.id) continue; const x = s.x - b.x, z = s.z - b.z; if (Math.abs(x * b.fx + z * b.fz) < .35 && Math.abs(x * b.fz - z * b.fx) < BARRA.meio) return true; } return false; }
     passo(dt) {
       if (this.fim) return; this.t += dt; const b = this.b, pr = this.ag.filter(a => (a.s -= dt) <= 0); if (pr.length) { this.ag = this.ag.filter(a => a.s > 0); for (const a of pr) if (!this.fim) a.f(); } if (this.fim) return;
       for (const j of this.J.values()) {
-        for (const k of ['inv', 'cdDef', 'cdPod', 'cdEsp', 'lento', 'tBolha', 'dura', 'tSalto', 'canto', 'urso', 'cdMil']) j[k] = Math.max(0, j[k] - dt); if (!j.tBolha) j.bolha = 0; j.en = Math.min(j.n.energia + 25, j.en + (j.n.regen * 1.2 + 1) * dt); j.folga = Math.min(j.tSalto > 0 ? 13 : 7, j.folga + (j.n.vel * 1.35 + 1) * dt);
+        this.relogios(j, dt); if (!j.tBolha) j.bolha = 0; j.en = Math.min(j.n.energia + 25, j.en + (j.n.regen * 1.2 + 1) * dt); j.folga = Math.min(j.tSalto > 0 ? 13 : 7, j.folga + (j.n.vel * 1.35 + 1) * dt);
         if (j.caido) { const p = this.vivos().some(o => dist(o, j) < 1.8); j.rev = p ? j.rev + dt / 2.5 : Math.max(0, j.rev - dt / 4); if (j.rev >= 1) { j.caido = 0; j.rev = 0; j.hp = Math.round(j.max * .45); j.inv = 2; j.folga = 7; this.manda('levantou', { j: j.id }); } continue; }
         if (j.n.cura) j.hp = Math.min(j.max, j.hp + j.n.cura * dt); if (j.chuva > 0) { j.chuva -= dt; j.tc -= dt; if (j.tc <= 0) { j.tc = .7; for (const o of this.vivos()) if (Math.hypot(o.x - j.cx, o.z - j.cz) < 4.2) this.curar(o, o.max * .045 * Math.min(3, j.n.poder)); } }
       }
@@ -302,12 +324,12 @@ const TORRE = (() => {
       // chefe
       b.cdTonto -= dt; const f = b.hp > b.max * .66 ? 0 : b.hp > b.max * .33 ? 1 : 2; if (f > b.fase) { b.fase = f; b.tonto = 0; this.manda('fase', { f }); b.t = Math.max(b.t, 1); if (this.torre && this.c.lac && this.andar > 6) this.invoca(2 + (this.J.size > 2)); }
       if (b.vai) { const v = b.vai; v.t += dt; const k = Math.min(1, v.t / v.d); b.x = v.x0 + (v.x - v.x0) * k; b.z = v.z0 + (v.z - v.z0) * k; b.y = Math.sin(k * Math.PI) * v.y; if (k >= 1) { b.vai = null; b.y = 0; } }
-      if (b.tonto <= 0) { b.t -= dt; if (b.t <= 0) b.t = this.golpear() + Math.max(.35, 1.1 - .2 * b.fase - .1 * this.c.volta); else if (!b.vai && b.t < 1.4) { b.q = 0; let p = null, d = 99; for (const j of this.vivos()) if (dist(j, b) < d) { d = dist(j, b); p = j; } if (p) { this.vira(p); const s = this.c.longe ? (d < 4 ? -1 : d > 7 ? 1 : 0) : d > 2.3 ? 1 : 0; b.x += b.fx * s * this.c.vel * dt; b.z += b.fz * s * this.c.vel * dt; const R = Math.hypot(b.x, b.z); if (R > RAIO - 1) { b.x *= (RAIO - 1) / R; b.z *= (RAIO - 1) / R; } b.anda = s; } } }
+      if (b.tonto <= 0) { b.t -= dt; if (b.t <= 0) b.t = this.golpear() + Math.max(.35, 1.1 - .2 * b.fase - .1 * this.c.volta); else if (!b.vai && b.t < 1.4) { b.q = 0; let p = null, d = 99; for (const j of this.vivos()) { const o = this.onde(j); if (dist(o, b) < d) { d = dist(o, b); p = o; } } if (p) { this.vira(p); const s = this.c.longe ? (d < 4 ? -1 : d > 7 ? 1 : 0) : d > 2.3 ? 1 : 0; b.x += b.fx * s * this.c.vel * dt; b.z += b.fz * s * this.c.vel * dt; const R = Math.hypot(b.x, b.z); if (R > RAIO - 1) { b.x *= (RAIO - 1) / R; b.z *= (RAIO - 1) / R; } b.anda = s; } } }
       // lacaios
       this.passoLacaios(dt);
       // perigos
       for (const z of [...this.zonas]) { z.t -= dt; if (z.t > 0) continue; this.zonas.splice(this.zonas.indexOf(z), 1); if (!z.o.abrigo) for (const j of this.vivos()) if (dist(j, z) < z.r + .1) this.ferirJ(j, z.d, z.o.chefe ? b : z); if (this.fim) return; }
-      for (const s of [...this.tiros]) { s.vida -= dt; s.x += s.dx * s.v * dt; s.z += s.dz * s.v * dt; let f = s.vida <= 0 || Math.hypot(s.x, s.z) > RAIO + .8; if (!f) for (const j of this.vivos()) if (dist(j, s) < s.r + .32) { if (j.inv > 0 && !j.bloq) { this.desviou(j); continue; } this.ferirJ(j, s.d, { x: j.x - s.dx, z: j.z - s.dz }, { lento: s.teia }); f = true; break; } if (this.fim) return; if (f) { this.tiros.splice(this.tiros.indexOf(s), 1); this.manda('tirofim', { i: s.id }); } }
+      for (const s of [...this.tiros]) { s.vida -= dt; s.x += s.dx * s.v * dt; s.z += s.dz * s.v * dt; let f = s.vida <= 0 || Math.hypot(s.x, s.z) > RAIO + .8 || this.barrado(s); if (!f) for (const j of this.vivos()) if (dist(j, s) < s.r + .32) { if (j.inv > 0 && !j.bloq) { this.desviou(j); continue; } this.ferirJ(j, s.d, { x: j.x - s.dx, z: j.z - s.dz }, { lento: s.teia }); f = true; break; } if (this.fim) return; if (f) { this.tiros.splice(this.tiros.indexOf(s), 1); this.manda('tirofim', { i: s.id }); } }
       for (const o of [...this.ondas]) { o.r += 5.2 * dt; for (const j of this.vivos()) { const d = dist(j, o); if (!o.pego.has(j.id) && Math.abs(d - o.r) < .35) { o.pego.add(j.id); this.ferirJ(j, o.d, o); } } if (this.fim) return; if (o.r > 17) this.ondas.splice(this.ondas.indexOf(o), 1); }
       for (const p of [...this.pocas]) { p.t -= dt; if (p.t <= 0) this.pocas.splice(this.pocas.indexOf(p), 1); else for (const j of this.vivos()) if (dist(j, p) < p.r) { this.ferirJ(j, this.dano * .45, null); if (this.fim) return; } }
     }
@@ -352,7 +374,7 @@ const TORRE = (() => {
   // pesoMundo: dano de verdade em 100 segundos, com os poderes que a energia permite soltar. REF: o de um herói de Força 40.000
   // A diferença real entre um novato e ele passa de 50 mil vezes; exp a encurta, para um amigo de Força menor ainda ajudar. Cada 1.000 de vida são 100 segundos desse herói
   const pesoMundo = n => n.atk * (3 * n.rit * (1 + .8 * lim(n.crit, 0, 1)) + 4.5 * n.poder * Math.min(1.1, n.regen / 35)) * 100;
-  const FIXO = { ref: 6.5e9, exp: .4, vida: 2600, aguenta: 1.28e5, doi: .17, min: .1, max: .6, pede: 20000 }, valeMundo = peso => 1000 * (peso / FIXO.ref) ** FIXO.exp;
+  const FIXO = { ref: 6.5e9, exp: .4, vida: 2850, aguenta: 1.28e5, doi: .17, min: .1, max: .6, pede: 20000 }, valeMundo = peso => 1000 * (peso / FIXO.ref) ** FIXO.exp;
   // parte da vida que um golpe de força m tira de quem o leva, já contando a defesa. Nunca derruba de uma vez só
   const doiFixo = (n, m = 1, base = FIXO.doi) => lim(m * base * (FIXO.aguenta * (1 - Math.min(.9, n.def)) / n.hp) ** FIXO.exp, FIXO.min * Math.min(1, m), FIXO.max);
   class LutaMundo extends Luta {
@@ -390,6 +412,6 @@ const TORRE = (() => {
   }
   // o que cada jogador ganha ao vencer. inedito: primeira vez neste andar
   function recompensa(andar, cls, inedito, sorte = Math.random) { const p = premio(andar); return { xp: Math.round(p.xp * (inedito ? 1.5 : 1)), moedas: Math.round(p.moedas * (inedito ? 1.5 : 1)), item: sortearItem(andar, cls, sorte, andar % 10 === 0 ? 2 : inedito ? 1 : 0) }; }
-  return { RAIO, CLS, NOVAS, CURA_CLS, MILAGRE, CANTO, URSO, ROUBA, limpaAj, CURA, ELS, ELEMS, RAROS, QUEIMA, CURA_EL, chancesEl, sortearEl, diaDe, fimDoDia, missoesDia, cacasDia, premioMissao, premioCaca, ANEL_CACA, PEIXES, PX, PTS_FEITO, sortearPeixe, POR, MAXST, MEIO, valePts, custoRefaz, REN, impedeRen, ptsRen, NIVEL_MAX, xpProx, CHEFES, chefeDe, RAR, sortearItem, bonusItem, custoMelhoria, valorVenda, MAX_U, MAX_ITENS, FOLGA_ITENS, guardarItem, numeros, forca, LOJA, FORJA, FEITO, novaAv, extrasAv, juntarAv, serveLoja, MUNDO, CICLO, cicloMundo, pesoMundo, valeMundo, doiFixo, FIXO, LutaMundo, premioMundo, REGRAS, semanaDe, fimDaSemana, desafioDe, LutaSemana, premioSemana, Luta, recompensa, forcaChefe };
+  return { RAIO, CLS, NOVAS, DEF, BARRA, CURA_CLS, MILAGRE, CANTO, URSO, ROUBA, limpaAj, CURA, ELS, ELEMS, RAROS, QUEIMA, CURA_EL, chancesEl, sortearEl, diaDe, fimDoDia, missoesDia, cacasDia, premioMissao, premioCaca, ANEL_CACA, PEIXES, PX, PTS_FEITO, sortearPeixe, POR, MAXST, MEIO, valePts, custoRefaz, REN, impedeRen, ptsRen, NIVEL_MAX, xpProx, CHEFES, chefeDe, RAR, sortearItem, bonusItem, custoMelhoria, valorVenda, MAX_U, MAX_ITENS, FOLGA_ITENS, guardarItem, numeros, forca, LOJA, FORJA, FEITO, novaAv, extrasAv, juntarAv, serveLoja, MUNDO, CICLO, cicloMundo, pesoMundo, valeMundo, doiFixo, FIXO, LutaMundo, premioMundo, REGRAS, semanaDe, fimDaSemana, desafioDe, LutaSemana, premioSemana, Luta, recompensa, forcaChefe };
 })();
 if (typeof module !== 'undefined') module.exports = TORRE;

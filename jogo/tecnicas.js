@@ -39,8 +39,8 @@ function ecoDoPoder() {
 }
 const seguraVida = () => { if (!tec('folego') || tempo - (P.tFol ?? -99) < 90) return false; P.tFol = tempo; P.hp = 1; P.inv = 1.8; avisaFolego(P); return true; };
 function avisaFolego(q) { part(q.x, .8, q.z, ['#fff3a0', '#e8415a', '#fff'], 50, { vel: 5, vy: 4 }); anel(q.x, q.z, 2.2, '#fff3a0', .6, { cresce: .6 }); flutua(q.x, 2.5, q.z, 'Último fôlego!', '#fff3a0', 22); som('nivel'); }
-Object.assign(NO_EVENTO, { desviou(o) { if (o.j === torre.eu) desvioCerto(); }, folego(o) { avisaFolego(quem(o.j)); if (o.j === torre.eu) P.inv = 1.6; } });
-{ const f = NO_EVENTO.ferido, a = NO_EVENTO.aparou; NO_EVENTO.ferido = o => { f(o); if (o.j === torre.eu) perdeDanca(); }; NO_EVENTO.aparou = o => { a(o); if (o.j === torre.eu) desvioCerto(); }; }
+Object.assign(NO_EVENTO, EVENTO_JEITO, { desviou(o) { if (o.j === torre.eu) desvioCerto(); }, folego(o) { avisaFolego(quem(o.j)); if (o.j === torre.eu) P.inv = 1.6; } });
+{ const f = NO_EVENTO.ferido, a = NO_EVENTO.aparou; NO_EVENTO.ferido = o => { f(o); if (o.j === torre.eu) perdeDanca(); }; NO_EVENTO.aparou = o => { a(o); if (o.j === torre.eu) { if (S.cls === 'monge') palmada(); desvioCerto(); } }; }
 
 // ---------- auras e o que se vê das técnicas prontas
 const coroaAura = g => { const k = coroa3d(.62); k.position.set(0, 2.45, -.55); k.rotation.x = -.3; g.add(k); return k; };

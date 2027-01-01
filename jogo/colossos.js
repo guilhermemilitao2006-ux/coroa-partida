@@ -21,7 +21,7 @@ const COLOSSOS = (() => {
   const CHAVES = Object.keys(TIPOS), dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), c2 = v => Math.round(v * 100) / 100;
   // sorteia quem vem e onde, sem repetir o último
   function sortear(sorte = Math.random, antes) { const t = CHAVES.filter(k => k !== antes?.tipo), l = LUGARES.map((_, i) => i).filter(i => i !== antes?.lugar); return { tipo: t[Math.floor(sorte() * t.length)], lugar: l[Math.floor(sorte() * l.length)] }; }
-  const VIDA = 1500, DOI = .17, PEDE = 12000; // força fixa, como a do Titã: a vida e o golpe não mudam com quem chega. PEDE: a Força que a tela recomenda
+  const VIDA = 1620, DOI = .17, PEDE = 12000; // força fixa, como a do Titã: a vida e o golpe não mudam com quem chega. PEDE: a Força que a tela recomenda
 
   class Colosso {
     constructor(tipo, lugar, o = {}) {
@@ -31,14 +31,14 @@ const COLOSSOS = (() => {
     manda(t, o = {}) { this.ev.push({ t, ...o }); }
     em(s, f) { this.ag.push({ s, f }); }
     // cada jogador do servidor passa por aqui a cada instante. vivo: está de pé
-    poe(id, x, z, vivo, n, nome) { let j = this.J.get(id); if (!j) { if (Math.hypot(x - this.cx, z - this.cz) > ALCANCE) return; this.J.set(id, j = { id, d: 0, peso: 0, on: 0, v: null }); } j.x = x; j.z = z; j.vivo = vivo; j.n = n || j.n; j.nome = nome || j.nome || ''; j.perto = vivo && Math.hypot(x - this.cx, z - this.cz) < ALCANCE; if (j.perto) j.visto = this.t; }
+    poe(id, x, z, vivo, n, nome, sumido) { let j = this.J.get(id); if (!j) { if (Math.hypot(x - this.cx, z - this.cz) > ALCANCE) return; this.J.set(id, j = { id, d: 0, peso: 0, on: 0, v: null }); } j.x = x; j.z = z; if (!sumido || j.vx === undefined) { j.vx = x; j.vz = z; } j.vivo = vivo; j.n = n || j.n; j.nome = nome || j.nome || ''; j.perto = vivo && Math.hypot(x - this.cx, z - this.cz) < ALCANCE; if (j.perto) j.visto = this.t; }
     some(id) { const j = this.J.get(id); if (j) { j.perto = j.vivo = false; } }
     perto() { return [...this.J.values()].filter(j => j.perto); }
-    alvo() { const l = this.perto(); return l[Math.floor(this.sorte() * l.length)] || { x: this.cx, z: this.cz + 2 }; }
+    alvo() { const l = this.perto(), j = l[Math.floor(this.sorte() * l.length)]; return j ? { x: j.vx, z: j.vz } : { x: this.cx, z: this.cz + 2 }; }
     // o golpe que o aparelho diz ter acertado: confere a distância e quanto aquele personagem consegue causar
     golpe(id, d, o = {}) {
       const j = this.J.get(id), b = this.b, n = j?.n; if (!n || !j.vivo || this.fim || b.some > 0 || !(d > 0)) return;
-      if (!this.confia) { const k = T.CLS[n.cls]; if (dist(j, b) > k.alc + b.r + 3.5) return; const cheio = n.atk * (6 + 8 * n.poder) * 1.5, v = j.v || (j.v = { v: cheio, t: this.t }); v.v = Math.min(cheio, v.v + (this.t - v.t) * n.atk * ((k.verba || 6) * n.rit + 3 * n.poder) * 1.5); v.t = this.t; d = Math.min(d, v.v); v.v -= d; if (d < 1) return; }
+      if (!this.confia) { const k = T.CLS[n.cls]; if (dist(j, b) > k.alc + b.r + 3.5) return; const cheio = n.atk * (6 + 8 * n.poder) * 1.5, v = j.v || (j.v = { v: cheio, t: this.t }); v.v = Math.min(cheio, v.v + (this.t - v.t) * n.atk * ((k.verba || 6) * n.rit + (3 + n.rit) * n.poder) * 1.5); v.t = this.t; d = Math.min(d, v.v); v.v -= d; if (d < 1) return; }
       const el = o.el === n.el ? n.el : '', fm = el && T.ELEMS[el].f; let k = ''; if (fm && fm === this.c.f[b.fase]) { d *= 1.5; k = 'f'; } if (fm === 'raio' && b.molha > 0) { d *= 1.4; k = 'c'; } if (b.tonto > 0) d *= 1.3; if (b.pedra > 0) { d *= .2; k = 'p'; } if (this.sorte() < n.crit) { d *= 1.8; k = 'k'; }
       if (o.molha) { b.molha = 5; b.queima = 0; } if (o.queima && T.QUEIMA.includes(el)) { b.queima = 3.2; b.qd = n.atk * .28; b.qj = id; }
       this.tira(j, Math.max(1, Math.round(d * (.9 + this.sorte() * .2))), k, el);
@@ -94,7 +94,7 @@ const COLOSSOS = (() => {
       if (b.segue > 0) { b.segue -= dt; const a = this.perto().sort((p, q) => dist(p, b) - dist(q, b))[0]; if (a) { const d = dist(a, b) || 1, p = this.cabe(b.x + (a.x - b.x) / d * Math.min(d, 6.5 * dt), b.z + (a.z - b.z) / d * Math.min(d, 6.5 * dt)); b.x = p.x; b.z = p.z; } }
       if (b.cura > 0) { b.cura -= dt; if (b.corta > b.max * .012) { b.cura = 0; b.tonto = 2; b.t = 2.2; this.manda('cortou'); } else if (b.cura <= 0) { const n = Math.min(b.max - b.hp, b.max * .07); b.hp += n; this.manda('curou'); } }
       const l = this.perto(); if (!l.length) { b.q = 0; b.t = Math.max(b.t, 1); return; } // sem ninguém por perto ele espera, com a vida que tem
-      b.t -= dt; if (b.t <= 0) b.t = this.golpear() + Math.max(.55, 1.35 - .3 * b.fase); else if (b.t < 1.3 && !b.vai && !b.some && b.tonto <= 0 && !b.cura) { b.q = 0; const a = l.sort((p, q) => dist(p, b) - dist(q, b))[0], d = dist(a, b); this.vira(a); if (d > 2) { const p = this.cabe(b.x + b.fx * this.c.vel * dt, b.z + b.fz * this.c.vel * dt); b.x = p.x; b.z = p.z; b.q = 1; } }
+      b.t -= dt; if (b.t <= 0) b.t = this.golpear() + Math.max(.55, 1.35 - .3 * b.fase); else if (b.t < 1.3 && !b.vai && !b.some && b.tonto <= 0 && !b.cura) { b.q = 0; const a = l.map(j => ({ x: j.vx, z: j.vz })).sort((p, q) => dist(p, b) - dist(q, b))[0], d = dist(a, b); this.vira(a); if (d > 2) { const p = this.cabe(b.x + b.fx * this.c.vel * dt, b.z + b.fz * this.c.vel * dt); b.x = p.x; b.z = p.z; b.q = 1; } }
       // com mais gente, ele atinge mais lugares ao mesmo tempo
       if ((this.tx -= dt) <= 0) { this.tx = 3; for (let i = 0; i < Math.floor(l.length / 3); i++) { const a = this.alvo(); this.zona(a.x, a.z, 1.5, 1, 1); } }
     }

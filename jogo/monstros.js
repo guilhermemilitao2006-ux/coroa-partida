@@ -91,7 +91,7 @@ function passoGig(dt, dL) {
   if (!rede) { // solo: o próprio aparelho sorteia e move o gigante
     const k = COLOSSOS.ciclo(relogioMundo()); if (gig && (!gig.luta || gig.n !== k.n || !k.aberto) && !gig.fim) { if (gig.luta) { gig.luta.acaba('fugiu'); gig.luta.ev.splice(0).forEach(o => NO_GIG[o.t](o)); } else tiraGig(); }
     if (S.falou && !(navigator.webdriver && !window.comGig) /* os testes de outras partes rodam sem gigante */ && k.aberto && S.gig !== k.n && gig?.n !== k.n && !torre) { const q = COLOSSOS.sortear(Math.random, gigVisto); gigVisto = q; chegaGig(k.n, q.tipo, q.lugar, new COLOSSOS.Colosso(q.tipo, q.lugar, { confia: 1, resta: k.resta })); }
-    if (gig?.luta && !gig.fim && modo === 'jogo' && !torre) { const L = gig.luta; L.poe('eu', P.x, P.z, naSuperficie(), meusNumeros(), S.nome); L.passo(dL); fotoGig(L.foto()); L.resta = Math.max(.01, k.resta); for (const o of L.ev.splice(0)) NO_GIG[o.t](o); }
+    if (gig?.luta && !gig.fim && modo === 'jogo' && !torre) { const L = gig.luta; L.poe('eu', P.x, P.z, naSuperficie(), meusNumeros(), S.nome, P.fumaca > 0); L.passo(dL); fotoGig(L.foto()); L.resta = Math.max(.01, k.resta); for (const o of L.ev.splice(0)) NO_GIG[o.t](o); }
   } else if (gig?.luta) tiraGig();
   if (premGig && modo === 'jogo' && !torre && (premGig.t -= dt) <= 0) { const R = premGig; premGig = null; painelGig(R); }
   if (rede && gig) { const v = modo === 'jogo' ? 1 : 0; if (v !== gig.vivo) { gig.vivo = v; rede.envia({ t: 'gig', v }); } }

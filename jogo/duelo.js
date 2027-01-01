@@ -20,7 +20,7 @@ const DUELO = (() => {
     }
     novaRodada() {
       this.rodada++; this.esp = 3.4; this.entre = 0; this.resta = TEMPO; this.tiros = []; this.ag = []; let i = 0;
-      for (const j of this.J.values()) { const s = i++ ? -1 : 1; Object.assign(j, { x: 0, z: 6 * s, fx: 0, fz: -s, hp: j.max, inv: 0, bloq: 0, bolha: 0, tBolha: 0, chuva: 0, caido: 0, frascos: 1, en: j.n.energia, cdPod: 0, cdDef: 0, cdEsp: 0, dura: 0, canto: 0, urso: 0, cdMil: 0, tr: -9, queima: 0, verba: {}, folga: 6 }); this.manda('puxa', { j: j.id, x: j.x, z: j.z, so: j.id }); }
+      for (const j of this.J.values()) { const s = i++ ? -1 : 1; Object.assign(j, { x: 0, z: 6 * s, fx: 0, fz: -s, hp: j.max, inv: 0, bloq: 0, bolha: 0, tBolha: 0, chuva: 0, caido: 0, frascos: 1, en: j.n.energia, cdPod: 0, cdDef: 0, cdEsp: 0, dura: 0, canto: 0, urso: 0, cdMil: 0, guarda: 0, postura: 0, palma: 0, some: 0, barr: null, tr: -9, queima: 0, verba: {}, folga: 6 }); this.manda('puxa', { j: j.id, x: j.x, z: j.z, so: j.id }); }
       this.manda('rodada', { n: this.rodada });
     }
     vivos() { const v = super.vivos(); return this.so ? v.filter(j => j === this.so) : v; }
@@ -41,6 +41,8 @@ const DUELO = (() => {
     }
     leva(e, d, j, o = {}) {
       if (e.inv > 0) { if (this.t - (e.te || -9) > .5) { e.te = this.t; this.manda('esquivou', { j: e.id }); } return; }
+      if (e.barr) { const b = e.barr, x = j.x - b.x, z = j.z - b.z, f = x * b.fx + z * b.fz, k = T.BARRA.longe / (f + T.BARRA.longe); if (f > .2 && Math.abs(x * b.fz - z * b.fx) * k < T.BARRA.meio) { d *= .35; this.manda('bloqueou', { j: e.id }); } }
+      { const k = this.segura(e); if (k) { if (e.id === this.robo?.id && k !== 'palma' && dist(j, e) < 3.3) this.em(.12, () => { if (!j.caido && !e.caido && dist(j, e) < 3.6) this.leva(j, e.n.atk * (k === 'postura' ? 2 : 1.1), e, { el: e.n.el }); }); return; } }
       if (e.bloq) { const q = dist(j, e) || 1; if (((j.x - e.x) * e.fx + (j.z - e.z) * e.fz) / q > -.1) { if (this.t - e.bloq < .3) { e.inv = .35; this.manda('aparou', { j: e.id }); return; } d *= .3; this.manda('bloqueou', { j: e.id }); } }
       let k = ''; if (this.sorte() < j.n.crit) { d *= 1.5; k = 'k'; } if (e.dura > 0) d *= .5; if (e.urso > 0) d *= .7; if (e.bolha > 0) { const a = Math.min(e.bolha, d); e.bolha -= a; d -= a; } d = Math.round(d * (.95 + this.sorte() * .1)); if (d < 1) return;
       const el = o.el === j.n.el ? o.el : ''; if (o.queima && T.QUEIMA.includes(el)) { e.queima = 2.2; e.qd = Math.max(1, Math.round(j.n.atk * .18)); e.qj = j.id; e.tq = .55; } this.fere(e, d, j.id, k, el);
@@ -54,27 +56,27 @@ const DUELO = (() => {
       if (this.fim) return; this.t += dt; if (this.esp > 0) { this.esp -= dt; if (this.esp <= 0) this.manda('valendo'); return; } if (this.entre > 0) { this.entre -= dt; if (this.entre <= 0) this.ultima ? this.acaba('duelo') : this.novaRodada(); return; }
       const pr = this.ag.filter(a => (a.s -= dt) <= 0); if (pr.length) { this.ag = this.ag.filter(a => a.s > 0); for (const a of pr) if (!this.fim && !this.entre) a.f(); if (this.entre > 0) return; }
       for (const j of [...this.J.values()]) {
-        for (const k of ['inv', 'cdDef', 'cdPod', 'cdEsp', 'tBolha', 'dura', 'tSalto', 'canto', 'urso', 'cdMil']) j[k] = Math.max(0, j[k] - dt); if (!j.tBolha) j.bolha = 0; j.en = Math.min(125, j.en + (j.n.regen * 1.2 + 1) * dt); j.folga = Math.min(j.tSalto > 0 ? 13 : 7, j.folga + (j.n.vel * 1.35 + 1) * dt);
+        this.relogios(j, dt); if (!j.tBolha) j.bolha = 0; j.en = Math.min(125, j.en + (j.n.regen * 1.2 + 1) * dt); j.folga = Math.min(j.tSalto > 0 ? 13 : 7, j.folga + (j.n.vel * 1.35 + 1) * dt);
         if (j.chuva > 0) { j.chuva -= dt; j.tc -= dt; if (j.tc <= 0) { j.tc = .7; if (Math.hypot(j.x - j.cx, j.z - j.cz) < 4.2) this.curar(j, j.max * .045); } }
         if (j.queima > 0) { j.queima -= dt; j.tq -= dt; if (j.tq <= 0) { j.tq = .55; this.fere(j, j.qd, j.qj, 'q', this.J.get(j.qj)?.n.el || 'fogo'); if (this.entre > 0) return; } }
       }
       if (this.robo) this.pensa(dt); if (this.entre > 0) return;
-      for (const s of [...this.tiros]) { s.vida -= dt; s.x += s.dx * s.v * dt; s.z += s.dz * s.v * dt; let f = s.vida <= 0 || Math.hypot(s.x, s.z) > T.RAIO + .8 || this.pilar(s.x, s.z); const de = this.J.get(s.de), e = de && this.outro(de); if (!f && e && !e.caido && dist(e, s) < s.r + .35) { this.leva(e, s.d, de, { el: de.n.el, queima: s.q }); f = 1; } if (this.entre > 0) return; if (f) { this.tiros.splice(this.tiros.indexOf(s), 1); this.manda('tirofim', { i: s.id }); } }
+      for (const s of [...this.tiros]) { s.vida -= dt; s.x += s.dx * s.v * dt; s.z += s.dz * s.v * dt; let f = s.vida <= 0 || Math.hypot(s.x, s.z) > T.RAIO + .8 || this.pilar(s.x, s.z) || this.barrado(s); const de = this.J.get(s.de), e = de && this.outro(de); if (!f && e && !e.caido && dist(e, s) < s.r + .35) { this.leva(e, s.d, de, { el: de.n.el, queima: s.q }); f = 1; } if (this.entre > 0) return; if (f) { this.tiros.splice(this.tiros.indexOf(s), 1); this.manda('tirofim', { i: s.id }); } }
       if ((this.resta -= dt) <= 0) { const [a, b] = [...this.J.values()], d = a.hp / a.max - b.hp / b.max; this.manda('tempo'); this.ponto(Math.abs(d) < .01 ? null : d > 0 ? a : b); }
     }
     pilar(x, z) { return PILARES.some(p => Math.abs(p[0] - x) < .55 && Math.abs(p[1] - z) < .55); }
 
     // ----- robô de treino: mantém a distância da classe dele, erra de propósito e às vezes desvia
-    reage(j, a) { const R = this.robo, r = this.J.get(R.id); if (r.caido || a === 'def' || this.sorte() > R.desvia || dist(r, j) > T.CLS[j.n.cls].alc) return; R.lado = this.sorte() < .5 ? 1 : -1; R.foge = .45; if (r.n.cls === 'cavaleiro') this.em(.08, () => { r.bloq = this.t; this.em(.6, () => { r.bloq = 0; }); }); else if (a !== 'atq' && a !== 'tir' || this.sorte() < .3) this.em(.1, () => { if (r.cdDef > 0) return; this.acao(r.id, 'def'); r.cdDef = 2.4; if (r.n.cls !== 'barbaro' && r.n.cls !== 'sacerdote') this.anda(r, -(j.z - r.z) * R.lado, (j.x - r.x) * R.lado, 3); }); }
+    reage(j, a) { const R = this.robo, r = this.J.get(R.id); if (r.caido || a === 'def' || this.sorte() > R.desvia || dist(r, j) > T.CLS[j.n.cls].alc) return; R.lado = this.sorte() < .5 ? 1 : -1; R.foge = .45; if (r.n.cls === 'cavaleiro') this.em(.08, () => { r.bloq = this.t; this.em(.6, () => { r.bloq = 0; }); }); else if (a !== 'atq' && a !== 'tir' || this.sorte() < .3) this.em(.1, () => { if (r.cdDef > 0) return; this.acao(r.id, 'def'); r.cdDef = 2.4; if (T.DEF[r.n.cls].salto) this.anda(r, -(j.z - r.z) * R.lado, (j.x - r.x) * R.lado, 3); }); }
     anda(r, dx, dz, n) { const h = Math.hypot(dx, dz) || 1; for (let k = 0; k < n; k += .1) { const x = r.x + dx / h * .1, z = r.z + dz / h * .1; if (Math.hypot(x, z) > T.RAIO - .3 || this.pilar(x, z)) return false; r.x = x; r.z = z; } return true; }
     pensa(dt) {
-      const R = this.robo, r = this.J.get(R.id), e = r && this.outro(r); if (!e || r.caido || e.caido) return; const perto = T.CLS[r.n.cls].perto, d = dist(r, e) || 1, ux = (e.x - r.x) / d, uz = (e.z - r.z) / d, quer = perto ? 1.3 : 5.5; r.fx = ux; r.fz = uz;
+      const R = this.robo, r = this.J.get(R.id), e = r && this.outro(r); if (!e || r.caido || e.caido) return; const perto = T.CLS[r.n.cls].perto, d = dist(r, e) || 1, ux = (e.x - r.x) / d, uz = (e.z - r.z) / d, meia = r.n.cls === 'domador', quer = perto ? 1.3 : meia ? 3.4 : 5.5; r.fx = ux; r.fz = uz;
       if ((R.tl -= dt) <= 0) { R.tl = .8 + this.sorte() * 1.2; R.lado = this.sorte() < .5 ? 1 : -1; } R.foge = Math.max(0, (R.foge || 0) - dt); R.pod -= dt; R.t -= dt;
       const s = R.foge > 0 ? 0 : d > quer + .4 ? 1 : d < quer - 1.6 ? -1 : 0, l = R.foge > 0 ? 1.4 : perto && s ? .25 : .7, passo = r.n.vel * (r.bloq ? .4 : R.t > -.1 && R.t < .12 ? .5 : .9) * dt, q0 = r.x + r.z; if (!this.anda(r, ux * s - uz * l * R.lado, uz * s + ux * l * R.lado, passo)) { R.lado *= -1; this.anda(r, -uz * R.lado, ux * R.lado, passo); } r.q = R.bate > this.t ? 4 : Math.abs(r.x + r.z - q0) > .001 ? Math.floor(this.t * 8) % 4 : 0;
       if (r.hp < r.max * .35 && r.frascos && this.sorte() < dt) this.acao(r.id, 'poc'); if (R.t > 0 || r.bloq) return; const mira = Math.atan2(ux, uz) + (this.sorte() - .5) * 2 * R.erro, gasta = f => { R.bate = this.t + .25; this.acao(r.id, f, { fx: Math.sin(mira), fz: Math.cos(mira) }); }, atira = (a, v, dn, o) => { this.tiro(r.x + ux * .5, r.z + uz * .5, a, v, r.n.atk * dn, o); this.tiros[this.tiros.length - 1].de = r.id; this.tiros[this.tiros.length - 1].q = o.q; };
       const colado = (al, dn, t, q) => this.em(t, () => { if (!r.caido && !e.caido && dist(r, e) < al) this.leva(e, r.n.atk * dn, r, { el: r.n.el, queima: q }); });
       if (R.pod <= 0 && r.en >= 35 && r.cdPod <= 0 && d < (perto ? 3 : 9)) { R.pod = 3.5 + this.sorte() * 3 + R.pensa * 4; R.t = .7 + R.pensa; gasta('pod'); if (perto) colado(3, 2, .45, 1); else for (const h of [-.2, 0, .2]) atira(mira + h, 9.5, .95, { vida: 1.1, r: .4, q: 1 }); return; }
-      if (perto ? d < 2.1 : d < 9) { R.t = (perto ? .5 : .5) + R.pensa * (.7 + this.sorte() * .6); gasta('atq'); if (perto) colado(2.3, r.n.cls === 'barbaro' || r.n.cls === 'samurai' ? 1.9 : 1.6, .2, 0); else atira(mira, r.n.cls === 'arqueira' ? 13 : 10.5, 1.1, { vida: .95, r: .25 }); }
+      if (d < (perto ? 2.1 : meia ? 4.8 : 9)) { R.t = (perto ? .5 : .5) + R.pensa * (.7 + this.sorte() * .6); gasta('atq'); if (perto) colado(2.3, r.n.cls === 'barbaro' || r.n.cls === 'samurai' ? 1.9 : 1.6, .2, 0); else if (meia) colado(5.2, 1.1, .22, 0); else atira(mira, r.n.cls === 'arqueira' ? 13 : 10.5, 1.1, { vida: .95, r: .25 }); }
     }
     foto() { const f = super.foto(); f.b = [0, -30, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0]; f.e = this.esp > 0 ? Math.max(1, Math.ceil(this.esp - .4)) : 0; f.r = Math.max(0, Math.ceil(this.resta)); f.p = { ...this.p }; f.n = this.rodada; return f; }
   }

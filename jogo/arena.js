@@ -44,7 +44,7 @@ function treinar(k) { if (rede) { rede.guarda(); return rede.envia({ t: 'duelo',
 
 // ---------- durante a luta
 // no duelo a mira automática trava no rival mesmo andando de lado, e quem atira aponta para onde o rival vai estar quando o tiro chegar
-function antecipa() { const c = torre.chefe, d = dist(c, P), v = eu().vt || 11.5; if (c.hp <= 0 || d > 10) return false; const k = d / v, x = c.x + (torre.vx || 0) * k - P.x, z = c.z + (torre.vz || 0) * k - P.z, h = Math.hypot(x, z) || 1; mira = { fx: x / h, fz: z / h, d: h }; return true; }
+function antecipa() { const c = torre.chefe, d = dist(c, P), v = eu().vt || 11.5; if (c.hp <= 0 || d > 10) return false; const k = d / v, x = c.x + (torre.vx || 0) * k - P.x, z = c.z + (torre.vz || 0) * k - P.z, h = Math.hypot(x, z) || 1; mira = { fx: x / h, fz: z / h, d: h, auto: 1 }; return true; }
 function fotoDuelo(f) { const T = torre; for (const j of f.j) if (j[0] === T.eu) { P.hp = j[5]; P.bolha = j[10]; T.frascos = j[11]; T.caido = j[8]; } else { T.chefe.hp = j[8] ? 0 : j[5]; T.chefe.max = j[6]; if (j[0] === 'robo') { const a = amigos.get('robo'); if (a) Object.assign(a, { ax: TC.x + j[1], az: TC.z + j[2], afx: j[3], afz: j[4], hp: j[5], max: j[6], aq: j[7], caido: j[8], luta: 1 }); } else if (rede) rede.amigoNaLuta(j); } }
 function passoDuelo(dt) {
   const T = torre, f = T.foto; if (f.e || T.trava > 0) { T.trava = Math.max(0, (T.trava || 0) - dt); if (T.casa) { P.x = T.casa[0]; P.z = T.casa[1]; } P.vx = P.vz = 0; P.atq = P.cdDef = P.cdPoder = .12; }
@@ -59,9 +59,9 @@ function passoDuelo(dt) {
 // desenha o golpe do rival, para dar tempo de desviar. O dano quem conta são as regras
 function gestoRival(o) {
   const a = quem(o.j), cls = torre.rival.cls, E = ELEM[torre.rival.el], C = CLASSES[cls], x = TC.x + o.x, z = TC.z + o.z, ang = Math.atan2(-o.fz, o.fx), robo = o.j === 'robo';
-  if (o.a === 'atq' || o.a === 'tir') { const vt = C.vt || 11.5, fl = cls === 'arqueira' || cls === 'domador'; if (C.perto && o.a === 'atq' || a?.aj?.[0] === 7) { anel(x + o.fx * .2, z + o.fz * .2, 2, E.claro, .2, { arco: 2, ang, y: .7 }); som('golpe'); } else if (!robo) { tiro(x + o.fx * .5, z + o.fz * .5, o.fx, o.fz, vt, { dono: 'x', cor: E.cor, cor2: fl ? '#fff6e0' : E.claro, r: 0, vida: cls === 'arqueira' ? .65 : .75, flecha: fl }); som(fl ? 'flecha' : o.a === 'tir' ? 'golpe' : 'magia'); } }
+  if ((o.a === 'atq' || o.a === 'tir') && (!robo || C.perto || cls === 'domador')) { if (a?.aj?.includes(7)) { arco(x, z, o.fx, o.fz, 2, 2, E.claro, .2); som('golpe'); } else golpeVisto(cls, x, z, o.fx, o.fz, E, o.a); }
   if (o.a === 'pod') { som(E.som || torre.rival.el); part(x, .8, z, [E.cor, E.claro, '#fff'], 26, { vel: 5 }); anel(x, z, 2.8, E.cor, .45, { cheio: 1, op: .35, pisca: 1 }); if (!robo) for (let i = 1; i < (C.perto ? 3 : 7); i++) depois(i * .05, () => { part(x + o.fx * i * 1.3, .5, z + o.fz * i * 1.3, [E.cor, E.claro], 9, { vel: 2.5 }); anel(x + o.fx * i * 1.3, z + o.fz * i * 1.3, 1, E.cor, .3, { op: .6 }); }); }
-  if (o.a === 'def') { part(x, .8, z, ['#fff', E.claro], 16, { vel: 4 }); som(cls === 'barbaro' ? 'grito' : 'some'); if (cls === 'barbaro' && a) anel(x, z, 2.4, E.claro, .35, { cresce: .5 }); }
+  if (o.a === 'def') defesaVista(cls, a, x, z, o.fx, o.fz, E);
   if (o.a === 'esp') { som('quebra'); tremor = Math.max(tremor, .25); for (const [r, t] of [[2, .12], [3.6, .28], [5.4, .46]]) anel(x, z, r, E.cor, t, { cresce: .2 }); part(x, .8, z, [E.cor, '#fff'], 40, { vel: 8 }); }
 }
 Object.assign(NO_EVENTO, {
