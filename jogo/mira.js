@@ -9,7 +9,7 @@ function formaMira(k) {
   if (k === 'atq') return perto ? arco(GOLPES[c].al[0] + bonus('alc'), GOLPES[c].largo) : c === 'arqueira' ? linha(10.4, .4) : linha(8.6, .45);
   if (k === 'def') return { mago: linha(4.6, .4), arqueira: arco(6, .5), ladino: linha(3.6, .4) }[c] || null;
   if (k === 'esp') return { arqueira: alvo(10, 3.2), cavaleiro: volta(3), mago: volta(5.4), ladino: volta(5), barbaro: volta(6.2) }[c];
-  if (LENDA[el]) return LENDA[el][c][2]; if (el === 'vento') return perto ? linha(6.2, 1.9) : linha(9.3, 1.9); if (el === 'cristal') return arco(9, .7); if (el === 'sonoro') return arco(perto ? 4.2 : 7, 1.55); if (PODER_EL[el]) return perto ? { t: 'alvo', max: 1, min: 1, r: 2.8 } : alvo(9, 2.8);
+  if (LENDA[el]) return LENDA[el][c][2]; if (el === 'vento') return perto ? linha(6.2, 1.9) : linha(9.3, 1.9); if (el === 'sonoro') return arco(perto ? 4.2 : 7, 1.55); if (PODER_EL[el]) return perto ? { t: 'alvo', max: 1, min: 1, r: 2.8 } : alvo(9, 2.8);
   return { cavaleiroraio: linha(4.6, 1.1), cavaleiroagua: volta(3), cavaleirofogo: volta(2.6), magoraio: linha(8, .7), magoagua: volta(4), magofogo: linha(8, .6), arqueiraraio: linha(10, .75), arqueiraagua: alvo(9, 2.8), arqueirafogo: arco(7.2, .9), ladinoraio: linha(7, .7), ladinoagua: volta(5), ladinofogo: volta(2.9), barbaroraio: linha(7.1, .8), barbaroagua: volta(3.4), barbarofogo: linha(6.1, 1.6) }[c + el] || M?.[el];
 }
 function desenhaMira() {
