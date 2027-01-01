@@ -77,7 +77,7 @@ function passoDiario(dt) {
 // ---------- pesca
 let pesca = null;
 const caixaP = document.createElement('div'); caixaP.id = 'pesca'; caixaP.hidden = true; document.body.append(caixaP);
-const LUGARES = { vila: { x: 12, z: 65.5, bx: 12, bz: 65.5, alc: 2.6 }, mar: { x: 36.5, z: RY + 53, bx: 36.5, bz: RY + 54.8, alc: 1.5 }, farol: { x: 9, z: RY + 28.4, bx: 9, bz: RY + 30.6, alc: 1.6 }, espelho: { x: 70, z: 34, bx: 70, bz: 32.4, alc: 1.6 }, rio: { x: 22, z: 57.4, bx: 22, bz: 56.4, alc: 1.3 }, lago: { x: 35.4, z: 25, bx: 36.6, bz: 25, alc: 1.6 } };
+const LUGARES = { vila: { x: 12, z: 65.5, bx: 12, bz: 65.5, alc: 2.6 }, mar: { x: 36.5, z: RY + 53, bx: 36.5, bz: RY + 54.8, alc: 1.5 }, farol: { x: 9, z: RY + 28.4, bx: 9, bz: RY + 30.6, alc: 1.6 }, espelho: { x: 70, z: 34, bx: 70, bz: 32.4, alc: 1.6 }, rio: { x: 22, z: 57.4, bx: 22, bz: 56.4, alc: 1.3 }, lago: { x: 35.4, z: 25, bx: 36.6, bz: 25, alc: 1.6 }, ilha: { x: 24, z: 132.6, bx: 24, bz: 134.4, alc: 1.6 } };
 function pescar(l) {
   const L = LUGARES[l], d = dist(P, { x: L.bx, z: L.bz }) || 1; P.fx = (L.bx - P.x) / d; P.fz = (L.bz - P.z) / d; P.anda = 0; pararPesca(); modo = 'pesca';
   const b = new THREE.Group(), m = (c, y) => { const q = new THREE.Mesh(new THREE.BoxGeometry(.2, .16, .2), new THREE.MeshBasicMaterial({ color: c })); q.position.y = y; b.add(q); }; m(0xe8415a, .2); m(0xffffff, .06); b.position.set(L.bx, .05, L.bz); cena.add(b); pesca = { l, b, bx: L.bx, bz: L.bz }; lancar();

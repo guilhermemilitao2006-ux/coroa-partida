@@ -1,5 +1,5 @@
 // MINAS CONGELADAS: segunda região. Fica na mesma grade do mundo, da linha MY em diante.
-const naMina = () => P.z > 97 && P.z < TY - 4;
+const naMina = () => P.z > ZS && P.z < TY - 4;
 const TOCHAS = [[16, 58], [33, 56], [20, 47], [28, 47], [6, 44], [42, 42], [21, 29], [27, 29]];
 const LUZES = [];           // luzes fixas: {x, z, r}
 const NOMES_MINEIROS = { M1: 'Tonho', M2: 'Bela', M3: 'Zeca' };
@@ -22,7 +22,7 @@ Object.assign(TIPOS, {
 });
 
 // ---------- paredes, cristais, trilhos e carrinhos ----------
-let gelM; const livreEm = (x, y) => dentro(x, y) && y > 97 && piso[id(x, y)] !== 'rocha';
+let gelM; const livreEm = (x, y) => dentro(x, y) && y > ZS && piso[id(x, y)] !== 'rocha';
 function montarMina() {
   const r = semente(404), alto = [], baixo = [], neve = [], cr = []; gelM = new THREE.MeshLambertMaterial({ color: 0x9fe4ff, emissive: 0x1f5a80, transparent: true, opacity: .72, flatShading: true });
   const escuro = new THREE.Mesh(new THREE.PlaneGeometry(LG * 3, 160), new THREE.MeshBasicMaterial({ color: 0x141a36 })); escuro.rotation.x = -Math.PI / 2; escuro.position.set(LG / 2, -.3, MY + 73); cena.add(escuro);

@@ -15,7 +15,7 @@ const cod = i => 'ABCDEF'[i].repeat(8), perfil = ([cls, el, nivel], i) => ({ id:
       await p.evaluate(([i, AREAS]) => {
         const R = window.R = { mortes: 0, golpes: 0, mata: {}, areas: {}, telas: {}, preso: [], estranho: [], torre: 0, quadros: 0, amigos: 0, gig: 0, juntos: 0, premio: null, nomeG: '' }, sol = () => { for (const k of ['KeyW', 'KeyA', 'KeyS', 'KeyD']) tecla[k] = 0; }; let meta = null, u = null, tp = 0, na = -1, area = 0, vez = i, abre = 15 + i * 4, seg = 0;
         const velho = morreu; morreu = e => { R.mata[e.tipo] = (R.mata[e.tipo] || 0) + 1; return velho(e); }; const q0 = quadro; quadro = t => { R.quadros++; return q0(t); };
-        const naArea = (n, a) => a === 'campo' ? n.x > 46 && n.z < 97 : a === 'floresta' ? n.x < 46 && n.z < 55 : zonaDe(n.z) === a;
+        const naArea = (n, a) => a === 'campo' ? n.x > 46 && n.z < 95 : a === 'floresta' ? n.x < 46 && n.x >= 0 && n.z < 55 : zonaDe(n.z) === a;
         setInterval(() => { try {
           seg += .1; sol(); if ([P.x, P.z, P.hp, P.en, S.moedas, S.xp].some(v => !Number.isFinite(v)) || P.hp > vidaMax() + 1 || S.moedas < 0) R.estranho.push([P.x, P.z, P.hp, P.en, S.moedas, S.xp].join()); R.amigos = Math.max(R.amigos, amigos.size);
           if (fala) { avancarFala(); return; } if (!$('#passe').hidden) { if (Math.random() < .1) sairPasse(); return; }
