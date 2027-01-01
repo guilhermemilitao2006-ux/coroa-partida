@@ -8,9 +8,12 @@ const TORRE = (() => {
   const ELEMS = {
     raio: { r: 0, f: 'raio', b: { rit: .05 } }, agua: { r: 0, f: 'agua', b: { cura: .4 } }, fogo: { r: 0, f: 'fogo', b: { dano: .05 } },
     vento: { r: 0, f: 'raio', b: { vel: .08 } }, gelo: { r: 0, f: 'agua', b: { def: .06 } }, terra: { r: 0, f: 'fogo', b: { vida: 15 } },
+    flora: { r: 0, f: 'agua', b: { cura: .2, vida: 8 } }, sonoro: { r: 0, f: 'raio', b: { rit: .03, vel: .04 } },
     cristal: { r: 1, f: 'raio', b: { crit: .08 } }, veneno: { r: 1, f: 'agua', b: { dano: .08 } }, magma: { r: 1, f: 'fogo', b: { poder: .15 } },
+    vulto: { r: 1, f: 'agua', b: { crit: .05, vel: .06 } }, aco: { r: 1, f: 'fogo', b: { def: .1 } },
     luz: { r: 2, f: 'raio', b: { cura: 1, poder: .12 } }, lua: { r: 2, f: 'agua', b: { rit: .1, crit: .06 } }, dragao: { r: 2, f: 'fogo', b: { dano: .12, def: .06 } },
-  }, ELS = Object.keys(ELEMS), QUEIMA = ['fogo', 'veneno', 'magma', 'dragao'], CURA_EL = { luz: [.14, .14], lua: [.12, 0] };
+    cometa: { r: 2, f: 'raio', b: { poder: .18, crit: .06 } }, fenice: { r: 2, f: 'fogo', b: { vida: 25, dano: .08 } },
+  }, ELS = Object.keys(ELEMS), QUEIMA = ['fogo', 'veneno', 'magma', 'dragao', 'fenice'], CURA_EL = { luz: [.14, .14], lua: [.12, 0], fenice: [.12, .06] };
   // a chance de cada raridade nunca muda. Dentro dela, o elemento que já saiu mais vezes (cont) fica com fatia menor
   function chancesEl(cont = {}) { const l = []; RAROS.forEach((R, r) => { const e = ELS.filter(k => ELEMS[k].r === r), m = Math.min(...e.map(k => cont[k] || 0)), w = e.map(k => 1 / (1 + .5 * ((cont[k] || 0) - m))), t = w.reduce((a, b) => a + b); e.forEach((k, i) => l.push([k, R.p * w[i] / t])); }); return l; }
   function sortearEl(ch, sorte) { let v = sorte(); for (const [k, p] of ch) if ((v -= p) < 0) return k; return ch[0][0]; }
@@ -381,6 +384,6 @@ const TORRE = (() => {
   }
   // o que cada jogador ganha ao vencer. inedito: primeira vez neste andar
   function recompensa(andar, cls, inedito, sorte = Math.random) { const p = premio(andar); return { xp: Math.round(p.xp * (inedito ? 1.5 : 1)), moedas: Math.round(p.moedas * (inedito ? 1.5 : 1)), item: sortearItem(andar, cls, sorte, andar % 10 === 0 ? 2 : inedito ? 1 : 0) }; }
-  return { RAIO, CLS, NOVAS, CURA_CLS, MILAGRE, CANTO, URSO, ROUBA, limpaAj, CURA, ELS, ELEMS, RAROS, CURA_EL, chancesEl, sortearEl, diaDe, fimDoDia, missoesDia, cacasDia, premioMissao, premioCaca, ANEL_CACA, PEIXES, PX, PTS_FEITO, sortearPeixe, POR, MAXST, MEIO, valePts, custoRefaz, REN, impedeRen, ptsRen, NIVEL_MAX, xpProx, CHEFES, chefeDe, RAR, sortearItem, bonusItem, custoMelhoria, valorVenda, MAX_U, MAX_ITENS, FOLGA_ITENS, guardarItem, numeros, forca, LOJA, FORJA, FEITO, novaAv, extrasAv, juntarAv, serveLoja, MUNDO, CICLO, cicloMundo, pesoMundo, LutaMundo, premioMundo, REGRAS, semanaDe, fimDaSemana, desafioDe, LutaSemana, premioSemana, Luta, recompensa, forcaChefe };
+  return { RAIO, CLS, NOVAS, CURA_CLS, MILAGRE, CANTO, URSO, ROUBA, limpaAj, CURA, ELS, ELEMS, RAROS, QUEIMA, CURA_EL, chancesEl, sortearEl, diaDe, fimDoDia, missoesDia, cacasDia, premioMissao, premioCaca, ANEL_CACA, PEIXES, PX, PTS_FEITO, sortearPeixe, POR, MAXST, MEIO, valePts, custoRefaz, REN, impedeRen, ptsRen, NIVEL_MAX, xpProx, CHEFES, chefeDe, RAR, sortearItem, bonusItem, custoMelhoria, valorVenda, MAX_U, MAX_ITENS, FOLGA_ITENS, guardarItem, numeros, forca, LOJA, FORJA, FEITO, novaAv, extrasAv, juntarAv, serveLoja, MUNDO, CICLO, cicloMundo, pesoMundo, LutaMundo, premioMundo, REGRAS, semanaDe, fimDaSemana, desafioDe, LutaSemana, premioSemana, Luta, recompensa, forcaChefe };
 })();
 if (typeof module !== 'undefined') module.exports = TORRE;

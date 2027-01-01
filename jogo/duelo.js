@@ -43,7 +43,7 @@ const DUELO = (() => {
       if (e.inv > 0) { if (this.t - (e.te || -9) > .5) { e.te = this.t; this.manda('esquivou', { j: e.id }); } return; }
       if (e.bloq) { const q = dist(j, e) || 1; if (((j.x - e.x) * e.fx + (j.z - e.z) * e.fz) / q > -.1) { if (this.t - e.bloq < .3) { e.inv = .35; this.manda('aparou', { j: e.id }); return; } d *= .3; this.manda('bloqueou', { j: e.id }); } }
       let k = ''; if (this.sorte() < j.n.crit) { d *= 1.5; k = 'k'; } if (e.dura > 0) d *= .5; if (e.urso > 0) d *= .7; if (e.bolha > 0) { const a = Math.min(e.bolha, d); e.bolha -= a; d -= a; } d = Math.round(d * (.95 + this.sorte() * .1)); if (d < 1) return;
-      const el = o.el === j.n.el ? o.el : ''; if (o.queima && ['fogo', 'veneno', 'magma', 'dragao'].includes(el)) { e.queima = 2.2; e.qd = Math.max(1, Math.round(j.n.atk * .18)); e.qj = j.id; e.tq = .55; } this.fere(e, d, j.id, k, el);
+      const el = o.el === j.n.el ? o.el : ''; if (o.queima && T.QUEIMA.includes(el)) { e.queima = 2.2; e.qd = Math.max(1, Math.round(j.n.atk * .18)); e.qj = j.id; e.tq = .55; } this.fere(e, d, j.id, k, el);
     }
     fere(e, d, de, k, el) { e.hp = Math.max(0, e.hp - d); this.manda('dano', { a: e.id, d, k, el, j: de }); this.manda('ferido', { j: e.id, d, l: 0, so: e.id }); if (e.hp <= 0) { e.caido = 1; e.bloq = e.bolha = e.chuva = e.queima = 0; this.ponto(this.outro(e)); } }
     ponto(w) {
