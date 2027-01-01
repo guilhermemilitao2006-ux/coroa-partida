@@ -32,7 +32,7 @@ const TORRE = (() => {
     mago: { inv: .4, cd: .9, salto: 5 }, arqueira: { inv: .4, cd: .9, salto: 5 }, ladino: { inv: .4, cd: .9, salto: 7.5 }, barbaro: { dura: 1.3, cd: 2.5 }, domador: { guarda: 1.2, cd: 1.4 },
     druida: { inv: .9, cd: 1.8, salto: 6 }, bardo: { inv: .45, cd: 1, sopro: 3.4 }, lanceira: { inv: .55, cd: 1, salto: 5.5 }, inventora: { inv: .4, cd: 1.2, barr: 3.5 }, pirata: { inv: .45, cd: 1.9, some: 1.6 },
     sacerdote: { inv: .6, cd: 1.4 }, samurai: { postura: .75, cd: 1.1 }, necromante: { inv: .9, cd: 1.8, salto: 6 }, monge: { palma: .5, cd: .65 },
-  }, BARRA = { longe: 1.1, meio: 1.3 }, SALTO_POD = { samurairaio: 6.5, mongefogo: 5.5 };
+  }, BARRA = { longe: 1.1, meio: 1.3 }, SALTO_POD = { samurairaio: 6.5, mongefogo: 5.5, samuraicometa: 6, mongefenice: 4.5, lanceiradragao: 5.5 };
   // CURA_CLS: todo poder do sacerdote cura [ele, aliados perto]; MILAGRE: o especial dele. CANTO: quanto a canção do bardo aumenta o dano; URSO: quanto o urso do druida sente dos golpes; ROUBA: vida que cada acerto do necromante devolve
   const CURA_CLS = { sacerdote: [.1, .12] }, MILAGRE = .25, CANTO = { dano: 1.15, vel: 1.1, t: 6 }, URSO = { t: 8, sente: .6 }, ROUBA = .008;
   // poder da água na torre: quanto cura a própria pessoa e os aliados perto (a chuva do mago cura aos poucos)

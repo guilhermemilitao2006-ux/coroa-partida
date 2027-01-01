@@ -60,7 +60,7 @@ function passoDuelo(dt) {
 function gestoRival(o) {
   const a = quem(o.j), cls = torre.rival.cls, E = ELEM[torre.rival.el], C = CLASSES[cls], x = TC.x + o.x, z = TC.z + o.z, ang = Math.atan2(-o.fz, o.fx), robo = o.j === 'robo';
   if ((o.a === 'atq' || o.a === 'tir') && (!robo || C.perto || cls === 'domador')) { if (a?.aj?.includes(7)) { arco(x, z, o.fx, o.fz, 2, 2, E.claro, .2); som('golpe'); } else golpeVisto(cls, x, z, o.fx, o.fz, E, o.a); }
-  if (o.a === 'pod') { som(E.som || torre.rival.el); part(x, .8, z, [E.cor, E.claro, '#fff'], 26, { vel: 5 }); anel(x, z, 2.8, E.cor, .45, { cheio: 1, op: .35, pisca: 1 }); if (!robo) for (let i = 1; i < (C.perto ? 3 : 7); i++) depois(i * .05, () => { part(x + o.fx * i * 1.3, .5, z + o.fz * i * 1.3, [E.cor, E.claro], 9, { vel: 2.5 }); anel(x + o.fx * i * 1.3, z + o.fz * i * 1.3, 1, E.cor, .3, { op: .6 }); }); }
+  if (o.a === 'pod') { som(E.som || torre.rival.el); if (LENDA[torre.rival.el]) lendaVista(torre.rival.el, x, z, o.fx, o.fz, !C.perto); part(x, .8, z, [E.cor, E.claro, '#fff'], 26, { vel: 5 }); anel(x, z, 2.8, E.cor, .45, { cheio: 1, op: .35, pisca: 1 }); if (!robo) for (let i = 1; i < (C.perto ? 3 : 7); i++) depois(i * .05, () => { part(x + o.fx * i * 1.3, .5, z + o.fz * i * 1.3, [E.cor, E.claro], 9, { vel: 2.5 }); anel(x + o.fx * i * 1.3, z + o.fz * i * 1.3, 1, E.cor, .3, { op: .6 }); }); }
   if (o.a === 'def') defesaVista(cls, a, x, z, o.fx, o.fz, E);
   if (o.a === 'esp') { som('quebra'); tremor = Math.max(tremor, .25); for (const [r, t] of [[2, .12], [3.6, .28], [5.4, .46]]) anel(x, z, r, E.cor, t, { cresce: .2 }); part(x, .8, z, [E.cor, '#fff'], 40, { vel: 8 }); }
 }
