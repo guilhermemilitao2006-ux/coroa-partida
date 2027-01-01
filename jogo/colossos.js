@@ -102,8 +102,9 @@ const COLOSSOS = (() => {
     }
     foto() { const b = this.b; return [c2(b.x), c2(b.z), c2(b.y), Math.ceil(b.hp), Math.ceil(b.max), b.q, b.fase, (b.some > 0 ? 1 : 0) | (b.pedra > 0 ? 2 : 0) | (b.tonto > 0 ? 4 : 0) | (b.pavio > 0 ? 8 : 0) | (b.cura > 0 ? 16 : 0), b.bate || 0, this.perto().length, Math.round(this.resta), b.fx < 0 ? 1 : 0]; }
   }
-  // quanto dói: cresce com o nível, para o novato aguentar alguns golpes e o veterano respeitar
-  const forca = (cls, nivel) => (T.CLS[cls].hp + (nivel - 1) * 6) * (.16 + .011 * nivel);
+  // quanto dói: cresce com o nível, para o novato aguentar alguns golpes e o veterano respeitar.
+  // n: os números de quem apanha. Cada golpe tira pelo menos uma parte da vida que a pessoa tem de verdade, e a defesa só vale metade: quem renasceu volta ao nível 1 com muita vida, e antes nem sentia
+  const forca = (cls, nivel, n) => { const f = (T.CLS[cls].hp + (nivel - 1) * 6) * (.16 + .011 * nivel); if (!n) return f; const parte = .2 + .16 * Math.min(1, (nivel + 40 * (n.ren | 0)) / 30), def = Math.min(.9, n.def || 0); return Math.max(f, n.hp * parte) * (1 - def / 2) / (1 - def); };
   // quem ajudou ganha. Uma em cada três vezes vem um item raro ou melhor; entre os 3 primeiros, com 4 ou mais na luta, sempre vem
   function premio(p, venceu, pos, de, sorte = Math.random) {
     const k = venceu ? 1 : .25, topo = venceu && de > 3 && pos <= 3, R = { xp: Math.round((20 + T.xpProx(p.nivel) * .18) * k), moedas: Math.round((40 + 6 * p.nivel) * k) };
