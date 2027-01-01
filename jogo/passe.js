@@ -4,7 +4,7 @@
 const PASSE = (() => {
   const dia = (a, m, d) => Date.UTC(a, m - 1, d) / 864e5; // o dia conta em Brasília, igual a diaDe em regras.js
   const NOME = 'Passe do Eclipse', TEMPORADA = 1, INICIO = dia(2026, 12, 26), FIM = dia(2027, 1, 31), POR_NIVEL = 150, NIVEIS = 20, TETO_LUTA = 60, LUAS_DIA = 20, LUAS_SEMANA = 100;
-  const LUTA = { mata: 1, torre: 10, chefe: 10, semana: 10, duelo: 5, titan: 15 }; // luas por batalha
+  const LUTA = { mata: 1, torre: 10, chefe: 10, semana: 10, duelo: 5, titan: 15, gigante: 10 }; // luas por batalha
   const DIARIAS = [[['mata', 20], ['critico', 15], ['poder', 15]], [['torre', 1], ['moedas', 60], ['torre', 2]], [['pesca', 3], ['mural', 1], ['titan', 1]]];
   const SEMANAIS = [[['torre', 8], ['mata', 150]], [['titan', 3], ['pesca', 12], ['mural', 6]]];
   // t: o que é; n: quanto; nos visuais, k é a prova que fica com o personagem para sempre
