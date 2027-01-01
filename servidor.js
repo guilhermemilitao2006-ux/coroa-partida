@@ -171,16 +171,16 @@ const FAZ = {
       else if (m.o === 've') { const falta = { m: 'Ainda não chegou. Costuma levar alguns segundos.' }; if (c.tPix > Date.now()) return diz(falta); c.tPix = Date.now() + 4000; if (!await LOJA.confere(raiz(p), k) && c.p === p) diz(falta); }
     } finally { c.pix = 0; }
   },
-  // gasta um Cartão de Reinício: o personagem nasce de novo, com classe, visual e elemento escolhidos pela pessoa. O elemento é da mesma raridade: cartão não vende força nem sorteio
+  // gasta um Cartão de Reinício: o personagem nasce de novo, com a classe e o visual que a pessoa escolher, e a roleta do elemento gira de novo, com as mesmas chances de quem cria um personagem. Vale para qualquer um dos dois (m.id)
   // fica o que é da pessoa (nome, login, clã, passe, visuais, o outro personagem) e as marcas de prêmio já recebido, para ninguém ganhar duas vezes. Antes, uma cópia sem e-mail nem senha vai para a pasta antes-do-reinicio
   reinicia(c, m) {
-    const p = c.p, r = raiz(p), K = r?.cartao; if (!p || c.sala || c.pensa || c.pix || m.ok !== 1 || m.id !== p.id) return; if (!K?.tem.length) return erro(c, 'Você não tem um Cartão de Reinício.');
-    const meu = p.elMeu || p.el, ap = AP.limpa(m.ap); if (!ap || !Object.hasOwn(T.CLS, m.cls) || !Object.hasOwn(T.ELEMS, m.el)) return; if (T.ELEMS[m.el].r !== T.ELEMS[meu].r) return erro(c, 'Escolha um elemento da mesma raridade do seu.');
+    const r = raiz(c.p), K = r?.cartao; if (!r || c.sala || c.pensa || c.pix || m.ok !== 1) return; const p = dupla(r).find(q => q.id === m.id); if (!p) return; if (!K?.tem.length) return erro(c, 'Você não tem um Cartão de Reinício.');
+    const meu = p.elMeu || p.el, ap = AP.limpa(m.ap); if (!ap || !Object.hasOwn(T.CLS, m.cls)) return; p.av = { ...T.novaAv(), ...p.av };
     try { const d = path.join(DADOS, 'antes-do-reinicio'), { hash: h, conta, sess, ...copia } = p; fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, `${p.id}-${Date.now()}.json`), JSON.stringify(copia)); } catch (e) { console.error('não copiei antes do reinício', p.id, e.message); return erro(c, 'Não deu certo agora. Seu cartão continua guardado. Tente de novo.'); }
-    K.usou.push(K.tem.shift()); quantos[meu]--; quantos[m.el] = (quantos[m.el] || 0) + 1; const n = nascer({ ...p, cls: m.cls, el: m.el, ap }); n.av.passe = p.av.passe; n.av.dia = p.av.dia;
+    K.usou.push(K.tem.shift()); quantos[meu]--; const ch = T.chancesEl(quantos), el = T.sortearEl(ch, () => crypto.randomInt(2 ** 32) / 2 ** 32); quantos[el] = (quantos[el] || 0) + 1; const n = nascer({ ...p, cls: m.cls, el, ap }); n.av.passe = p.av.passe; n.av.dia = p.av.dia;
     for (const k of ['dono', 'irmao', 'ult', 'conta', 'sess', 'pago', 'luasTeste', 'cartao', 'gig', 'mundo', 'claSem']) if (p[k] !== undefined) n[k] = p[k]; if (p.luxo) n.luxo = { tem: p.luxo.tem, usa: p.luxo.usa.filter(k => !PA.LUXO[k]?.cls || PA.LUXO[k].cls === m.cls) };
     for (const k in p) delete p[k]; Object.assign(p, n); ranking = ranking.filter(q => q.id !== p.id); rankArena = rankArena.filter(q => q.id !== p.id); rankSem = rankSem.filter(q => q.id !== p.id);
-    suja(p); suja(r); gravar(); console.log('cartão usado', p.id); c.nAv = 0; entra(c, p, undefined, undefined, c.cod); manda(c, { t: 'reiniciou' });
+    r.ult = p.id; suja(c.p); suja(p); suja(r); gravar(); memoria.set(r.id, r); console.log('cartão usado', p.id); c.nAv = 0; entra(c, p, undefined, ch, c.cod); manda(c, { t: 'reiniciou' });
   },
   // só a pedido da pessoa: cobra as moedas e volta ao nível 1. A história, os itens e o andar da torre ficam
   renascer(c) { const p = c.p; if (!p || c.grupo?.luta) return; const m = T.impedeRen(p); if (m) return erro(c, m); const n = T.ptsRen(p); p.moedas = Math.round((p.moedas - T.REN.custo[p.ren | 0]) * 100) / 100; for (const k in p.st) p.st[k] = 0; Object.assign(p, { nivel: 1, xp: 0, ren: (p.ren | 0) + 1, pts: n }); mudou(c, 1); if (c.grupo && c.sala) avisaGrupos(c.sala); },
