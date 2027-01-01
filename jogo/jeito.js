@@ -44,7 +44,7 @@ const VISTO = {
   monge(g, al, fim, cor) { const s = P.combo % 2 ? .35 : -.35, x = P.x + P.fx * (al - .5) - P.fz * (fim ? 0 : s), z = P.z + P.fz * (al - .5) + P.fx * (fim ? 0 : s); anel(x, z, fim ? .8 : .4, fim ? '#ffd08a' : '#fff6e0', fim ? .22 : .13, { cheio: 1, cresce: .5, y: .8 }); if (fim) { P.pulinho = .2; risco(P.x - P.fx * .9, P.z - P.fz * .9, P.fx, P.fz, 2.4, .5, cor, .2); part(x, .8, z, ['#ffd08a', '#fff'], 10, { vel: 5 }); } },
 };
 function golpear() {
-  const g = GOLPES[S.cls], n = g.t.length; mirar(g.al.at(-1) + .4, -.2) || mirar(g.al[0], -1); P.combo = P.tCombo > 0 ? (P.combo + 1) % n : 0; const i = P.combo, fim = i === n - 1; P.atq = g.t[i] / ritmo(); P.tCombo = .4 + g.t[i];
+  const g = GOLPES[S.cls], n = g.t.length; mirar(g.al.at(-1) + .4, -.2) || mirar(g.al[0], -1.1); P.combo = P.tCombo > 0 ? (P.combo + 1) % n : 0; const i = P.combo, fim = i === n - 1; P.atq = g.t[i] / ritmo(); P.tCombo = .4 + g.t[i];
   const fg = P.chamas > 0, al = g.al[i] + (fg ? .7 : 0) + bonus('alc'), roda = fim && g.volta, d = fg ? ataque() * (1.3 + .35 * (poder() - 1)) : batida(), o = { el: S.el, corte: 1, poder: fg, queima: fg };
   VISTO[S.cls](g, al, fim, corGolpe(fg ? '#ff8a3a' : fim ? ELEM[S.el].claro : '#ffffff')); const av = fim && g.avf || g.av; mover(P, P.fx * av, P.fz * av); som('golpe'); brasas(al);
   area(P.x, P.z, al, d * g.m[i], { ...o, arco: roda ? undefined : g.arco ?? -.1, kb: g.kb[i], atordoa: fim ? g.at : 0 });
@@ -109,7 +109,7 @@ Object.assign(DEFESA, {
   // desvia o golpe com a mão. No tempo certo, a defesa volta na hora
   monge() { usaDef(.8); P.palma = .45; risco(P.x + P.fx * .5 - P.fz * .5, P.z + P.fz * .5 + P.fx * .5, P.fz, -P.fx, 1, .5, '#ffd08a', .3, { y: 1 }); anel(P.x, P.z, .9, '#ffd08a', P.palma, { seg: P, y: .6, op: .6 }); som('golpe'); },
   // some e surge nas costas do inimigo mais perto: por um instante os golpes nele valem mais
-  ladino() { const m = mirar(5.2, -1), v = m && costas(m); avisaDef(); const c = ['#4a3f6e', '#1d1626', ELEM[S.el].cor]; if (v) { deslocar(v.fx, v.fz, v.k, c); P.fx = -v.fx; P.fz = -v.fz; P.alvoC = m; P.tCostas = tempo + 2; } else deslocar(P.fx, P.fz, ateOnde(P.fx, P.fz, 3.6, false), c); intocavel(.4); P.cdDef = 1.1; som('some'); },
+  ladino() { const m = mirar(5.2, -1.1), v = m && costas(m); avisaDef(); const c = ['#4a3f6e', '#1d1626', ELEM[S.el].cor]; if (v) { deslocar(v.fx, v.fz, v.k, c); P.fx = -v.fx; P.fz = -v.fz; P.alvoC = m; P.tCostas = tempo + 2; } else deslocar(P.fx, P.fz, ateOnde(P.fx, P.fz, 3.6, false), c); intocavel(.4); P.cdDef = 1.1; som('some'); },
 });
 // o golpe caiu em cima de quem estava esperando por ele. Devolve o que aconteceu, ou nada
 function seguraGolpe(de) {
@@ -117,7 +117,7 @@ function seguraGolpe(de) {
   if (P.postura > 0) { P.inv = .55; revida(); return 'contra'; } if (P.guarda > 0) { P.inv = .55; loboSegura(); return 'guarda'; }
 }
 function palmada() { P.palma = 0; P.cdDef = 0; P.fluxo = Math.min(10, (P.fluxo || 0) + 3); P.tFluxo = tempo; part(P.x + P.fx * .6, .9, P.z + P.fz * .6, ['#ffd08a', '#fff'], 14, { vel: 5 }); }
-function revida() { P.postura = 0; P.atq = .3; const E = ELEM[S.el]; flutua(P.x, 2.5, P.z, 'Contra-golpe!', '#ffffff', 20); for (let i = 0; i < 4; i++) { const a = i * PI / 2 + .6; risco(P.x - Math.sin(a) * 1.5, P.z - Math.cos(a) * 1.5, Math.sin(a), Math.cos(a), 3.2, .3, i % 2 ? E.cor : '#fff', .24); } anel(P.x, P.z, 3, '#fff', .25, { cresce: .2 }); tremor = Math.max(tremor, .22); som('quebra'); area(P.x, P.z, 3, batida() * 2.2, { el: S.el, kb: 7, atordoa: 1, corte: 1 }); }
+function revida() { P.postura = 0; P.atq = .3; const E = ELEM[S.el]; flutua(P.x, 2.5, P.z, 'Contra-golpe!', '#ffffff', 20); for (let i = 0; i < 4; i++) { const a = i * PI / 2 + .6; risco(P.x - Math.sin(a) * 1.5, P.z - Math.cos(a) * 1.5, Math.sin(a), Math.cos(a), 3.2, .3, i % 2 ? E.cor : '#fff', .24); } anel(P.x, P.z, 3, '#fff', .25, { cresce: .2 }); tremor = Math.max(tremor, .22); som('quebra'); const c = P.contra; P.contra = 0; area(P.x, P.z, 3, batida() * 2.2, { el: S.el, kb: 7, atordoa: 1, corte: 1 }); P.contra = c; /* a técnica do contra-ataque fica para o golpe seguinte */ }
 function loboSegura() { P.guarda = 0; flutua(P.x, 2.4, P.z, 'O lobo segurou!', '#cfd4e0', 18); som('bloqueio'); const l = lobo(); if (!l) return; part(l.x, .7, l.z, ['#cfd4e0', '#fff'], 14, { vel: 4 }); const e = pertoDo(l, 3); if (e) mordida(l, e, 1.1, { atordoa: .9, kb: 4 }); }
 const EVENTO_JEITO = {
   contra(o) { if (o.j === torre.eu) return revida(); const q = quem(o.j); anel(q.x, q.z, 3, '#fff', .25, { cresce: .2 }); part(q.x, 1, q.z, ['#fff'], 14, { vel: 5 }); },
