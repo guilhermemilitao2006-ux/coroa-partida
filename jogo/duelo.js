@@ -3,8 +3,8 @@
 const DUELO = (() => {
   const T = typeof module !== 'undefined' ? require('./regras.js') : TORRE, dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), r2 = v => Math.round(v * 100) / 100;
   // v: vida na arena; d: peso do dano. Quem luta colado bate mais rápido, por isso cada golpe pesa menos
-  const FORCA = { cavaleiro: { v: 620, d: .85 }, mago: { v: 480, d: .92 }, arqueira: { v: 480, d: .92 }, ladino: { v: 480, d: .66 }, barbaro: { v: 660, d: .74 },
-    domador: { v: 500, d: .87 }, druida: { v: 480, d: .94 }, bardo: { v: 480, d: .96 }, lanceira: { v: 570, d: .84 }, inventora: { v: 480, d: .93 }, pirata: { v: 560, d: .82 }, sacerdote: { v: 470, d: .9 }, samurai: { v: 580, d: .72 }, necromante: { v: 470, d: .92 }, monge: { v: 540, d: .68 } };
+  const FORCA = { cavaleiro: { v: 620, d: .708 }, mago: { v: 480, d: .831 }, arqueira: { v: 480, d: .92 }, ladino: { v: 480, d: .66 }, barbaro: { v: 660, d: .897 },
+    domador: { v: 500, d: .69 }, druida: { v: 480, d: .815 }, bardo: { v: 480, d: .895 }, lanceira: { v: 570, d: .84 }, inventora: { v: 480, d: .715 }, pirata: { v: 560, d: .82 }, sacerdote: { v: 470, d: .861 }, samurai: { v: 580, d: .911 }, necromante: { v: 470, d: .797 }, monge: { v: 540, d: .68 } };
   const TEMPO = 60, VITORIAS = 2, MAX_RODADAS = 5, PILARES = [[-4, -3], [4, -3], [-4, 3], [4, 3]], NIVEL_MIN = 3;
   const ROBOS = [
     { nome: 'Aprendiz', v: .75, d: .55, pensa: .55, desvia: .15, erro: .35, m: 10 },

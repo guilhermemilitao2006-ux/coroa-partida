@@ -17,12 +17,13 @@ const TORRE = (() => {
   // a chance de cada raridade nunca muda. Dentro dela, o elemento que já saiu mais vezes (cont) fica com fatia menor
   function chancesEl(cont = {}) { const l = []; RAROS.forEach((R, r) => { const e = ELS.filter(k => ELEMS[k].r === r), m = Math.min(...e.map(k => cont[k] || 0)), w = e.map(k => 1 / (1 + .5 * ((cont[k] || 0) - m))), t = w.reduce((a, b) => a + b); e.forEach((k, i) => l.push([k, R.p * w[i] / t])); }); return l; }
   function sortearEl(ch, sorte) { let v = sorte(); for (const [k, p] of ch) if ((v -= p) < 0) return k; return ch[0][0]; }
-  // alc: maior alcance que o servidor aceita; perto: luta corpo a corpo; crit: crítico de nascença; verba: folga do servidor para quem bate muito rápido
+  // alc: maior alcance que o servidor aceita; perto: luta corpo a corpo; crit: crítico de nascença; verba: folga do servidor para quem bate muito rápido; casca: pedaço do dano que chega em quem aguenta mais
+  // atk: a distância entre a classe que mais bate e a que menos bate fica em menos de 2 vezes. Ao mudar aqui, acerte FORCA em duelo.js, para a arena não mudar junto
   const CLS = {
-    cavaleiro: { hp: 130, atk: 14, vel: 4.3, alc: 4.6, perto: 1 }, mago: { hp: 90, atk: 13, vel: 4.5, alc: 11 }, arqueira: { hp: 100, atk: 12, vel: 4.8, alc: 12.5 },
-    ladino: { hp: 100, atk: 10, vel: 5.1, alc: 7, perto: 1, crit: .12, verba: 8 }, barbaro: { hp: 150, atk: 20, vel: 3.9, alc: 8, perto: 1 },
-    domador: { hp: 110, atk: 10, vel: 4.6, alc: 11 }, druida: { hp: 105, atk: 13, vel: 4.4, alc: 11 }, bardo: { hp: 100, atk: 11, vel: 4.7, alc: 10 }, lanceira: { hp: 120, atk: 13, vel: 4.5, alc: 8, perto: 1 }, inventora: { hp: 95, atk: 10, vel: 4.5, alc: 12 },
-    pirata: { hp: 115, atk: 12, vel: 4.7, alc: 9.5, perto: 1 }, sacerdote: { hp: 105, atk: 11, vel: 4.4, alc: 11 }, samurai: { hp: 115, atk: 21, vel: 4.5, alc: 8, perto: 1 }, necromante: { hp: 90, atk: 11, vel: 4.4, alc: 11 }, monge: { hp: 115, atk: 8.5, vel: 5, alc: 7, perto: 1, verba: 8 },
+    cavaleiro: { hp: 130, atk: 16.8, vel: 4.3, alc: 4.6, perto: 1, casca: .78 }, mago: { hp: 90, atk: 14.4, vel: 4.5, alc: 11 }, arqueira: { hp: 100, atk: 12, vel: 4.8, alc: 12.5 },
+    ladino: { hp: 100, atk: 10, vel: 5.1, alc: 7, perto: 1, crit: .12, verba: 8 }, barbaro: { hp: 150, atk: 16.5, vel: 3.9, alc: 8, perto: 1 },
+    domador: { hp: 110, atk: 12.6, vel: 4.6, alc: 11 }, druida: { hp: 105, atk: 15, vel: 4.4, alc: 11 }, bardo: { hp: 100, atk: 11.8, vel: 4.7, alc: 10 }, lanceira: { hp: 120, atk: 13, vel: 4.5, alc: 8, perto: 1 }, inventora: { hp: 95, atk: 13, vel: 4.5, alc: 12 },
+    pirata: { hp: 115, atk: 12, vel: 4.7, alc: 9.5, perto: 1, casca: .85 }, sacerdote: { hp: 105, atk: 11.5, vel: 4.4, alc: 11 }, samurai: { hp: 115, atk: 16.6, vel: 4.5, alc: 8, perto: 1 }, necromante: { hp: 90, atk: 12.7, vel: 4.4, alc: 11 }, monge: { hp: 115, atk: 8.5, vel: 5, alc: 7, perto: 1, verba: 8 },
   };
   // defesa que desloca: quanto o servidor aceita que a pessoa ande de uma vez. SALTO_POD: poderes que levam o herói junto
   const SALTO = { mago: 5, arqueira: 5, ladino: 7.5, domador: 5, druida: 5.5, bardo: 5, lanceira: 5.5, inventora: 5, pirata: 5, samurai: 5, necromante: 5.5, monge: 5 }, SALTO_POD = { samurairaio: 6.5, mongefogo: 5.5 };
@@ -160,7 +161,7 @@ const TORRE = (() => {
     const b = {}, d = { atk: 1, vidaMax: 0, energia: 100, regen: 7, poder: 1, vel: 1, crit: .08 }; for (const t of ['arma', 'corpo', 'anel']) { const it = p.itens.find(i => i.i === p.eq[t]); if (it) { const o = bonusItem(it); for (const k in o) b[k] = (b[k] || 0) + o[k]; } else { const l = String(p.eq[t] || ''), q = l[0] === '$' && LOJA[l.slice(1)]?.b; for (const k in q) b[k] = (b[k] || 0) + q[k]; } }
     const ex = extrasAv(p.av); for (const c in ex) d[c] += ex[c];
     for (const k in POR) for (const c in POR[k]) d[c] += POR[k][c] * valePts(k, p.st[k]); const C = CLS[p.cls], be = ELEMS[p.el]?.b || {}, B = k => (b[k] || 0) + (be[k] || 0);
-    return { cls: p.cls, el: p.el, nivel: p.nivel, hp: C.hp + Math.round(d.vidaMax) + (p.nivel - 1) * 6 + B('vida'), atk: C.atk * (1 + (p.nivel - 1) * .08) * d.atk * (1 + (p.av?.arma || 0) * .22) * (1 + B('dano')), def: Math.min(.75, B('def')), poder: d.poder + B('poder') + (p.ren | 0) * REN.poder, crit: d.crit + B('crit') + (C.crit || 0), rit: (1 + valePts('agil', p.st.agil) * .02) * (1 + B('rit')), vel: C.vel * (d.vel + B('vel')), energia: d.energia, regen: d.regen + B('regen'), cura: B('cura'), tec: [p.av?.uso?.a, p.av?.uso?.b].filter(Boolean) };
+    return { cls: p.cls, el: p.el, nivel: p.nivel, hp: C.hp + Math.round(d.vidaMax) + (p.nivel - 1) * 6 + B('vida'), atk: C.atk * (1 + (p.nivel - 1) * .08) * d.atk * (1 + (p.av?.arma || 0) * .22) * (1 + B('dano')), def: Math.min(.75, B('def')), casca: C.casca || 1, poder: d.poder + B('poder') + (p.ren | 0) * REN.poder, crit: d.crit + B('crit') + (C.crit || 0), rit: (1 + valePts('agil', p.st.agil) * .02) * (1 + B('rit')), vel: C.vel * (d.vel + B('vel')), energia: d.energia, regen: d.regen + B('regen'), cura: B('cura'), tec: [p.av?.uso?.a, p.av?.uso?.b].filter(Boolean) };
   }
 
   // ---------- Força: o número do ranking. O elemento não conta (ele vem por sorteio) e renascer nunca faz cair: cada renascimento vale os 40 níveis já feitos
@@ -238,7 +239,7 @@ const TORRE = (() => {
     ferirJ(j, d, de, o = {}) {
       if (j.caido || this.fim) return; if (j.inv > 0 || j.n.cls === 'barbaro') this.desviou(j); if (j.inv > 0) return; let v = this.torre ? d * this.pancada(j) : d;
       if (j.bloq && de) { const q = dist(j, de) || 1; if (((de.x - j.x) * j.fx + (de.z - j.z) * j.fz) / q > -.1 || q < .5) { if (this.t - j.bloq < (sabe(j, 'dupla') ? .46 : .3)) { j.inv = .5; this.manda('aparou', { j: j.id }); this.parte(j, 2.2); if (de === this.b && this.b.cdTonto <= 0) { this.b.tonto = 1.4; this.b.cdTonto = 7; } return; } v *= .2; this.manda('bloqueou', { j: j.id }); } }
-      if (j.dura > 0) v *= .4; if (j.urso > 0) v *= URSO.sente; if (j.bolha > 0) { const a = Math.min(j.bolha, v); j.bolha -= a; v -= a; } v = Math.round(v * (1 - j.n.def)); j.inv = .65; if (v < 1) return; j.hp -= v; if (o.lento) j.lento = 1.4; this.manda('ferido', { j: j.id, d: v, l: o.lento ? 1 : 0 });
+      if (j.dura > 0) v *= .4; if (j.urso > 0) v *= URSO.sente; if (j.bolha > 0) { const a = Math.min(j.bolha, v); j.bolha -= a; v -= a; } v = Math.round(v * (1 - j.n.def) * (j.n.casca || 1)); j.inv = .65; if (v < 1) return; j.hp -= v; if (o.lento) j.lento = 1.4; this.manda('ferido', { j: j.id, d: v, l: o.lento ? 1 : 0 });
       if (j.hp <= 0 && sabe(j, 'folego') && !j.fol) { j.fol = 1; j.hp = 1; j.inv = 1.6; this.manda('folego', { j: j.id }); }
       if (j.hp <= 0) { j.hp = 0; j.caido = 1; j.rev = 0; j.bloq = j.bolha = j.chuva = 0; this.manda('caiu', { j: j.id }); if (!this.vivos().length) this.acaba('perdeu'); }
     }

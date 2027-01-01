@@ -16,7 +16,7 @@ const PESADELOS = {
   pc: { nome: 'Cuca, a Rainha do Brejo', ico: 'xcuca', c: () => cuca, x: 24, z: PY + 65, r: 8.6, ini: [24, PY + 59.5], vida: 3500, comeca: () => cucaComeca(), livre: () => S.fim3, g: ['troca', 'orbes', 'cerco', 'raios', 'abrigo'] },
   pr: { nome: 'Rei Sem Rosto', ico: 'xrei', c: () => rei, x: 24, z: CY + 13, r: 8.6, ini: [24, CY + 19], vida: 4800, comeca: () => reiComeca(), livre: () => S.fim4, g: ['raios', 'troca', 'muro', 'cerco', 'escuro', 'orbes', 'abrigo', 'faixas'] },
 };
-const ganhou = k => S.provas.includes(k), vidaPesa = () => Math.round(PESADELOS[pesa.k].vida * forcaHeroi() * CORPO[S.cls][0] ** .8 * pesa.duro), danoPesa = () => resistencia() * .2 * CORPO[S.cls][1];
+const ganhou = k => S.provas.includes(k), vidaPesa = () => Math.round(PESADELOS[pesa.k].vida * forcaHeroi() * (CORPO[S.cls][2] || CORPO[S.cls][0]) ** .8 * pesa.duro), danoPesa = () => resistencia() * .2 * CORPO[S.cls][1];
 // ---------- a tela do espelho
 let pSel = '', abaPesa = 'che';
 function abrirPesadelo() {
