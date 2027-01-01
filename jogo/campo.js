@@ -2,7 +2,6 @@
 // Tem a fazenda da Dona Rosa, o moinho, um lago, o observatório e três ovelhas fujonas. Está aberto desde o começo do jogo.
 const FAZ = { moinho: { x: 72, z: 70 }, celeiro: { x: 55, z: 69 }, rosa: { x: 58, z: 72 }, curral: [66, 62, 76, 66] }, BOSQUE = { e: [62, 46, 6.5], c: [75, 41, 5], o: [55, 34, 5], l: [69, 30, 7], r: [58, 20, 6.5], m: [74, 15, 5.5] };
 const OVELHAS = [[77, 42], [66, 24], [53, 36]], noCampo = () => P.x > 45 && P.z < 97;
-const NINHOS_CAMPO = [['javali', 58, 43], ['javali', 65, 43], ['raposa', 60, 49], ['raposa', 74, 39], ['javali', 76, 44], ['raposa', 56, 31], ['javali', 53, 33], ['javali', 64, 29], ['raposa', 72, 35], ['goblin', 60, 23], ['raposa', 55, 19], ['goblin', 74, 13], ['goblin', 76, 17], ['javali', 71, 17]];
 (function desenharCampo() {
   // fazenda, ao sul do rio
   ret(44, 64, 80, 88, 'grama'); ret(50, 60, 77, 63, 'grama'); for (const [x, y] of [[44, 64], [45, 64], [44, 65], [80, 88], [79, 88], [80, 87], [44, 88], [45, 88], [44, 87], [80, 64], [50, 60], [77, 60]]) por(x, y, 'arvore', SOLIDO);

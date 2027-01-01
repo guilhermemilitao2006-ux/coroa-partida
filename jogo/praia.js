@@ -28,7 +28,6 @@ Object.assign(TIPOS, {
   aguaviva: { nome: 'Água-viva', hp: 64, dano: 14, vel: 2, xp: 30, moedas: 9, el: 'raio', fraco: 'fogo', f: aguaviva, esc: 1.1, voa: .6, tiro: { cor: '#c79aff', cor2: '#fff', v: 5.6, dano: .7, teia: .8, som: 'some' }, cores: ['#c79aff', '#ffb0f0'] },
   pirata: { nome: 'Pirata fantasma', hp: 98, dano: 16, vel: 3.1, xp: 36, moedas: 11, el: 'fogo', fraco: 'agua', f: () => folha('ladino', 'agua', PIRATA, 'pirata'), esc: 1, cores: ['#9fe8d0', '#c0392b', '#c9f1ff'] },
 });
-const NINHOS_PRAIA = [['caranguejo', 27, 48], ['caranguejo', 23, 43], ['caranguejo', 30, 50], ['caranguejo', 21, 31], ['caranguejo', 27, 29], ['aguaviva', 28, 57], ['aguaviva', 33, 59], ['caranguejo', 24, 61], ['aguaviva', 18, 64], ['aguaviva', 20, 59], ['caranguejo', 7, 25], ['aguaviva', 12, 19], ['pirata', 6, 50], ['pirata', 13, 53], ['pirata', 8, 57], ['pirata', 11, 48]].map(([t, x, y]) => [t, x, y + RY]);
 
 // ---------- cenário fixo
 let farolP; const chamaFarol = [];

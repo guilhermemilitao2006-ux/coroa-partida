@@ -20,7 +20,6 @@ Object.assign(TIPOS, {
   aranha: { nome: 'Aranha de cristal', hp: 84, dano: 14, vel: 2.7, xp: 30, moedas: 9, el: 'gelo', fraco: 'agua', f: aranha, esc: 1.3, tiro: { cor: '#e8fbff', cor2: '#ffffff', v: 6.5, teia: 1.5, dano: .4, som: 'some' }, perto: 1, cores: ['#7fe0ff', '#4a5fa8'] },
   mineiro: { nome: 'Mineiro congelado', hp: 120, dano: 18, vel: 1.9, xp: 38, moedas: 13, el: 'gelo', fraco: 'fogo', f: () => folha('congelado'), esc: 1.08, tiro: { cor: '#8fd3ff', cor2: '#c5cfdf', v: 6, dano: .8, som: 'golpe' }, perto: 1, cores: ['#a8dcff', '#e8fbff', '#6a5a48'] },
 });
-const NINHOS_MINA = [['morcego', 36, 57], ['morcego', 33, 61], ['aranha', 38, 62], ['mineiro', 24, 47], ['morcego', 21, 52], ['aranha', 27, 52], ['mineiro', 25, 32], ['aranha', 21, 33], ['morcego', 31, 44], ['morcego', 17, 47], ['aranha', 31, 35]].map(([t, x, y]) => [t, x, y + MY]);
 
 // ---------- paredes, cristais, trilhos e carrinhos ----------
 let gelM; const livreEm = (x, y) => dentro(x, y) && y > 97 && piso[id(x, y)] !== 'rocha';

@@ -74,7 +74,7 @@ const ATAQUE = {
   sacerdote() {
     const T = torre?.duelo && (!mira || mira.auto) ? torre.chefe : null, m = T ? null : mirar(8, .2, 1), E = ELEM[S.el]; let x, z; if (T && dist(T, P) < 9) { x = T.x + (torre.vx || 0) * .25; z = T.z + (torre.vz || 0) * .25; } else if (m) { x = m.x; z = m.z; } else { x = P.x + P.fx * 5; z = P.z + P.fz * 5; }
     const d = Math.hypot(x - P.x, z - P.z) || 1, fx = (x - P.x) / d, fz = (z - P.z) / d, q = ateParede(fx, fz, d), dano = batida() * 1.04, el = S.el; if (d > .3) { P.fx = fx; P.fz = fz; } x = P.x + fx * q; z = P.z + fz * q; P.atq = .36 / ritmo(); anel(x, z, 1.15, E.claro, .22, { y: .1, op: .6 }); som('magia'); brasas(1);
-    depois(.16, () => { ponta(x, z, '#fff6c0', { feixe: 1, alt: 8, raio: .55, vida: .26, op: .85 }); anel(x, z, 1.15, corGolpe(E.cor), .22, { cheio: 1, op: .55 }); part(x, .4, z, ['#fff', E.cor], 9, { vel: 3, vy: 4 }); area(x, z, 1.15, dano, { el, kb: 2 }); for (const o of objs) if (o.racha && !o.off && Math.hypot(o.x - x, o.z - z) < 1.8) o.reage({ corte: 1 }); });
+    depois(.16, () => { ponta(x, z, '#fff6c0', { feixe: 1, alt: 8, raio: .55, vida: .26, op: .85 }); anel(x, z, 1.15, corGolpe(E.cor), .22, { cheio: 1, op: .55 }); part(x, .4, z, ['#fff', E.cor], 9, { vel: 3, vy: 4 }); area(x, z, 1.15, dano, { el, kb: 2 }); for (const o of objs) if (!fantasma && o.racha && !o.off && Math.hypot(o.x - x, o.z - z) < 1.8) o.reage({ corte: 1 }); });
   },
   // a caveira persegue o alvo
   necromante() { const m = mirar(8.5, .1), al = m && m.hp > 0 ? m : pertoDo({ x: P.x + P.fx * 4, z: P.z + P.fz * 4 }, 3.5); disparo(.37, 9.5, { fig: 'caveira', tam: .85, cor: corGolpe(ELEM[S.el].cor), vida: 1.1, segue: al, gira: torre?.duelo ? 2.2 : 8 }); som('magia'); },

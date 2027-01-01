@@ -18,7 +18,6 @@ Object.assign(TIPOS, {
   espectro: { nome: 'Espectro', hp: 140, dano: 21, vel: 2.7, xp: 74, moedas: 20, el: 'agua', fraco: 'raio', f: () => folha('mago', 'raio', ESPECTRO, 'espectro'), esc: 1, voa: .4, tiro: { cor: '#5affff', cor2: '#eaffff', v: 6.2, dano: .7, leque: 3 }, cores: ['#c8d8ff', '#5affff', '#5a68b0'] },
   livro: { nome: 'Livro faminto', hp: 125, dano: 19, vel: 3.7, xp: 60, moedas: 17, el: 'mata', fraco: 'fogo', f: livroVoa, esc: 1.1, voa: .55, pula: 1, cores: ['#8a2f5a', '#fff6e0'] },
 });
-const NINHOS_CASTELO = [['oco', 20, 67], ['livro', 28, 67], ['oco', 19, 48], ['espectro', 29, 47], ['oco', 28, 55], ['livro', 20, 55], ['livro', 11, 48], ['livro', 6, 55], ['oco', 42, 55], ['espectro', 37, 48], ['espectro', 28, 37], ['oco', 20, 36], ['espectro', 39, 33], ['oco', 14, 71]].map(([t, x, y]) => [t, x, y + CY]);
 
 // ---------- cenário fixo
 const LUZC = [];

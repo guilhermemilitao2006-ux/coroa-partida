@@ -30,7 +30,6 @@ Object.assign(TIPOS, {
   planta: { nome: 'Planta carnívora', hp: 170, dano: 22, vel: 0, fixo: 1, xp: 52, moedas: 15, el: 'mata', fraco: 'fogo', f: planta, esc: 1.45, tiro: { cor: '#6fb84a', cor2: '#c8f08a', v: 7, dano: .45, teia: 1.4, som: 'some' }, perto: 1, cores: ['#c8407a', '#6fb84a'] },
   bruxinha: { nome: 'Bruxinha', hp: 120, dano: 19, vel: 2.9, xp: 56, moedas: 17, el: 'raio', fraco: 'agua', f: () => folha('mago', 'raio', BRUXINHA, 'bruxinha'), esc: .95, voa: .45, tiro: { cor: '#b45af0', cor2: '#ffb0ff', v: 5.6, dano: .7, leque: 3 }, cores: ['#5a3a78', '#ffb43a', '#a8d870'] },
 });
-const NINHOS_PANTANO = [['sapo', 13, 20], ['planta', 13, 14], ['sapo', 35, 17], ['planta', 40, 23], ['bruxinha', 34, 21], ['sapo', 27, 24], ['sapo', 10, 27], ['planta', 17, 32], ['bruxinha', 38, 29], ['sapo', 32, 32], ['planta', 31, 41], ['sapo', 17, 41], ['bruxinha', 32, 48]].map(([t, x, y]) => [t, x, y + PY]);
 
 // ---------- cenário fixo: árvores tortas, vitórias-régias, cogumelos que brilham, casebre e arena
 const LUZP = [];
