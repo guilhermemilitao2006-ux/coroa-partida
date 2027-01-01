@@ -1,7 +1,7 @@
 // CAMPOS DOURADOS E BOSQUE DE OUTONO: o lado leste do mapa principal (x de 48 em diante). Dá para ir a pé: pela rua do meio da vila, pela segunda ponte ou pela floresta.
 // Tem a fazenda da Dona Rosa, o moinho, um lago, o observatório e três ovelhas fujonas. Está aberto desde o começo do jogo.
 const FAZ = { moinho: { x: 72, z: 70 }, celeiro: { x: 55, z: 69 }, rosa: { x: 58, z: 72 }, curral: [66, 62, 76, 66] }, BOSQUE = { e: [62, 46, 6.5], c: [75, 41, 5], o: [55, 34, 5], l: [69, 30, 7], r: [58, 20, 6.5], m: [74, 15, 5.5] };
-const OVELHAS = [[77, 42], [66, 24], [53, 36]], noCampo = () => P.x > 45 && P.z < 97;
+const OVELHAS = [[77, 42], [66, 24], [53, 36]], noCampo = () => P.x > 45 && P.x < LS + 6 && P.z < 97;
 (function desenharCampo() {
   // fazenda, ao sul do rio
   ret(44, 64, 80, 88, 'grama'); ret(50, 60, 77, 63, 'grama'); for (const [x, y] of [[44, 64], [45, 64], [44, 65], [80, 88], [79, 88], [80, 87], [44, 88], [45, 88], [44, 87], [80, 64], [50, 60], [77, 60]]) por(x, y, 'arvore', SOLIDO);
@@ -18,9 +18,10 @@ const OVELHAS = [[77, 42], [66, 24], [53, 36]], noCampo = () => P.x > 45 && P.z 
 const javali = () => folhaTexto('javali', [
   ['................', '..m.m.m.........', '.mmmmmmmmm.bb...', 'bbbbbbbbbbbbbb..', 'bbbbbbbbbbbkbbb.', 'bBbbbbbbbbbbbbrr', 'bBbbbbbbbbbbwbrr', '.BBbbbbbbbbbw...', '..BBBBBBBBBB....', '..kk.k...kk.k...', '..k..k...k..k...'],
   ['..m.m.m.........', '.mmmmmmmmm.bb...', 'bbbbbbbbbbbbbb..', 'bbbbbbbbbbbkbbb.', 'bBbbbbbbbbbbbbrr', 'bBbbbbbbbbbbwbrr', '.BBbbbbbbbbbw...', '..BBBBBBBBBB....', '...kk.k.kk.k....', '...k..k.k..k....', '................']], { b: '#8a5a3a', B: '#6a4028', m: '#4a2c1c', r: '#e09a8a', w: '#fff6e0', k: '#1a1226' });
-const raposa = () => folhaTexto('raposa', [
+const RAPOSA = [
   ['..........o..o..', 'yy........oo.oo.', 'yoo.......ooooo.', 'oooo......okook.', '.oooo.ooooooooow', '..oooooooooowwk.', '...ooooooooowww.', '...oooooooooww..', '...ooooooooo....', '...oo.oo.oo.o...', '...kk.kk.kk.k...'],
-  ['yy........o..o..', 'yoo.......oo.oo.', 'yooo......ooooo.', '.oooo.....okook.', '..ooo.ooooooooow', '...ooooooooowwk.', '...ooooooooowww.', '...oooooooooww..', '...ooooooooo....', '....oooo.ooo....', '....kk.k.kk.....']], { o: '#ff8a3a', y: '#ffe07a', w: '#fff6e6', k: '#2a1626' });
+  ['yy........o..o..', 'yoo.......oo.oo.', 'yooo......ooooo.', '.oooo.....okook.', '..ooo.ooooooooow', '...ooooooooowwk.', '...ooooooooowww.', '...oooooooooww..', '...ooooooooo....', '....oooo.ooo....', '....kk.k.kk.....']]; // o lobo da neve (terras.js) usa o mesmo desenho com outras cores
+const raposa = () => folhaTexto('raposa', RAPOSA, { o: '#ff8a3a', y: '#ffe07a', w: '#fff6e6', k: '#2a1626' });
 const ovelha = () => folhaTexto('ovelha', ['', '1'].map((_, i) => ['...wwwwwww......', '..wwwwwwwwww....', '.wwwWwwwWwwwkk..', '.wwwwwwwwwwkkkk.', '.wWwwwWwwwwkokk.', '.wwwwwwwwwwkkkk.', '..wwWwwwWwwwkk..', '...wwwwwwwww....', i ? '....k.k..k.k....' : '...k..k.k..k....', i ? '....k.k..k.k....' : '...k..k.k..k....']), { w: '#fff8ee', W: '#e4d8cc', k: '#4a3a48', o: '#ffffff' });
 Object.assign(TIPOS, {
   javali: { nome: 'Javali', hp: 74, dano: 14, vel: 3.3, xp: 17, moedas: 6, el: 'mata', fraco: 'fogo', f: javali, esc: 1.05, cores: ['#8a5a3a', '#4a2c1c'] },
@@ -32,11 +33,8 @@ let paMoinho; const patos = [];
 function montarCampo() {
   const r = semente(2025), cor = c => new THREE.MeshBasicMaterial({ color: c }), grupo = (x, z, a = 0) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = a; cena.add(g); return g; }, b = (g, w, h, d, m, x, y, z) => { const o = caixa(w, h, d, m); o.position.set(x, y, z); g.add(o); return o; };
   // trigo baixo, para não esconder ninguém
-  const tr = [], es = [], folhas = [], tufo = []; for (let y = 0; y < 90; y++) for (let x = 41; x < W; x++) { const p = piso[id(x, y)]; if (p === 'trigo') for (let i = 0; i < 3; i++) { const a = x + r() * .8 - .4, c = y + i * .33 - .33, e = .8 + r() * .4; tr.push([a, .24 * e, c, 1, e, r() * 3, ['#e0b040', '#d09a30', '#ecc458'][r() * 3 | 0]]); es.push([a, .55 * e, c, 1, e, r() * 3, '#ffe08a']); } if (p === 'outono' && r() < .3) folhas.push([x + r() * .8 - .4, .03, y + r() * .8 - .4, .7 + r() * .6, 1, r() * 6, ['#ff9a3a', '#e8502a', '#ffd04a', '#c8602a'][r() * 4 | 0]]); if (p === 'outono' && r() < .07) tufo.push([x, .15, y, .7, .7 + r() * .4, r() * 6, ['#d8a040', '#c88030'][r() * 2 | 0]]); }
+  const tr = [], es = [], folhas = [], tufo = []; for (let y = 0; y < 90; y++) for (let x = 41; x < LS; x++) { const p = piso[id(x, y)]; if (p === 'trigo') for (let i = 0; i < 3; i++) { const a = x + r() * .8 - .4, c = y + i * .33 - .33, e = .8 + r() * .4; tr.push([a, .24 * e, c, 1, e, r() * 3, ['#e0b040', '#d09a30', '#ecc458'][r() * 3 | 0]]); es.push([a, .55 * e, c, 1, e, r() * 3, '#ffe08a']); } if (p === 'outono' && r() < .3) folhas.push([x + r() * .8 - .4, .03, y + r() * .8 - .4, .7 + r() * .6, 1, r() * 6, ['#ff9a3a', '#e8502a', '#ffd04a', '#c8602a'][r() * 4 | 0]]); if (p === 'outono' && r() < .07) tufo.push([x, .15, y, .7, .7 + r() * .4, r() * 6, ['#d8a040', '#c88030'][r() * 2 | 0]]); }
   emBlocos(new THREE.BoxGeometry(.34, .5, .08), lam(null), tr, false); emBlocos(new THREE.BoxGeometry(.16, .26, .16), lam(null), es, false); emBlocos(new THREE.BoxGeometry(.24, .04, .18), lam(null), folhas, false); emBlocos(new THREE.ConeGeometry(.26, .5, 4), lam(null), tufo, false);
-  // além da beirada leste: mais árvores, para o mundo não parecer cortado
-  { const fora = [], O = ['#e8702a', '#d8502a', '#f0a030', '#c8842a'], V = ['#5cb84a', '#4fa845', '#6cc552']; for (let y = 4; y < 92; y++) for (let x = W; x < W + 7; x++) if ((x + y) % 2 && (y < 52 || y > 59)) { const e = 1 + r() * .3, g = r() * 6, k = y < 56 ? O[r() * 4 | 0] : V[r() * 3 | 0], X = x + r() * .3, Z = y + r() * .3; fora.push([X, 1.05 * e, Z, e, e, g, k]); } emBlocos(copaPinheiro(5), MAT.folhas, fora, false);
-    for (const [z0, z1, c] of [[-30, 53.4, 0x8a6234], [58.4, 97, 0x7ccb55]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(50, z1 - z0), lam(null, c)); m.rotation.x = -PI / 2; m.position.set(W + 24.5, -.03, (z0 + z1) / 2); cena.add(m); } }
   // segunda ponte
   for (let y = 53; y <= 58; y++) { const t = caixa(3.2, .14, .92, MAT.tabua); t.position.set(62, .02, y); cena.add(t); } for (const x of [60.45, 63.55]) { const c = caixa(.12, .12, 6, MAT.madeira); c.position.set(x, .65, 55.5); cena.add(c); for (let y = 53; y <= 58; y += 2.5) { const p = caixa(.2, .9, .2, MAT.madeira); p.position.set(x, .35, y); cena.add(p); } }
   // celeiro vermelho

@@ -7,6 +7,11 @@ const NINHOS = (() => {
   const castelo = desce([['oco', 20, 67], ['livro', 28, 67], ['oco', 19, 48], ['espectro', 29, 47], ['oco', 28, 55], ['livro', 20, 55], ['livro', 11, 48], ['livro', 6, 55], ['oco', 42, 55], ['espectro', 37, 48], ['espectro', 28, 37], ['oco', 20, 36], ['espectro', 39, 33], ['oco', 14, 71]], 322);
   const praia = desce([['caranguejo', 27, 48], ['caranguejo', 23, 43], ['caranguejo', 30, 50], ['caranguejo', 21, 31], ['caranguejo', 27, 29], ['aguaviva', 28, 57], ['aguaviva', 33, 59], ['caranguejo', 24, 61], ['aguaviva', 18, 64], ['aguaviva', 20, 59], ['caranguejo', 7, 25], ['aguaviva', 12, 19], ['pirata', 6, 50], ['pirata', 13, 53], ['pirata', 8, 57], ['pirata', 11, 48]], 422);
   const campo = [['javali', 58, 43], ['javali', 65, 43], ['raposa', 60, 49], ['raposa', 74, 39], ['javali', 76, 44], ['raposa', 56, 31], ['javali', 53, 33], ['javali', 64, 29], ['raposa', 72, 35], ['goblin', 60, 23], ['raposa', 55, 19], ['goblin', 74, 13], ['goblin', 76, 17], ['javali', 71, 17]];
-  return { mata, mina, pantano, castelo, praia, campo, lista: [...mata, ...mina, ...pantano, ...castelo, ...praia, ...campo] };
+  // as quatro terras do leste, da mais fácil para a mais difícil
+  const cogus = [['cogu', 100, 46], ['cogu', 108, 47], ['mariposa', 106, 42], ['cogu', 93, 38], ['mariposa', 91, 34], ['cogu', 106, 33], ['mariposa', 110, 30], ['cogu', 117, 44], ['cogu', 99, 21], ['mariposa', 95, 17], ['cogu', 112, 18], ['mariposa', 116, 14], ['cogu', 100, 24]];
+  const deserto = [['escorpiao', 98, 66], ['escorpiao', 104, 72], ['mumia', 110, 66], ['escorpiao', 106, 86], ['escorpiao', 98, 84], ['mumia', 118, 74], ['mumia', 122, 68], ['escorpiao', 120, 84], ['mumia', 116, 88], ['escorpiao', 102, 79], ['mumia', 124, 80], ['escorpiao', 112, 76]];
+  const neve = [['lobo', 144, 43], ['lobo', 150, 45], ['yeti', 147, 34], ['lobo', 134, 36], ['lobo', 151, 30], ['yeti', 138, 20], ['lobo', 133, 16], ['lobo', 140, 15], ['yeti', 153, 19], ['lobo', 142, 25], ['yeti', 131, 39], ['lobo', 155, 34]];
+  const cinzas = [['salamandra', 144, 66], ['salamandra', 143, 64], ['brasao', 135, 76], ['salamandra', 131, 72], ['brasao', 148, 78], ['salamandra', 151, 74], ['brasao', 138, 86], ['salamandra', 136, 84], ['brasao', 161, 67], ['salamandra', 158, 64], ['salamandra', 143, 82]];
+  return { cogus, deserto, neve, cinzas, mata, mina, pantano, castelo, praia, campo, lista: [...mata, ...mina, ...pantano, ...castelo, ...praia, ...campo, ...cogus, ...deserto, ...neve, ...cinzas] };
 })();
 if (typeof module !== 'undefined') module.exports = NINHOS;

@@ -1,6 +1,6 @@
 // DIÁRIO: mural de missões do dia, caçadas a monstros raros e pesca. As contas e os prêmios ficam em regras.js, porque o servidor também usa.
 let desvioDia = 0; // diferença entre o relógio do servidor e o deste aparelho (só no online)
-const hoje = () => TORRE.diaDe(Date.now() + (rede ? desvioDia : 0)), diaNovo = d => ({ d, q: [0, 0, 0], c: [0, 0], ok: [0, 0, 0, 0], t: [0, 0, 0, 0] });
+const hoje = () => TORRE.diaDe(Date.now() + (rede ? desvioDia : 0)), diaNovo = d => ({ d, q: [0, 0, 0], c: [0, 0], ok: [0, 0, 0, 0], t: [0, 0, 0, 0], e: [0, 0, 0, 0, 0, 0, 0, 0, 0] });
 function doDia() { const d = hoje(); if (S.dia?.d !== d) { S.dia = diaNovo(d); for (const e of [...inimigos]) if (e.caca) { sumir(e.g); inimigos.splice(inimigos.indexOf(e), 1); } } return S.dia; }
 
 // ---------- desenhos
@@ -67,7 +67,7 @@ function venceCaca(e) {
   D.c[i] = 2; const R = TORRE.premioCaca(S.nivel, S.itens.includes(C.anel)); S.moedas += R.m; if (!S.itens.includes(C.anel)) { S.itens.push(C.anel); if (!S.eq.anel) S.eq.anel = C.anel; } ganharXp(R.x); festaCaca(C.anel, R); conta('caca'); salvar();
 }
 function festaCaca(anel, R) { hudA = ''; aviso(R.novo ? `Caçada vencida! Você ganhou ${ITENS[anel].nome} e ${R.m} moedas` : `Caçada vencida! Você ganhou ${R.m} moedas`); }
-function morreu(e) { if (e.caca) venceCaca(e); if (e.grande) venceReiP(e); conta('mata'); if (['gosma', 'goblin', 'esqueleto'].includes(e.tipo)) conta(e.tipo); }
+function morreu(e) { if (e.caca) venceCaca(e); if (e.grande) (e.guarda ? venceGuarda : venceReiP)(e); if (e.foge) venceLadrao(e); conta('mata'); if (['gosma', 'goblin', 'esqueleto'].includes(e.tipo)) conta(e.tipo); }
 function passoDiario(dt) {
   if (P.comida && modo === 'jogo' && !torre && (P.comida.t -= dt) <= 0) { P.comida = null; aviso('O efeito da refeição acabou'); } if (modo === 'pesca') passoPesca(dt); if (modo !== 'jogo' || torre) return;
   const D = doDia(); D.c.forEach((c, i) => { if (c === 1 && !inimigos.some(e => e.caca && e.vez === i)) nascerCaca(i, TORRE.cacasDia(D.d)[i]); });

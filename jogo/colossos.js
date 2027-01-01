@@ -6,7 +6,7 @@ const COLOSSOS = (() => {
   const CICLO = 6e5, FICA = 450, LARGO = 5, ALCANCE = 11; // aparece no minuto 10, 20, 40 e 50; no 0 e no 30 é a vez do Titã. Fica 7 minutos e meio
   const daVez = n => n % 3 !== 0, ciclo = t => { const n = Math.floor(t / CICLO), s = (t - n * CICLO) / 1000; let p = 1; while (!daVez(n + p)) p++; return { n, aberto: daVez(n) && s < FICA, resta: Math.max(0, FICA - s), prox: p * CICLO / 1000 - s }; };
   // lugares abertos do mapa principal, onde todo mundo chega: [x, z]
-  const LUGARES = [[25, 25], [61, 45], [56, 32], [73, 39], [73, 18], [57, 77], [66, 81], [60, 64], [74, 76], [65, 72], [75, 85], [48, 82]];
+  const LUGARES = [[25, 25], [61, 45], [56, 32], [73, 39], [73, 18], [57, 77], [66, 81], [60, 64], [74, 76], [65, 72], [75, 85], [48, 82], [104, 45], [97, 17], [108, 33], [98, 75], [117, 85], [147, 46], [148, 31], [135, 18], [147, 76]];
   // f: fraqueza de cada fase; g: golpes, na ordem
   const TIPOS = {
     cogumelo: { nome: 'Cogumelo Colossal', f: ['fogo', 'raio', 'fogo'], vel: 1.5, g: ['pulo', 'esporos', 'pulo', 'chuva'], cor: '#c8508a', cor2: '#ffe4f4', diz: 'Fuja da nuvem rosa: ela envenena' },

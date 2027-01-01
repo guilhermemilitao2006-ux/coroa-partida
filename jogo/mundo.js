@@ -1,5 +1,5 @@
 // MUNDO: mapa em grade, terreno, árvores, casas e objetos. 1 quadrado = 1 unidade = 16 px.
-const MY = 104, W = 84, LG = 48, /* W: largura da superfície; LG: largura das outras regiões */ TY = MY + 84, PY = TY + 42, CY = PY + 92, RY = CY + 100, H = RY + 78, /* TY: sala da torre; PY: pântano; CY: castelo; RY: costa */ LIVRE = 0, SOLIDO = 1, AGUA = 2;
+const MY = 104, W = 168, LS = 84, LG = 48, /* W: largura da superfície; LS: onde começam as quatro terras do leste (terras.js); LG: largura das outras regiões */ TY = MY + 84, PY = TY + 42, CY = PY + 92, RY = CY + 100, H = RY + 78, /* TY: sala da torre; PY: pântano; CY: castelo; RY: costa */ LIVRE = 0, SOLIDO = 1, AGUA = 2;
 // VILA: onde fica cada coisa. Três ruas retas (z 65-66, 73-75 e 82-83), a avenida (x 23-25) e a praça no meio.
 // Todo prédio fica de frente para uma rua e tem um par do outro lado da avenida. Para mudar algo de lugar, mude só aqui.
 const VILA = {
@@ -75,19 +75,21 @@ function liberar(n) { (BLOQ[n] || []).forEach(([x, y]) => chao[id(x, y)] = LIVRE
 const cena = new THREE.Scene(), animados = [];
 const lam = (map, color = 0xffffff, o = {}) => new THREE.MeshLambertMaterial({ map, color, flatShading: true, ...o });
 const caixa = (w, h, d, m) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.castShadow = o.receiveShadow = true; return o; };
-let telaChao, matAgua, MAT;
+let matAgua, MAT; const telasChao = []; // [imagem, x, y] de cada pedaço de chão
 
-function pintarChao() {
-  const c = tela(W * 16, H * 16), g = c.getContext('2d'), r = semente(5), R = (x, y, w, h, k) => { g.fillStyle = k; g.fillRect(x, y, w, h); };
+// pinta só o pedaço pedido: o mapa inteiro numa imagem só não cabe na memória de um celular
+function pintarChao(x0, y0, x1, y1) {
+  const c = tela((x1 - x0) * 16, (y1 - y0) * 16), g = c.getContext('2d'), r = semente(5 + x0 + y0), R = (x, y, w, h, k) => { g.fillStyle = k; g.fillRect(x, y, w, h); }; g.translate(-x0 * 16, -y0 * 16);
   const P = {
     grama: ['#7ccb55', '#72c04e', '#8ad862'], mata: ['#4fa552', '#479a4c', '#5cb35a'], terra: ['#e6c283', '#dcb676', '#efd096'], terraM: ['#b89a68', '#ac8d5e', '#c6a976'],
     pedra: ['#c4c0cf', '#b6b2c4', '#d6d3df'], arena: ['#6f6a7d', '#655f74', '#7c778b'], arvore: ['#2f7048', '#296541', '#357a4e'], horta: ['#8a5a38', '#7a4d30', '#9a6a44'],
     caverna: ['#5d6b98', '#54618c', '#6b7aa8'], neve: ['#dbe9fb', '#c8dbf3', '#f2f8ff'], gelo: ['#8fd6f5', '#7cc8ec', '#b8ebff'], rocha: ['#2a3358', '#242c4e', '#323c66'], torre: ['#6a5f8c', '#625784', '#746996'], abismo: ['#0b0f24', '#0b0f24', '#131936'], lodo: ['#66764f', '#5c6b47', '#76875c'], musgo: ['#6f9450', '#648749', '#82a85e'], atoleiro: ['#4c3f38', '#413530', '#5e4f45'], brejo: ['#2f5f52', '#2a564a', '#3d7362'], passarela: ['#66764f', '#5c6b47', '#76875c'], marmore: ['#4f4a6e', '#48436a', '#5b567e'], tapete: ['#8c2f46', '#7d2840', '#a03a52'], parede: ['#171026', '#130d20', '#1e1530'], mangue: ['#26382f', '#213129', '#2d4238'], laje: ['#5d5878', '#544f6d', '#6b6688'], rochaV: ['#8b98bc', '#8b98bc', '#8b98bc'], areia: ['#dcc48a', '#d0b67a', '#e8d4a0'], raso: ['#5ab8cc', '#4eacc2', '#84d4e0'], cais: ['#9a7048', '#8a6240', '#b88a5c'], outono: ['#c89a4a', '#ba8a3e', '#d8ac5c'], outonoE: ['#8a6234', '#7c562c', '#98703e'], trigo: ['#c8983a', '#b4842c', '#dcae50'],
+    fungo: ['#4f8f86', '#46827a', '#62a698'], fungoE: ['#3b4274', '#343a68', '#474f86'], terraF: ['#9a8cb4', '#8c7ea6', '#ab9ec4'], duna: ['#e8c37a', '#dcb468', '#f2d494'], dunaE: ['#b9824a', '#a9743e', '#c9935a'], terraD: ['#cf9f5e', '#c29150', '#dcb074'], nevada: ['#e6f0fa', '#d3e2f2', '#ffffff'], nevadaE: ['#9fbad6', '#90acca', '#b4cce4'], terraN: ['#b9c6da', '#aab8ce', '#cad6e6'], cinza: ['#5b5360', '#504956', '#6a6170'], cinzaE: ['#2f2934', '#28232d', '#3a333f'], terraC: ['#8a746c', '#7b665f', '#9a847b'],
   };
   P.mato = P.cogu = P.poca = P.mata; P.flor = P.bosque = P.grama; P.ponte = P.terra;
-  const base = (x, y) => { let p = piso[id(x, y)]; if (p === 'arvore' && y > 58) return 'grama'; if (p === 'arvore' && x > 46 && y < 54) return 'outonoE'; if (p === 'poca' && y < 20) return 'arena'; return { mato: 'mata', cogu: 'mata', poca: 'mata', flor: 'grama', trilhoV: 'caverna', trilhoH: 'caverna' }[p] || p; };
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const p = piso[id(x, y)], X = x * 16, Y = y * 16, b = base(x, y); if (p === 'agua') continue;
+  const base = (x, y) => { let p = piso[id(x, y)]; if (p === 'arvore' && x >= LS) return x < 127 ? y < 56 ? 'fungoE' : 'dunaE' : y < 56 ? 'nevadaE' : 'cinzaE'; if (p === 'arvore' && y > 58) return 'grama'; if (p === 'arvore' && x > 46 && y < 54) return 'outonoE'; if (p === 'poca' && y < 20) return 'arena'; return { mato: 'mata', cogu: 'mata', poca: 'mata', flor: 'grama', trilhoV: 'caverna', trilhoH: 'caverna' }[p] || p; };
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    const p = piso[id(x, y)], X = x * 16, Y = y * 16, b = base(x, y); if (p === 'agua' || p === 'lava') continue;
     const k = P[b]; R(X, Y, 16, 16, k[0]);
     for (let i = 0; i < 9; i++) { const a = r() * 15 | 0, d = r() * 14 | 0; b === 'grama' || b === 'mata' || b === 'arvore' ? (R(X + a, Y + d, 1, 2, k[1]), i < 3 && R(X + a + 1, Y + d - 1, 1, 2, k[2])) : R(X + a, Y + d, 2, 1, k[1 + (i % 2)]); }
     if (b === 'pedra' || b === 'arena') { R(X, Y + 15, 16, 1, k[1]); R(X + (y % 2 ? 7 : 15), Y, 1, 16, k[1]); R(X, Y, 15, 1, k[2]); if (b === 'arena' && r() < .3) { R(X + 3, Y + 4, 5, 2, '#4f8a4a'); R(X + 5, Y + 6, 4, 2, '#427a41'); } }
@@ -110,8 +112,13 @@ function pintarChao() {
     if (p === 'cogu') { const a = 3 + r() * 9 | 0, d = 3 + r() * 9 | 0; R(X + a, Y + d + 2, 2, 2, '#f3e6d0'); R(X + a - 1, Y + d, 4, 2, r() < .5 ? '#e8415a' : '#b06af0'); R(X + a, Y + d, 1, 1, '#fff'); }
     if (p === 'poca') { const v = (a, e) => dentro(x + a, y + e) && piso[id(x + a, y + e)] === 'poca'; const l = v(-1, 0) ? 0 : 3, t = v(0, -1) ? 0 : 3, d = v(1, 0) ? 0 : 3, f = v(0, 1) ? 0 : 3; R(X + l, Y + t, 16 - l - d, 16 - t - f, '#4d9fd6'); if (t) R(X + l + 1, Y + t, 14 - l - d, 1, '#2d6f9e'); R(X + 5, Y + 6, 5, 1, '#b8e8ff'); R(X + 8, Y + 10, 3, 1, '#86cdf0'); }
     // borda serrilhada entre pisos diferentes
-    const mole = { terra: 1, terraM: 1, pedra: 1, gelo: 1, neve: 1, musgo: 1, atoleiro: 1, areia: 1, raso: 1, cais: 1, trigo: 1 };
-    if (mole[b]) for (const [a, e] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) if (dentro(x + a, y + e)) { const n = base(x + a, y + e); if (n === b || mole[n] || !P[n] || n === 'ponte') continue; for (let i = 0; i < 16; i++) { const t = 1 + (r() * 3 | 0); R(a ? (a < 0 ? X : X + 16 - t) : X + i, a ? Y + i : (e < 0 ? Y : Y + 16 - t), a ? t : 1, a ? 1 : t, P[n][r() * 2 | 0]); } }
+    const mole = { terra: 1, terraM: 1, pedra: 1, gelo: 1, neve: 1, musgo: 1, atoleiro: 1, areia: 1, raso: 1, cais: 1, trigo: 1, terraF: 1, terraD: 1, terraN: 1, terraC: 1, duna: 1, nevada: 1, cinza: 1, fungo: 1 };
+    if (mole[b]) for (const [a, e] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) if (dentro(x + a, y + e)) { const n = base(x + a, y + e); if (n === b || (mole[n] && !(b[5] && b.startsWith('terra'))) || !P[n] || n === 'ponte') continue; for (let i = 0; i < 16; i++) { const t = 1 + (r() * 3 | 0); R(a ? (a < 0 ? X : X + 16 - t) : X + i, a ? Y + i : (e < 0 ? Y : Y + 16 - t), a ? t : 1, a ? 1 : t, P[n][r() * 2 | 0]); } }
+    if (b === 'duna' && (x * 3 + y * 5) % 7 === 0) for (let i = 0; i < 12; i++) R(X + 2 + i, Y + 8 + Math.round(Math.sin(i / 2)), 1, 1, '#cfa456');
+    if (b === 'nevada' && r() < .3) { R(X + 4 + (r() * 8 | 0), Y + 4 + (r() * 8 | 0), 2, 1, '#9fc0e0'); }
+    if (b === 'cinza' && r() < .16) { const a = r() * 8 | 0, d = 3 + r() * 9 | 0; R(X + a, Y + d, 4, 1, '#ff7a3a'); R(X + a + 3, Y + d + 1, 3, 1, '#c8401e'); }
+    if (b === 'fungo' && r() < .2) { const a = 2 + r() * 11 | 0, d = 2 + r() * 11 | 0; R(X + a, Y + d, 2, 1, '#9affe0'); }
+    for (const [a, e] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) if (dentro(x + a, y + e) && piso[id(x + a, y + e)] === 'lava') { R(a > 0 ? X + 12 : X, e > 0 ? Y + 12 : Y, a ? 4 : 16, e ? 4 : 16, '#2a1a20'); R(a > 0 ? X + 14 : X, e > 0 ? Y + 14 : Y, a ? 2 : 16, e ? 2 : 16, '#ff8a3a'); }
     // margem de areia perto da água
     if (p !== 'raso' && p !== 'cais') for (const [a, e] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) if (dentro(x + a, y + e) && piso[id(x + a, y + e)] === 'agua') R(a > 0 ? X + 13 : X, e > 0 ? Y + 13 : Y, a ? 3 : 16, e ? 3 : 16, '#e2cf94');
   }
@@ -137,9 +144,9 @@ let mMato; const matos = new Map();
 function montarMundo() {
   const r = semente(31);
   MAT = { casca: lam(tex(TX.casca(), 1, 2)), pedra: lam(tex(TX.pedra(), 1, 1)), tabua: lam(tex(TX.tabua(), 1, 1)), folhas: lam(tex(TX.folhas(3), 2, 1)), barranco: lam(tex(TX.barranco(), 1, 1)), ferro: lam(null, 0x565b75), ouro: lam(null, 0xf4c542), madeira: lam(null, 0x9a6438) };
-  telaChao = pintarChao();
+  telasChao.length = 0;
   // pedaços de chão, porque celulares antigos não aceitam uma imagem tão comprida
-  for (const [a, b, W] of [[0, 97, 84], [97, PY - 12, LG], [PY - 12, CY - 8, LG], [CY - 8, RY - 8, LG], [RY - 8, H, LG]]) { const c = tela(W * 16, (b - a) * 16); c.getContext('2d').drawImage(telaChao, 0, -a * 16); const solo = new THREE.Mesh(new THREE.PlaneGeometry(W, b - a, 4, Math.round((b - a) / 12)), new THREE.MeshLambertMaterial({ map: tex(c), alphaTest: .5 })); solo.rotation.x = -Math.PI / 2; solo.position.set(W / 2 - .5, 0, (a + b) / 2 - .5); solo.receiveShadow = true; cena.add(solo); }
+  for (const [a, b, x0, x1] of [[0, 97, 0, LS], [0, 97, LS, W], [97, PY - 12, 0, LG], [PY - 12, CY - 8, 0, LG], [CY - 8, RY - 8, 0, LG], [RY - 8, H, 0, LG]]) { const c = pintarChao(x0, a, x1, b); telasChao.push([c, x0, a]); const solo = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, b - a, 4, Math.round((b - a) / 12)), new THREE.MeshLambertMaterial({ map: tex(c), alphaTest: .5 })); solo.rotation.x = -Math.PI / 2; solo.position.set((x0 + x1) / 2 - .5, 0, (a + b) / 2 - .5); solo.receiveShadow = true; cena.add(solo); }
   const longe = new THREE.Mesh(new THREE.PlaneGeometry(W * 3, H * 2), new THREE.MeshLambertMaterial({ color: 0x2f7048 })); longe.rotation.x = -Math.PI / 2; longe.position.set(W / 2, -.6, H / 2); cena.add(longe);
   const ta = tex(TX.agua(), W / 2, H / 2); matAgua = new THREE.MeshBasicMaterial({ map: ta });
   const ag = new THREE.Mesh(new THREE.PlaneGeometry(W, H), matAgua); ag.rotation.x = -Math.PI / 2; ag.position.set(W / 2 - .5, -.35, H / 2 - .5); cena.add(ag);
@@ -149,7 +156,7 @@ function montarMundo() {
   // árvores: as que ficam à frente de áreas livres são baixas, para não esconder o jogador
   const tronco = [], c1 = [], moita = [], aberto = (x, y) => dentro(x, y) && piso[id(x, y)] !== 'arvore';
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    if (piso[id(x, y)] !== 'arvore') continue;
+    if (piso[id(x, y)] !== 'arvore' || (x >= LS && y < 97)) continue;
     let perto = 9; const lim = x > 44 && y < 97 ? 6 : 4; for (let a = -lim; a <= lim; a++) for (let b = -lim; b <= lim; b++) if (aberto(x + a, y + b)) perto = Math.min(perto, Math.max(Math.abs(a), Math.abs(b)));
     if (perto > lim) continue;
     const j = (r() - .5) * .3, k = (r() - .5) * .3, vila = y > 58;
