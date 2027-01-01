@@ -1,7 +1,7 @@
 // HUD do celular: joystick e botões em pixels, barra de itens embaixo e tela cheia.
 // controles de toque: discos desenhados em pixels, meio transparentes, para dar para ver o chão atrás
 function discoPx(n, dentro, borda, luz, furo) { const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), m = (n - 1) / 2, d = (x, y) => Math.hypot(x - m, y - m) > n / 2 - .1; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { if (d(x, y)) continue; const fora = d(x - 1, y) || d(x + 1, y) || d(x, y - 1) || d(x, y + 1), d2 = !fora && (d(x - 2, y) || d(x + 2, y) || d(x, y - 2) || d(x, y + 2)); g.fillStyle = fora ? borda : d2 ? luz : furo && Math.hypot(x - m, y - m) < n * .27 ? furo : dentro; g.fillRect(x, y, 1, 1); } return `url(${c.toDataURL()})`; }
-for (const [n, ...a] of [['anel', 33, '#1d162659', '#120c18cc', '#ffffffb3', '#1d162626'], ['bola', 15, '#d9d4e0f2', '#120c18', '#ffffff'], ['disco', 16, '#1d162680', '#120c18cc', '#ffffffb3'], ['disco2', 16, '#ffffff99', '#120c18', '#ffffff'], ['discog', 22, '#1d162680', '#120c18cc', '#ffd84a']]) document.documentElement.style.setProperty('--' + n, discoPx(...a));
+for (const [n, ...a] of [['anel', 33, '#1d162680', '#120c18e0', '#c9b8f0cc', '#1d162640'], ['bola', 15, '#fff3dcf2', '#120c18', '#ffffff'], ['disco', 16, '#2d2449d9', '#120c18', '#c9b8f0'], ['d-pod', 16, '#7a2f6ad9', '#120c18', '#ff9ad0'], ['d-def', 16, '#27518ed9', '#120c18', '#9accff'], ['d-esp', 16, '#7a4f16d9', '#120c18', '#ffd84a'], ['disco2', 16, '#ffffffb3', '#120c18', '#ffffff'], ['discog', 22, '#a83246d9', '#120c18', '#ffd84a']]) document.documentElement.style.setProperty('--' + n, discoPx(...a));
 
 $('#hmoch').onclick = e => { e.currentTarget.blur(); if (modo === 'jogo') abrirMochila(); };
 

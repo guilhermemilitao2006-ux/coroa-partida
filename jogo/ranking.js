@@ -17,7 +17,7 @@ const VOLTA_RANK = '<button class="b1" data-a="fechar">Voltar ao jogo</button>';
 function abrirRank() { if (torre || chefe.ativo) return aviso('Veja o ranking fora da luta'); abaCla = 'jog'; telaC = 'meu'; painel('rank', htmlRank(VOLTA_RANK)); if (rankF?.l.length) pintaRank($('#painel')); $('#painel').scrollTop = 0; pedeRank(0); }
 function chegaRank(m) {
   if (!m.l) { rankF = { ...m, l: rankF?.l || [] }; return mostraTrofeu(); }
-  rankF = { ...m, l: m.d && rankF ? [...rankF.l.slice(0, m.d), ...m.l] : m.l }; if (rankAberto() && abaCla === 'jog') { const p = $('#painel'), y = p.scrollTop, i = document.activeElement?.id; p.querySelector('.cx').innerHTML = htmlRank(VOLTA_RANK); pintaRank(p); p.scrollTop = y; if (i) document.getElementById(i)?.focus({ preventScroll: true }); }
+  rankF = { ...m, l: m.d && rankF ? [...rankF.l.slice(0, m.d), ...m.l] : m.l }; if (rankAberto() && abaCla === 'jog') { const p = $('#painel'), y = p.scrollTop, i = document.activeElement?.id; const z = p.querySelector('.forcas')?.scrollTop || 0; p.querySelector('.cx').innerHTML = htmlRank(VOLTA_RANK); pintaRank(p); p.scrollTop = y; p.querySelector('.forcas').scrollTop = z; /* deitado, quem rola é a lista */ if (i) document.getElementById(i)?.focus({ preventScroll: true }); }
   mostraTrofeu();
 }
 // o troféu na tela, com a posição de agora. Uma olhada a cada 20 segundos basta: quem é passado recebe o aviso na hora
