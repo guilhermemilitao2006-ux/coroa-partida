@@ -133,7 +133,7 @@ function ferirP(d, de) {
   if (torre || modo !== 'jogo') return; if (noDesvio()) desvioCerto(); if (P.inv > 0) return; // na torre quem decide o dano são as regras
   if (P.bloq > 0 && de) { const k = ((de.x - P.x) * P.fx + (de.z - P.z) * P.fz) / (dist(P, de) || 1); if (k > -.1) { part(P.x + P.fx * .6, .9, P.z + P.fz * .6, ['#fff', '#ffe27a'], 10); som('bloqueio'); if (P.bloq < (tec('dupla') ? .42 : .26)) { desvioCerto(); flutua(P.x, 2.3, P.z, 'Perfeito!', '#ffe27a', 20); P.en = Math.min(S.energia, P.en + 20); P.esp = Math.min(100, P.esp + 15); P.inv = .4; congelar = .07; if (de.atordoa !== undefined) de.atordoa = 1.6; return 'aparou'; } d *= .2; } }
   if (P.dura > 0) d *= .4; if (P.bolha > 0) { const a = Math.min(P.bolha, d); P.bolha -= a; d -= a; part(P.x, 1, P.z, ['#c4ecff', '#3fa9f5'], 8); if (P.bolha <= 0) flutua(P.x, 2.3, P.z, 'A bolha estourou', '#c4ecff', 15); }
-  d = Math.round(d * (1 - bonus('def'))); if (d > 0) { P.hp -= d; flutua(P.x, 2, P.z, '-' + d, '#ff7a7a'); P.flash = .18; tremor = Math.max(tremor, .15); som('dano'); perdeDanca(); if (pesa) pesa.golpes++; } P.inv = .65;
+  d = Math.round(d * (1 - Math.min(.9, bonus('def')))); if (d > 0) { P.hp -= d; flutua(P.x, 2, P.z, '-' + d, '#ff7a7a'); P.flash = .18; tremor = Math.max(tremor, .15); som('dano'); perdeDanca(); if (pesa) pesa.golpes++; } P.inv = .65;
   if (P.hp <= 0 && seguraVida()) return;
   if (P.hp <= 0 && S.penas > 0 && !pesa) { S.penas--; P.hp = vidaMax() * .5; P.inv = 2.5; part(P.x, .8, P.z, ['#ff6a2b', '#ffc83a', '#fff3a0'], 70, { vel: 6, vy: 5 }); anel(P.x, P.z, 3, '#ffc83a', .6, { cresce: .5 }); som('nivel'); aviso('A pena de fênix trouxe você de volta'); salvar(); }
   if (P.hp <= 0) morrer();

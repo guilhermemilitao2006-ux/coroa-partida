@@ -81,9 +81,9 @@ function acabouSemana(g) {
   if (!v) { Object.assign(R, T.premioSemana(p.nivel, p.max, p.cls, sorteio)); p.moedas = Math.round((p.moedas + R.moedas) * 100) / 100; daXp(p, R.xp); T.guardarItem(p, p.itens, R); CLAS.soma(p.id, 'semana'); if (!p.av.provas.includes('semana')) { p.av.provas.push('semana'); R.prova = 1; } }
   if (!v || t < v) { p.sem = { n: g.n, t }; rankSem = rankSem.filter(r => r.id !== p.id); rankSem.push({ id: p.id, r: p.dono, nome: p.nome, cls: p.cls, n: g.n, t }); } mudou(c); const E = estadoSemana(); const L = porConta(rankSem); R.pos = L.findIndex(r => (r.r || r.id) === (p.dono || p.id)) + 1; R.de = L.length; manda(c, { t: 'premio', r: R }); for (const s of SALAS) todos(s, E);
 }
-// chefe do mundo: funciona como um grupo da sala inteira. ADIANTA muda só este relógio, para os testes
-const ADIANTA = +process.env.ADIANTA || 0, relogio = () => Date.now() + ADIANTA, sorteio = () => crypto.randomInt(1 << 30) / (1 << 30);
-function mundoDe(s) { const k = T.cicloMundo(relogio()); if (s.mundo?.n !== k.n && k.aberto && !s.mundo?.m.length) s.mundo = { n: k.n, mundo: 1, sala: s, m: [], estado: 'luta', luta: new T.LutaMundo({ esp: k.acorda, resta: k.resta }), votos: new Set(), resto: [], tique: 0 }; return s.mundo?.n === k.n ? s.mundo : null; }
+// chefe do mundo: funciona como um grupo da sala inteira. ADIANTA muda só este relógio e VIDA_CHEFAO a vida do Titã e dos gigantes, para os testes
+const ADIANTA = +process.env.ADIANTA || 0, VIDA_CHEFAO = +process.env.VIDA_CHEFAO || 0, relogio = () => Date.now() + ADIANTA, sorteio = () => crypto.randomInt(1 << 30) / (1 << 30);
+function mundoDe(s) { const k = T.cicloMundo(relogio()); if (s.mundo?.n !== k.n && k.aberto && !s.mundo?.m.length) s.mundo = { n: k.n, mundo: 1, sala: s, m: [], estado: 'luta', luta: new T.LutaMundo({ esp: k.acorda, resta: k.resta, vida: VIDA_CHEFAO }), votos: new Set(), resto: [], tique: 0 }; return s.mundo?.n === k.n ? s.mundo : null; }
 const estadoMundo = s => { const g = s.mundo; return { t: 'mundo', n: g ? g.n : 0, e: g ? g.estado : '', q: g ? g.m.length : 0 }; }, avisaMundo = s => todos(s, estadoMundo(s));
 function acabouMundo(g) {
   g.estado = 'fim'; g.prazo = 60; const L = g.luta, pl = L.placar(), v = L.fim === 'venceu', nomes = pl.slice(0, 5).map(([, d, nome]) => [nome, d]), soma = pl.reduce((a, l) => a + l[1], 0);
@@ -92,7 +92,7 @@ function acabouMundo(g) {
 // gigantes: um por servidor, em lugar sorteado do mapa aberto. Quem está por perto luta junto, sem entrar em grupo
 const estadoGig = s => ({ t: 'gig', e: 'on', n: s.gig.n, k: s.gig.L.tipo, l: s.gig.L.lugar });
 function passoGig(s, dt, tique) {
-  const k = G.ciclo(relogio()); let g = s.gig; if (!g) { if (!k.aberto || s.gigN === k.n || !s.gente.size) return; const q = G.sortear(sorteio, s.gigQ); s.gigQ = q; s.gigN = k.n; g = s.gig = { n: k.n, L: new G.Colosso(q.tipo, q.lugar, { resta: k.resta }), ev: [] }; return todos(s, estadoGig(s)); }
+  const k = G.ciclo(relogio()); let g = s.gig; if (!g) { if (!k.aberto || s.gigN === k.n || !s.gente.size) return; const q = G.sortear(sorteio, s.gigQ); s.gigQ = q; s.gigN = k.n; g = s.gig = { n: k.n, L: new G.Colosso(q.tipo, q.lugar, { resta: k.resta, vida: VIDA_CHEFAO }), ev: [] }; return todos(s, estadoGig(s)); }
   const L = g.L; if (g.n !== k.n || !k.aberto) L.acaba('fugiu'); else L.resta = Math.max(.01, k.resta);
   for (const c of s.gente.values()) if (c.grupo?.luta || c.z > 97) L.some(c.p.id); else { if (L.J.has(c.p.id) || Math.hypot(c.x - L.cx, c.z - L.cz) < G.ALCANCE) { if (!(c.tNum > tique)) { c.tNum = tique + 30; c.num = T.numeros(c.p); } L.poe(c.p.id, c.x, c.z, !c.caido, c.num, c.p.nome); } }
   L.passo(dt); g.ev.push(...L.ev.splice(0)); if (tique % 3 && !L.fim) return; const f = L.foto(), so = g.ev.filter(e => e.so), geral = JSON.stringify({ t: 'gig', e: 'f', f, ev: g.ev.filter(e => !e.so && e.t !== 'fim') }); g.ev = [];

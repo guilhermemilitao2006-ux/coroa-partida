@@ -1,6 +1,9 @@
 // TORRE: desenha a luta que regras.js calcula, abre os painéis da torre e guarda os itens que caem.
 const TC = { x: 24, z: TY + 12 }, naTorre = () => !!torre, PORTA = [18, 64.4];
 const nomeBonus = { dano: v => `Dano +${Math.round(v * 100)}%`, crit: v => `crítico +${(v * 100).toFixed(1).replace('.', ',').replace(',0', '')}%`, rit: v => `ataque ${Math.round(v * 100)}% mais rápido`, poder: v => `poder elemental +${Math.round(v * 100)}%`, fura: () => 'atravessa inimigos', alc: () => 'alcance maior', def: v => `Você recebe ${Math.round(v * 100)}% menos dano`, vida: v => `vida +${Math.round(v)}`, regen: () => 'energia volta mais rápido', cura: v => `cura ${v.toFixed(1).replace('.', ',')} de vida por segundo`, vel: v => `anda ${Math.round(v * 100)}% mais rápido` };
+// a Força deste personagem, a mesma do ranking, e a linha que compara com a que um chefão pede
+const minhaForca = () => { const eq = {}; for (const t in S.eq) { const v = S.eq[t] || ''; eq[t] = !v ? '' : v.startsWith('t-') ? v.slice(2) : '$' + v; } return TORRE.forca({ nivel: S.nivel, ren: S.ren, st: S.st, pts: S.pts, max: S.torre.max, itens: S.tItens, eq, av: { arma: S.arma } }).f; }, milhar = n => Math.round(n).toLocaleString('pt-BR');
+const pedeForca = n => { const f = minhaForca(); return `<p class="num">Força recomendada: ${milhar(n)}. A sua: ${milhar(f)}</p>${f < n ? '<p>Ele é forte demais para você agora. Treine na torre, melhore seus itens e volte mais forte.</p>' : ''}`; };
 const maiuscula = t => t[0].toUpperCase() + t.slice(1), textoItem = it => { const b = TORRE.bonusItem(it); return maiuscula(Object.keys(b).map(k => nomeBonus[k](b[k])).join(', ')); };
 
 // ---------- itens da torre dentro da mochila que já existe

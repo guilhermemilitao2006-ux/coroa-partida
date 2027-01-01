@@ -347,27 +347,32 @@ const TORRE = (() => {
   const MUNDO = { nome: 'Titã do Eclipse', cor: '#ffb43a', cor2: '#fff0b0', f: ['raio', 'agua', 'fogo'], g: ['chuva', 'onda', 'cometa', 'cruz', 'lacaios', 'abrigo', 'espiral', 'cometa', 'pulo'], lac: 'sombra', vel: 1.3, r: 1.7, tipo: 'mundo', volta: 0, fala: 'O sol é meu. Venham todos.' };
   const CICLO = 18e5, JUNTA = 60, DURA = 480; // a cada 30 minutos; 1 minuto para juntar gente; o portal fecha depois de 8
   const cicloMundo = t => { const n = Math.floor(t / CICLO), s = (t - n * CICLO) / 1000; return { n, aberto: s < DURA, acorda: Math.max(0, JUNTA - s), resta: Math.max(0, DURA - s), prox: CICLO / 1000 - s }; };
-  // cada um soma vida ao chefe quando acerta o primeiro golpe. A força conta, mas pouco: quem é 16 vezes mais forte vale por 2, para o golpe do novato também fazer diferença
-  const pesoMundo = n => n.atk * (3 * n.rit * (1 + .8 * n.crit) + 1.2 * n.poder) * 100;
-  const PESO_MEIO = 2e4, valeMundo = peso => PESO_MEIO * (peso / PESO_MEIO) ** .25;
+  // Titã e gigantes têm força FIXA: só a torre acompanha a força de quem entra. Quem é fraco não vence e precisa treinar; quem treina sente a diferença.
+  // pesoMundo: dano de verdade em 100 segundos, com os poderes que a energia permite soltar. REF: o de um herói de Força 40.000
+  // A diferença real entre um novato e ele passa de 50 mil vezes; exp a encurta, para um amigo de Força menor ainda ajudar. Cada 1.000 de vida são 100 segundos desse herói
+  const pesoMundo = n => n.atk * (3 * n.rit * (1 + .8 * lim(n.crit, 0, 1)) + 4.5 * n.poder * Math.min(1.1, n.regen / 35)) * 100;
+  const FIXO = { ref: 6.5e9, exp: .4, vida: 2600, aguenta: 1.28e5, doi: .17, min: .1, max: .6, pede: 20000 }, valeMundo = peso => 1000 * (peso / FIXO.ref) ** FIXO.exp;
+  // parte da vida que um golpe de força m tira de quem o leva, já contando a defesa. Nunca derruba de uma vez só
+  const doiFixo = (n, m = 1, base = FIXO.doi) => lim(m * base * (FIXO.aguenta * (1 - Math.min(.9, n.def)) / n.hp) ** FIXO.exp, FIXO.min * Math.min(1, m), FIXO.max);
   class LutaMundo extends Luta {
-    constructor(o = {}) { super(1, [], o); this.c = MUNDO; this.dano = 1; Object.assign(this.b, { hp: 1, max: 1, r: MUNDO.r, z: -2, t: 1.5 }); this.esp = o.esp || 0; this.resta = o.resta || DURA; this.pl = new Map(); this.tp = 0; this.tx = 5; }
+    constructor(o = {}) { super(1, [], o); this.c = MUNDO; this.dano = 1; const v = o.vida || FIXO.vida; Object.assign(this.b, { hp: v, max: v, r: MUNDO.r, z: -2, t: 1.5 }); this.esp = o.esp || 0; this.resta = o.resta || DURA; this.pl = new Map(); this.tp = 0; this.tx = 5; }
     entrar(j) {
-      const a = this.sorte() * 2 - 1, p = this.pl.get(j.id) || { d: 0, peso: 0, on: 0, nome: j.nome || '' }; this.pl.set(j.id, p); this.poe(j, a * 4, 6.5); const q = this.J.get(j.id); q.inv = 2.5; q.ref = (CLS[j.n.cls].hp + (j.n.nivel - 1) * 6) * (.13 + .01 * j.n.nivel);
+      const a = this.sorte() * 2 - 1, p = this.pl.get(j.id) || { d: 0, peso: 0, on: 0, nome: j.nome || '' }; this.pl.set(j.id, p); this.poe(j, a * 4, 6.5); const q = this.J.get(j.id); q.inv = 2.5;
       if (p.saiu) { q.frascos = p.saiu.f; q.hp = Math.max(1, Math.min(q.max, p.saiu.hp)); if (p.saiu.c) { q.hp = 0; q.caido = 1; } }
     }
-    sair(id) { const j = this.J.get(id), p = this.pl.get(id); if (!j) return; p.saiu = { f: j.frascos, hp: j.hp, c: j.caido }; if (p.on && !this.fim) { p.on = 0; const k = this.b.hp / this.b.max; this.b.max = Math.max(1, this.b.max - p.peso); this.b.hp = this.b.max * k; } this.J.delete(id); this.manda('saiu', { j: id }); }
+    sair(id) { const j = this.J.get(id), p = this.pl.get(id); if (!j) return; p.saiu = { f: j.frascos, hp: j.hp, c: j.caido }; this.J.delete(id); this.manda('saiu', { j: id }); }
+    manso(v) { return v > .3 ? .25 : 1; } // com a vida fixa, os monstrinhos aguentam um quarto, para a luta ser contra o Titã; o golpe deles vale inteiro
     acaba(r) { if (r !== 'perdeu') super.acaba(r); } // todos caídos não encerra: cada um levanta sozinho depois de um tempo
     golpe(id, alvo, d, o) { if (this.esp <= 0) super.golpe(id, alvo, d, o); }
     tira(e, d, id, k, el) {
-      const p = this.pl.get(id), b = this.b; if (p) { if (!p.on && this.J.has(id)) { p.on = 1; const F = pesoMundo(this.J.get(id).n); p.peso = valeMundo(F); p.k = p.peso / F; const q = b.hp / b.max, m = b.max > 1 ? b.max : 0; b.max = m + p.peso; b.hp = b.max * q; } p.d += Math.min(d * (p.k || 1), e.hp); } super.tira(e, d * (p?.k || 1), id, k, el, d); // na tela aparece o dano de verdade
+      const p = this.pl.get(id); if (p) { if (!p.on && this.J.has(id)) { p.on = 1; const F = pesoMundo(this.J.get(id).n); p.peso = valeMundo(F); p.k = p.peso / F; } p.d += Math.min(d * (p.k || 1), e.hp); } super.tira(e, d * (p?.k || 1), id, k, el, d); // na tela aparece o dano de verdade
     }
-    ferirJ(j, d, de, o) { super.ferirJ(j, d * j.ref, de, o); }
+    ferirJ(j, d, de, o) { super.ferirJ(j, doiFixo(j.n, d) * j.max / (1 - j.n.def), de, o); }
     golpear() {
       const b = this.b, g = this.c.g[b.i % this.c.g.length]; if (g !== 'cometa') return super.golpear(); b.i++; b.q = 4; this.vira(this.alvo()); this.manda('golpe', { g }); const n = 2 + b.fase; for (let i = 0; i < n; i++) this.em(.2 + i * .95, () => { const v = this.vivos(); while (v.length > 10) v.splice(Math.floor(this.sorte() * v.length), 1); for (const q of v) this.zona(q.x, q.z, 1.7, .85, 1.1); }); return n * .95 + 1.2;
     }
     placar() { return [...this.pl].filter(p => p[1].d > 0).sort((a, b) => b[1].d - a[1].d).map(([id, p]) => [id, Math.round(p.d), p.nome]); }
-    ajudou(id) { const p = this.pl.get(id); return !!p && p.d >= p.peso * .1 && p.d > 0; }
+    ajudou(id) { const p = this.pl.get(id); return !!p && p.d >= p.peso * .08 && p.d > 0; }
     passo(dt) {
       if (this.fim) return; this.resta -= dt; if (this.resta <= 0) return this.acaba('fugiu'); if (this.esp > 0) { this.esp -= dt; this.t += dt; for (const j of this.J.values()) { j.inv = 1; j.folga = Math.min(7, j.folga + (j.n.vel * 1.35 + 1) * dt); } if (this.esp <= 0) this.manda('acordou'); return; } if (!this.J.size) return;
       for (const j of this.J.values()) if (j.caido) { j.auto = (j.auto || 0) + dt; if (j.auto >= 10) { j.caido = j.rev = 0; j.hp = Math.round(j.max * .6); j.inv = 2; j.folga = 7; this.manda('levantou', { j: j.id }); } } else j.auto = 0;
@@ -384,6 +389,6 @@ const TORRE = (() => {
   }
   // o que cada jogador ganha ao vencer. inedito: primeira vez neste andar
   function recompensa(andar, cls, inedito, sorte = Math.random) { const p = premio(andar); return { xp: Math.round(p.xp * (inedito ? 1.5 : 1)), moedas: Math.round(p.moedas * (inedito ? 1.5 : 1)), item: sortearItem(andar, cls, sorte, andar % 10 === 0 ? 2 : inedito ? 1 : 0) }; }
-  return { RAIO, CLS, NOVAS, CURA_CLS, MILAGRE, CANTO, URSO, ROUBA, limpaAj, CURA, ELS, ELEMS, RAROS, QUEIMA, CURA_EL, chancesEl, sortearEl, diaDe, fimDoDia, missoesDia, cacasDia, premioMissao, premioCaca, ANEL_CACA, PEIXES, PX, PTS_FEITO, sortearPeixe, POR, MAXST, MEIO, valePts, custoRefaz, REN, impedeRen, ptsRen, NIVEL_MAX, xpProx, CHEFES, chefeDe, RAR, sortearItem, bonusItem, custoMelhoria, valorVenda, MAX_U, MAX_ITENS, FOLGA_ITENS, guardarItem, numeros, forca, LOJA, FORJA, FEITO, novaAv, extrasAv, juntarAv, serveLoja, MUNDO, CICLO, cicloMundo, pesoMundo, LutaMundo, premioMundo, REGRAS, semanaDe, fimDaSemana, desafioDe, LutaSemana, premioSemana, Luta, recompensa, forcaChefe };
+  return { RAIO, CLS, NOVAS, CURA_CLS, MILAGRE, CANTO, URSO, ROUBA, limpaAj, CURA, ELS, ELEMS, RAROS, QUEIMA, CURA_EL, chancesEl, sortearEl, diaDe, fimDoDia, missoesDia, cacasDia, premioMissao, premioCaca, ANEL_CACA, PEIXES, PX, PTS_FEITO, sortearPeixe, POR, MAXST, MEIO, valePts, custoRefaz, REN, impedeRen, ptsRen, NIVEL_MAX, xpProx, CHEFES, chefeDe, RAR, sortearItem, bonusItem, custoMelhoria, valorVenda, MAX_U, MAX_ITENS, FOLGA_ITENS, guardarItem, numeros, forca, LOJA, FORJA, FEITO, novaAv, extrasAv, juntarAv, serveLoja, MUNDO, CICLO, cicloMundo, pesoMundo, valeMundo, doiFixo, FIXO, LutaMundo, premioMundo, REGRAS, semanaDe, fimDaSemana, desafioDe, LutaSemana, premioSemana, Luta, recompensa, forcaChefe };
 })();
 if (typeof module !== 'undefined') module.exports = TORRE;

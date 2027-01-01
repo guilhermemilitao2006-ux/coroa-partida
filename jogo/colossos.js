@@ -21,19 +21,18 @@ const COLOSSOS = (() => {
   const CHAVES = Object.keys(TIPOS), dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), c2 = v => Math.round(v * 100) / 100;
   // sorteia quem vem e onde, sem repetir o último
   function sortear(sorte = Math.random, antes) { const t = CHAVES.filter(k => k !== antes?.tipo), l = LUGARES.map((_, i) => i).filter(i => i !== antes?.lugar); return { tipo: t[Math.floor(sorte() * t.length)], lugar: l[Math.floor(sorte() * l.length)] }; }
-  const PESO_MEIO = 2e4, vale = F => PESO_MEIO * (F / PESO_MEIO) ** .25; // como no Titã: o golpe do novato também faz diferença
+  const VIDA = 1500, DOI = .17, PEDE = 12000; // força fixa, como a do Titã: a vida e o golpe não mudam com quem chega. PEDE: a Força que a tela recomenda
 
   class Colosso {
     constructor(tipo, lugar, o = {}) {
       const [x, z] = LUGARES[lugar]; this.tipo = tipo; this.lugar = lugar; this.c = TIPOS[tipo]; this.cx = x; this.cz = z; this.confia = o.confia; this.sorte = o.sorte || Math.random; this.resta = o.resta || FICA; this.t = 0; this.fim = ''; this.ev = []; this.ag = []; this.J = new Map(); this.tx = 4;
-      this.b = { x, z, y: 0, r: 1.9, hp: 1, max: 1, fase: 0, q: 0, t: 2, i: 0, fx: 0, fz: 1, some: 0, pedra: 0, tonto: 0, cura: 0, pavio: 0, molha: 0, queima: 0, vai: null };
+      this.b = { x, z, y: 0, r: 1.9, hp: o.vida || VIDA, max: o.vida || VIDA, fase: 0, q: 0, t: 2, i: 0, fx: 0, fz: 1, some: 0, pedra: 0, tonto: 0, cura: 0, pavio: 0, molha: 0, queima: 0, vai: null };
     }
     manda(t, o = {}) { this.ev.push({ t, ...o }); }
     em(s, f) { this.ag.push({ s, f }); }
     // cada jogador do servidor passa por aqui a cada instante. vivo: está de pé
     poe(id, x, z, vivo, n, nome) { let j = this.J.get(id); if (!j) { if (Math.hypot(x - this.cx, z - this.cz) > ALCANCE) return; this.J.set(id, j = { id, d: 0, peso: 0, on: 0, v: null }); } j.x = x; j.z = z; j.vivo = vivo; j.n = n || j.n; j.nome = nome || j.nome || ''; j.perto = vivo && Math.hypot(x - this.cx, z - this.cz) < ALCANCE; if (j.perto) j.visto = this.t; }
-    some(id) { const j = this.J.get(id); if (j) { j.perto = j.vivo = false; this.larga(j); } }
-    larga(j) { if (!j.on || this.fim) return; j.on = 0; const b = this.b, k = b.hp / b.max; if (![...this.J.values()].some(o => o.on)) return; b.max = Math.max(1, b.max - j.peso); b.hp = b.max * k; j.peso = 0; }
+    some(id) { const j = this.J.get(id); if (j) { j.perto = j.vivo = false; } }
     perto() { return [...this.J.values()].filter(j => j.perto); }
     alvo() { const l = this.perto(); return l[Math.floor(this.sorte() * l.length)] || { x: this.cx, z: this.cz + 2 }; }
     // o golpe que o aparelho diz ter acertado: confere a distância e quanto aquele personagem consegue causar
@@ -46,8 +45,8 @@ const COLOSSOS = (() => {
     }
     tira(j, d, k, el) {
       const b = this.b;
-      // no primeiro acerto a vida do gigante cresce com a força de quem chegou. Quem começa a luta vale mais; quem vem ajudar vale menos, então juntos ele cai mais rápido
-      if (!j.on) { const F = T.pesoMundo(j.n), w = vale(F), so = ![...this.J.values()].some(o => o.on), q = b.hp / b.max; j.on = 1; j.k = w / F; j.meta = Math.max(j.meta || 0, w); if (b.max <= 1) b.hp = b.max = j.peso = w * 1.5; else if (so) j.peso = 0; else { j.peso = w; b.max += w; b.hp = b.max * q; } }
+      // no primeiro acerto, quanto o golpe desta pessoa vale contra a vida fixa dele
+      if (!j.on) { const F = T.pesoMundo(j.n); j.on = 1; j.meta = T.valeMundo(F); j.k = j.meta / F; }
       const v = d * j.k; j.d += Math.min(v, b.hp); b.hp -= v; if (b.cura > 0) b.corta += v; this.manda('dano', { d, k, el, so: j.id }); if (b.hp <= 0) { b.hp = 0; this.acaba('venceu'); }
     }
     acaba(r) { if (this.fim) return; this.fim = r; this.ag.length = 0; this.manda('fim', { r }); }
@@ -87,7 +86,6 @@ const COLOSSOS = (() => {
     }
     passo(dt) {
       if (this.fim) return; this.t += dt; if ((this.resta -= dt) <= 0) return this.acaba('fugiu'); const b = this.b;
-      for (const j of this.J.values()) if (j.on && this.t - j.visto > 40) this.larga(j);
       for (const k of ['some', 'pedra', 'tonto', 'pavio', 'molha']) b[k] = Math.max(0, b[k] - dt);
       if (b.queima > 0) { b.queima -= dt; b.tq = (b.tq || 0) - dt; const j = this.J.get(b.qj); if (b.tq <= 0 && j) { b.tq = .55; this.tira(j, Math.max(1, Math.round(b.qd)), 'q', j.n.el); if (this.fim) return; } }
       const prontas = this.ag.filter(a => (a.s -= dt) <= 0); for (const a of prontas) { this.ag.splice(this.ag.indexOf(a), 1); a.f(); }
@@ -102,14 +100,13 @@ const COLOSSOS = (() => {
     }
     foto() { const b = this.b; return [c2(b.x), c2(b.z), c2(b.y), Math.ceil(b.hp), Math.ceil(b.max), b.q, b.fase, (b.some > 0 ? 1 : 0) | (b.pedra > 0 ? 2 : 0) | (b.tonto > 0 ? 4 : 0) | (b.pavio > 0 ? 8 : 0) | (b.cura > 0 ? 16 : 0), b.bate || 0, this.perto().length, Math.round(this.resta), b.fx < 0 ? 1 : 0]; }
   }
-  // quanto dói: cresce com o nível, para o novato aguentar alguns golpes e o veterano respeitar.
-  // n: os números de quem apanha. Cada golpe tira pelo menos uma parte da vida que a pessoa tem de verdade, e a defesa só vale metade: quem renasceu volta ao nível 1 com muita vida, e antes nem sentia
-  const forca = (cls, nivel, n) => { const f = (T.CLS[cls].hp + (nivel - 1) * 6) * (.16 + .011 * nivel); if (!n) return f; const parte = .2 + .16 * Math.min(1, (nivel + 40 * (n.ren | 0)) / 30), def = Math.min(.9, n.def || 0); return Math.max(f, n.hp * parte) * (1 - def / 2) / (1 - def); };
+  // quanto dói um golpe de força m em quem tem os números n (vida e defesa). O golpe é sempre o mesmo: quem treinou aguenta vários, o novato cai em dois
+  const forca = (n, m = 1) => T.doiFixo(n, m, DOI) * n.hp / (1 - Math.min(.9, n.def));
   // quem ajudou ganha. Uma em cada três vezes vem um item raro ou melhor; entre os 3 primeiros, com 4 ou mais na luta, sempre vem
   function premio(p, venceu, pos, de, sorte = Math.random) {
     const k = venceu ? 1 : .25, topo = venceu && de > 3 && pos <= 3, R = { xp: Math.round((20 + T.xpProx(p.nivel) * .18) * k), moedas: Math.round((40 + 6 * p.nivel) * k) };
     if (venceu && (topo || sorte() < 1 / 3)) R.item = T.sortearItem(Math.max(1, p.max), p.cls, sorte, 1); return R;
   }
-  return { CICLO, FICA, LARGO, ALCANCE, LUGARES, TIPOS, CHAVES, ciclo, sortear, Colosso, forca, premio };
+  return { CICLO, FICA, LARGO, ALCANCE, LUGARES, TIPOS, CHAVES, ciclo, sortear, Colosso, forca, premio, VIDA, PEDE };
 })();
 if (typeof module !== 'undefined') module.exports = COLOSSOS;

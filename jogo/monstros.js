@@ -44,12 +44,12 @@ const TAM_GIG = 1.5, ALTO_GIG = { vespa: .9 }, LADO_GIG = { vespa: 1 };
 ICONES.gigante = [['k.k..k.k', 'kkkkkkkk', 'krkkkkrk', 'kkrkkrkk', 'kkkkkkkk', 'kwkwwkwk', 'kkkkkkkk', '.kkkkkk.'], { k: '#a07ad8', r: '#ff4a5a', w: '#fff' }];
 let gig = null, avisoGig = -1, premGig = null, gigVisto = 0; // gig: o gigante que está no mapa agora. luta: o motor, só no solo
 const pocasGig = [];
-const lugarGig = l => ({ floresta: 'na Floresta', bosque: 'no Bosque de Outono', campos: 'nos Campos Dourados' })[lugarDe(...COLOSSOS.LUGARES[l])], danoGig = m => COLOSSOS.forca(S.cls, S.nivel, { hp: vidaMax(), def: bonus('def'), ren: S.ren }) * m * (gig?.luta ? .65 : 1), /* no solo não tem quem ajude: dói menos */ naSuperficie = () => !torre && !pesa && zonaDe(P.z) === 'mata';
+const lugarGig = l => ({ floresta: 'na Floresta', bosque: 'no Bosque de Outono', campos: 'nos Campos Dourados' })[lugarDe(...COLOSSOS.LUGARES[l])], danoGig = m => COLOSSOS.forca({ hp: vidaMax(), def: bonus('def') }, m), naSuperficie = () => !torre && !pesa && zonaDe(P.z) === 'mata';
 const pertoGig = (d = COLOSSOS.ALCANCE) => !!gig && !gig.fim && naSuperficie() && Math.hypot(P.x - gig.cx, P.z - gig.cz) < d + 1.5;
 function chegaGig(n, tipo, lugar, luta) {
   tiraGig(); const [cx, cz] = COLOSSOS.LUGARES[lugar], c = COLOSSOS.TIPOS[tipo]; gig = { n, tipo, lugar, c, cx, cz, luta, gigante: 1, T: { nome: c.nome, el: '', fraco: c.f[0], cores: [c.cor, c.cor2, '#fff'] }, est: 'persegue', x: cx, z: cz, r: 1.9, hp: 1, max: 1, ax: cx, az: cz, y: 0, q: 0, fase: 0, m: 0, bate: 0, n2: 0, flash: 0, atordoa: 0, molha: 0, queima: 0, lento: 0, vx: 0, vz: 0, mostra: 0, tipA: 0 };
   gig.g = sprite(DESENHO_GIG[tipo](), TAM_GIG); gig.g.visible = false;
-  if (S.falou && avisoGig !== n) { avisoGig = n; if (!torre && modo === 'jogo' && !chefe.ativo) { som('grito'); aviso(`${c.nome} apareceu ${lugarGig(lugar)}! Veja no mapa`); } }
+  if (S.falou && avisoGig !== n) { avisoGig = n; if (!torre && modo === 'jogo' && !chefe.ativo) { som('grito'); aviso(`${c.nome} apareceu ${lugarGig(lugar)}! Força recomendada: ${milhar(COLOSSOS.PEDE)}`); } }
 }
 function tiraGig() { if (gig) sumir(gig.g); gig = null; pocasGig.length = 0; if (!chefe.ativo && !torre) $('#chefe').hidden = true; }
 function fotoGig(f) { if (!gig) return; const [x, z, y, hp, max, q, fase, m, bate, n2, , esq] = f; Object.assign(gig, { ax: x, az: z, y, hp, max, q, fase, m, bate, n2, esq }); gig.T.fraco = gig.c.f[fase]; if (Math.hypot(gig.x - x, gig.z - z) > 7) { gig.x = x; gig.z = z; } }
@@ -82,7 +82,7 @@ function premiaSoloGig(v) {
   const L = gig.luta; S.gig = gig.n; if (!L.ajudou('eu')) return salvar(); const R = COLOSSOS.premio({ nivel: S.nivel, cls: S.cls, max: S.torre.max }, v, 1, 1); S.moedas += R.moedas; ganharXp(R.xp); if (R.item) TORRE.guardarItem(S, S.tItens, R); registrarItens(); if (v) contaPasse('gigante'); salvar(); premGig = { ...R, v, nome: gig.c.nome, l: [], t: 1.6 };
 }
 function painelGig(R) {
-  const eq = R.item && S.eq[R.item.t] !== 't-' + R.item.i; painel('gigfim', `<div class="gduas${R.l.length > 1 ? ' tem' : ''}"><div>${R.v ? img('gigante', 'g') : ''}<h2>${R.v ? `${R.nome} caiu!` : `${R.nome} foi embora`}</h2>${R.ja ? '<p>Você já tinha ganhado o prêmio deste gigante.</p>' : R.pouco ? '<p>Você ajudou pouco nesta luta, então não teve prêmio. Ataque mais na próxima.</p>' : `${R.item ? cartaItem(R.item) : ''}<p class="num">+${R.xp} de experiência, +${R.moedas} moedas</p>${eq ? `<button class="b2" id="eqp" data-r="equipa" data-v="${R.item.i}">Usar agora</button>` : ''}${htmlVaga(R)}${R.v ? '' : '<p>O tempo acabou. Com mais gente atacando, ele cai.</p>'}`}</div>${R.l.length > 1 ? `<div><h3>Quem mais ajudou</h3><ol class="placar">${R.l.map((l, i) => `<li class="${i + 1 === R.pos ? 'eu' : ''}"><b>${i + 1}º ${limpo(l[0])}</b><span>${Math.max(1, Math.round(l[1] / R.soma * 100))}%</span></li>`).join('')}</ol></div>` : ''}</div><button class="b1" data-a="fechar">Continuar</button>`);
+  const eq = R.item && S.eq[R.item.t] !== 't-' + R.item.i; painel('gigfim', `<div class="gduas${R.l.length > 1 ? ' tem' : ''}"><div>${R.v ? img('gigante', 'g') : ''}<h2>${R.v ? `${R.nome} caiu!` : `${R.nome} foi embora`}</h2>${R.ja ? '<p>Você já tinha ganhado o prêmio deste gigante.</p>' : R.pouco ? '<p>Você ajudou pouco nesta luta, então não teve prêmio. Ataque mais na próxima.</p>' : `${R.item ? cartaItem(R.item) : ''}<p class="num">+${R.xp} de experiência, +${R.moedas} moedas</p>${eq ? `<button class="b2" id="eqp" data-r="equipa" data-v="${R.item.i}">Usar agora</button>` : ''}${htmlVaga(R)}${R.v ? '' : '<p>O tempo acabou. Fique mais forte ou chame jogadores fortes.</p>'}`}</div>${R.l.length > 1 ? `<div><h3>Quem mais ajudou</h3><ol class="placar">${R.l.map((l, i) => `<li class="${i + 1 === R.pos ? 'eu' : ''}"><b>${i + 1}º ${limpo(l[0])}</b><span>${Math.max(1, Math.round(l[1] / R.soma * 100))}%</span></li>`).join('')}</ol></div>` : ''}</div><button class="b1" data-a="fechar">Continuar</button>`);
 }
 
 // ---------- a cada instante
@@ -97,7 +97,7 @@ function passoGig(dt, dL) {
   if (rede && gig) { const v = modo === 'jogo' ? 1 : 0; if (v !== gig.vivo) { gig.vivo = v; rede.envia({ t: 'gig', v }); } }
   const p = pertoGig(); if (!chefe.ativo && !torre) { const c = $('#chefe'); if (c.hidden === p) { c.hidden = !p; gig && (gig.h = ''); } if (p) barraGig(); }
   if (!gig || gig.fim) return; const e = gig, d = dist(e, P), ve = naSuperficie() && d < 26; e.g.visible = ve && !(e.m & 1); if (!ve) return;
-  if (p && !e.tipA && modo === 'jogo') { e.tipA = 1; som('grito'); aviso(e.c.diz); }
+  if (p && !e.tipA && modo === 'jogo') { e.tipA = 1; som('grito'); aviso(minhaForca() < COLOSSOS.PEDE / 2 ? 'Cuidado: ele é muito mais forte que você!' : e.c.diz); }
   const s = rede ? 1 - Math.exp(-dt * 12) : 1; e.x += (e.ax - e.x) * s; e.z += (e.az - e.z) * s; e.flash -= dt;
   // os monstros comuns saem de perto, para a luta ficar limpa
   for (const n of ninhos) if (Math.hypot(n.x - e.cx, n.z - e.cz) < 8.5) { n.cd = Math.max(n.cd, 12); if (n.e && n.e.est === 'calmo' && !n.e.caca && n.e.hp > 0) { part(n.e.x, .6, n.e.z, '#fff', 8); sumir(n.e.g); inimigos.splice(inimigos.indexOf(n.e), 1); n.e = null; } }
